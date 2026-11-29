@@ -26,7 +26,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 - [x] Sistema de documentación (`docs/` + `AGENTS.md`).
 - [x] Vestoria: mantener “clienta real”, quitar demo y datos internos.
 - [x] README definitivo.
-- [ ] Repo Git + push a GitHub.
+- [x] Repo Git + push a GitHub.
 - [ ] Preview en Vercel.
 - [ ] Verificación final de que no haya secretos ni datos de clientes.
 
