@@ -1,0 +1,97 @@
+# QA y release
+
+## Definition of Done
+
+Una tarea de UI o contenido está terminada cuando:
+
+- [ ] Funciona en 360, 480, 768 y 1440 sin scroll horizontal.
+- [ ] No hay errores de consola.
+- [ ] La jerarquía `h1 → h2 → h3` es correcta.
+- [ ] Foco visible y navegación por teclado.
+- [ ] `prefers-reduced-motion` respetado.
+- [ ] Links externos con `rel="noreferrer noopener"`.
+- [ ] Sin datos reales de clientes ni secretos.
+- [ ] `npm run check` verde.
+- [ ] `docs/roadmap.md` actualizado.
+- [ ] Revisión antes de publicar.
+
+## Matriz visual
+
+| Ancho | Qué mirar |
+|---|---|
+| 360 | Título, nav, tablas, filas de proyecto, contacto |
+| 480 | Saltos de línea, proof strip, blueprint |
+| 768 | Nav completa, hero, secciones |
+| 1440 | Composición, jerarquía, espacios |
+
+En la home: **10/10 reveals** activados al scrollear.
+
+## Navegador
+
+- Chrome/Edge local.
+- Mobile emulation en DevTools.
+- Safari/iOS antes de un lanzamiento público.
+- Sin extensiones que alteren la página.
+
+## Accesibilidad
+
+- Teclado: Tab, Shift+Tab, Enter y Esc.
+- Skip link funcional.
+- Foco visible en todos los controles.
+- Contraste AA para texto.
+- Estados con texto, no solo color.
+- Imágenes con `alt` real.
+- `prefers-reduced-motion`: sin animaciones y contenido visible.
+
+## Contenido
+
+- Sin nombres, emails, teléfonos, direcciones, documentos ni datos de negocio reales.
+- Vestoria: clienta real mencionada como credencial; sin demo, nombre, datos ni capturas.
+- RST: solo sitio público y responsabilidades confirmadas.
+- Groasis: sin datos de usuarios ni entornos reales.
+- Métricas solo si están verificadas; si no, se omiten.
+
+## Comandos
+
+```bash
+npm install
+npm run dev
+npm run check
+```
+
+`npm run check` ejecuta lint, typecheck y build.
+
+## Release
+
+Antes de publicar:
+
+- [ ] `npm run check` verde.
+- [ ] Build de producción correcto.
+- [ ] Variables de entorno configuradas.
+- [ ] `NEXT_PUBLIC_SITE_URL` correcta.
+- [ ] `robots.txt` y `sitemap.xml`.
+- [ ] Metadata y Open Graph.
+- [ ] 404 funcional.
+- [ ] Links internos y externos revisados.
+- [ ] Sin secretos en el repo.
+- [ ] Sin datos de clientes.
+- [ ] Dominio, SSL y redirects.
+- [ ] Preview de Vercel revisado.
+- [ ] Revisión final del usuario.
+
+## Objetivos de calidad
+
+Orientativos, no promesas:
+
+- Performance ≥ 90 en mobile.
+- Accessibility ≥ 95.
+- Best Practices ≥ 95.
+- SEO ≥ 95.
+
+Si no se alcanza, se documenta la razón y la deuda.
+
+## Revisión
+
+- El reviewer contrasta código, docs y contenido.
+- Las correcciones se coordinan en `.review/<tema>.md`.
+- El merge lo hace el usuario.

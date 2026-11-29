@@ -1,0 +1,87 @@
+import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import type { ReactNode } from "react";
+import { site } from "@/content/site";
+import "./globals.css";
+
+const spaceGrotesk = Space_Grotesk({
+  subsets: ["latin"],
+  variable: "--font-space-grotesk",
+  display: "swap",
+});
+
+const ibmPlexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-plex-mono",
+  display: "swap",
+});
+
+const title = "Agustín Sandoval — Full-stack";
+const description =
+  "Full-stack con ojo de producto y criterio de diseño. Sistemas completos para negocios reales.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site.url),
+  title: {
+    default: title,
+    template: "%s — Agustín Sandoval",
+  },
+  description,
+  applicationName: "Agustín Sandoval",
+  authors: [{ name: "Agustín Sandoval", url: site.url }],
+  creator: "Agustín Sandoval",
+  keywords: [
+    "Agustín Sandoval",
+    "full-stack developer",
+    "desarrollador full-stack",
+    "Next.js",
+    "React",
+    "TypeScript",
+    "Mendoza",
+    "Argentina",
+  ],
+  alternates: {
+    canonical: "/",
+  },
+  openGraph: {
+    type: "website",
+    locale: "es_AR",
+    url: site.url,
+    siteName: "Agustín Sandoval",
+    title,
+    description,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title,
+    description,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#0b0c0e",
+  colorScheme: "dark",
+};
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="es-AR" className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
+      <body>
+        <a className="skip-link" href="#contenido">
+          Saltar al contenido
+        </a>
+        <noscript>
+          <style>{`.reveal{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
+        {children}
+      </body>
+    </html>
+  );
+}
