@@ -3,15 +3,16 @@
 ## Estado para nueva sesión
 
 **Fecha:** 2026-11-30  
-**Fase actual:** Fase 0 cerrada; próxima Fase 1.  
-**Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — `main` = `49e9e24`, CI verde.  
+**Fase actual:** Fase 0 cerrada; Fase 1 en curso.  
+**Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — `main` = `8498864`, CI verde.  
 **Preview del sistema:** `_portfolio/drafts/previews/q-design-system.html` (fuera del repo).  
-**Trabajo en curso:** ninguno. Fase 1 no iniciada.
+**Preview del portfolio:** https://agustin-sandoval-portfolio.vercel.app/ — Vercel, 2026-11-30.  
+**Trabajo en curso:** Fase 1 — contenido y arquitectura de información. Fase 0 cerrada (preview + verificación de secretos/datos).
 
 ### Qué hacer en la próxima sesión
 
 1. Leer `AGENTS.md`, `DESIGN.md`, `docs/roadmap.md`, `docs/content.md`, `docs/qa.md` y `docs/decisions.md`.
-2. Ejecutar Fase 1: auditar los 5 proyectos y convertirlos en briefs de contenido.
+2. Fase 1 en curso: las fichas de los 5 proyectos están creadas (Groasis, Vestoria, Symphoniac, Sabroso y RST). Convertirlas en briefs de contenido. RST está confirmado por el usuario; falta el caso.
 3. Trabajar **un proyecto por vez**. Orden propuesto: Groasis → Symphoniac → Sabroso → RST → Vestoria. Confirmar con el usuario antes de arrancar.
 4. Actualizar `docs/content.md`, `docs/roadmap.md` y `docs/decisions.md`.
 5. No tocar UI ni código de los repos de proyectos.
@@ -29,6 +30,7 @@
 
 - Orden final de los casos de estudio.
 - Dominio: `.dev` final vs. `.com`; `is-a.dev` como temporal.
+- Canonical del preview: la home publica `canonical` y `og:url` a `https://agustinsandoval.is-a.dev`, que no está registrado (redirige a `is-a.dev/available`). Configurar `NEXT_PUBLIC_SITE_URL` en Vercel con la URL actual o registrar el dominio.
 - Analytics: ninguno / Vercel / privacy-first.
 - Inglés: Fase 7 o después del primer deploy.
 - Confirmar si se mantienen métricas de código tipo “49 tests” en los casos.
@@ -55,7 +57,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 
 ## Foco actual
 
-**Fase 1 — Contenido y arquitectura de información.** Auditar los 5 proyectos, escribir briefs, definir plantilla de caso, rutas, navegación y links públicos. Falta el preview de Vercel de la Fase 0.
+**Fase 1 — Contenido y arquitectura de información.** Auditar los 5 proyectos, escribir briefs, definir plantilla de caso, rutas, navegación y links públicos. Fase 0 cerrada: preview en Vercel y verificación de secretos/datos completados.
 
 ## Fase 0 — Fundación
 
@@ -70,8 +72,8 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 - [x] Vestoria: mantener “clienta real” y demo pública con datos ficticios; quitar datos internos.
 - [x] README definitivo.
 - [x] Repo Git + push a GitHub.
-- [ ] Preview en Vercel.
-- [ ] Verificación final de que no haya secretos ni datos de clientes.
+- [x] Preview en Vercel (2026-11-30; https://agustin-sandoval-portfolio.vercel.app/).
+- [x] Verificación final de que no haya secretos ni datos de clientes (2026-11-30; `git grep` sobre archivos versionados, sin hallazgos).
 
 **Salida:** repo público, preview live, CI verde, `npm run check` verde y contenido sin datos sensibles.
 
@@ -80,7 +82,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 **Objetivo:** decidir qué se muestra y cómo se conecta antes de escribir páginas.
 
 - [x] `docs/content.md` con mapa de rutas, modelo de proyecto y reglas de privacidad.
-- [ ] Auditar los 5 proyectos: evidencia, links, estado y qué se muestra.
+- [x] Auditar los 5 proyectos: fichas creadas 2026-11-30; RST confirmado por el usuario; falta el caso.
 - [ ] Definir plantilla de caso de estudio.
 - [ ] Decidir navegación desktop/mobile.
 - [ ] Definir metadata base por página.

@@ -61,3 +61,11 @@ Registro corto de decisiones con contexto y consecuencias. No es un changelog.
 - Analytics: sin analytics, Vercel Analytics o alternativa privacy-first.
 - Inglés: fase 7 o después del primer deploy.
 - Orden final de los casos de estudio.
+
+## 2026-11-30 — Fase 0 cerrada: preview en Vercel
+
+**Estado:** aceptada  
+**Contexto:** la Fase 0 tenía dos pendientes: preview en Vercel y verificación final de secretos/datos de clientes. El portfolio ya estaba desplegado por el usuario.  
+**Decisión:** cerrar la Fase 0 con el preview en Vercel y la verificación de archivos versionados. `npm run check` verde (lint, typecheck y build); sin secretos ni datos de clientes en el contenido versionado.  
+**Alternativas:** esperar a la Fase 1 o al deploy final; no aportaba y dejaba la base sin validar en un entorno real.  
+**Consecuencias:** hay una URL pública de preview: https://agustin-sandoval-portfolio.vercel.app/. La Fase 1 arranca sobre una base publicada.

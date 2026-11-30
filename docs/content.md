@@ -70,11 +70,15 @@ Reglas:
 
 | Proyecto | Contexto | Estado | Link público | Regla |
 |---|---|---|---|---|
-| Groasis | Producto propio | En construcción | Ninguno | No mostrar datos de usuarios ni entornos reales |
-| Vestoria | Clienta real | En producción | `https://vestoria-demo.vercel.app` | Demo pública con datos ficticios; no mostrar nombre, datos reales, métricas internas ni capturas del panel real |
-| Symphoniac | Demo full-stack | Demo | `https://symphoniac-demo.vercel.app` | Datos de demo; no presentar como producción |
+| Groasis | Producto propio | En construcción | `https://github.com/AgusMS7/groasis-gestion-negocio` | Repo público; no mostrar datos de usuarios, entornos reales ni credenciales. Sin licencia: no presentarlo como reusable |
+| Vestoria | Clienta real | En producción | `https://vestoria-demo.vercel.app` · `https://github.com/AgusMS7/vestoria-biblioteca-digital` | Demo pública con datos ficticios; no mostrar nombre, datos reales, métricas internas ni capturas del panel real |
+| Symphoniac | Demo full-stack | Demo | `https://symphoniac-demo.vercel.app` · `https://github.com/AgusMS7/symphoniac` · `https://symphoniac-api.onrender.com/` | Datos de demo; no presentar como producción |
 | Sabroso | Proyecto final en equipo | Cerrado | `https://github.com/AgusMS7/sabroso` | Código público; no atribuir todo el trabajo a una sola persona |
 | RST · Hospital Militar | Pasantía frontend | En producción | `https://hospital-militar.fullsalud.com.ar/` | Solo información pública y responsabilidades confirmadas |
+
+Links confirmados por el usuario el 2026-11-30. Groasis ya es público; sin demo.
+Vestoria y Symphoniac suman repo; Symphoniac suma API. RST queda solo con el
+sitio del hospital.
 
 ## 5. Privacidad
 
