@@ -3,24 +3,25 @@
 ## Estado para nueva sesión
 
 **Fecha:** 2026-11-30  
-**Fase actual:** Fase 0 cerrada; Fase 1 en curso.  
+**Fase actual:** Fase 1 cerrada; Fase 2 en curso.  
 **Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — `main` = `8498864`, CI verde.  
 **Preview del sistema:** `_portfolio/drafts/previews/q-design-system.html` (fuera del repo).  
 **Preview del portfolio:** https://agustin-sandoval-portfolio.vercel.app/ — Vercel, 2026-11-30.  
-**Trabajo en curso:** Fase 1 — contenido y arquitectura de información. Fase 0 cerrada (preview + verificación de secretos/datos).
+**Trabajo en curso:** Fase 2 — home definitiva contra `DESIGN.md`. Fase 1 cerrada el 2026-11-30: 5 fichas, 5 casos bosquejados (incluido RST), rutas y links definidos; plantilla de caso, navegación y metadata pasan al diseño.
 
 ### Qué hacer en la próxima sesión
 
 1. Leer `AGENTS.md`, `DESIGN.md`, `docs/roadmap.md`, `docs/content.md`, `docs/qa.md` y `docs/decisions.md`.
-2. Fase 1 en curso: las fichas de los 5 proyectos están creadas (Groasis, Vestoria, Symphoniac, Sabroso y RST). Convertirlas en briefs de contenido. RST está confirmado por el usuario; falta el caso.
-3. Trabajar **un proyecto por vez**. Orden propuesto: Groasis → Symphoniac → Sabroso → RST → Vestoria. Confirmar con el usuario antes de arrancar.
-4. Actualizar `docs/content.md`, `docs/roadmap.md` y `docs/decisions.md`.
-5. No tocar UI ni código de los repos de proyectos.
-6. Proponer rama `feat/fase-1-contenido` y PR. No pushear sin autorización.
+2. Fase 2: rehacer la home desde cero contra `DESIGN.md`; no copiar el HTML del preview Q.
+3. Resolver en diseño: estructura de secciones, plantilla de caso, navegación desktop/mobile, metadata base y proof strip.
+4. Usar los links y estados de `docs/content.md`; reconciliar Vestoria, Symphoniac y RST durante el diseño, no antes.
+5. Implementar en rama `feat/fase-2-home`; PR; revisión; merge del usuario. No pushear sin autorización.
+6. QA 360/480/768/1440 + `npm run check` antes de cerrar. No tocar UI ni código de los repos de proyectos.
 
 ### No hacer
 
-- No rehacer la home todavía: eso es Fase 2.
+- No copiar el HTML del preview Q: implementar con los tokens y reglas de `DESIGN.md`.
+- No escribir todavía las páginas de caso: eso es Fase 3.
 - No quitar el link de la demo de Vestoria.
 - No mostrar nombre, datos reales, métricas internas ni capturas del cliente de Vestoria.
 - No inventar métricas, responsabilidades ni resultados.
@@ -28,6 +29,9 @@
 
 ### Preguntas abiertas
 
+- Fase 2: orden de secciones de la home, CTA principal y proof strip.
+- Fase 2: navegación desktop/mobile y metadata base por página.
+- Fase 2: estados finales de Vestoria, Symphoniac y RST en la home.
 - Orden final de los casos de estudio.
 - Dominio: `.dev` final vs. `.com`; `is-a.dev` como temporal.
 - Canonical del preview: la home publica `canonical` y `og:url` a `https://agustinsandoval.is-a.dev`, que no está registrado (redirige a `is-a.dev/available`). Configurar `NEXT_PUBLIC_SITE_URL` en Vercel con la URL actual o registrar el dominio.
@@ -57,7 +61,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 
 ## Foco actual
 
-**Fase 1 — Contenido y arquitectura de información.** Auditar los 5 proyectos, escribir briefs, definir plantilla de caso, rutas, navegación y links públicos. Fase 0 cerrada: preview en Vercel y verificación de secretos/datos completados.
+**Fase 2 — Home definitiva y diseño.** Rehacer la home contra `DESIGN.md`; resolver plantilla de caso, navegación desktop/mobile, metadata base y proof strip; usar los links de Fase 1. Fase 1 cerrada: 5 fichas, 5 casos bosquejados, rutas y links definidos.
 
 ## Fase 0 — Fundación
 
@@ -79,23 +83,26 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 
 ## Fase 1 — Contenido y arquitectura de información
 
-**Objetivo:** decidir qué se muestra y cómo se conecta antes de escribir páginas.
+**Objetivo:** decidir qué se muestra y cómo se conecta antes de escribir páginas. El contenido queda cerrado; plantilla, navegación y metadata se resuelven en Fase 2.
 
 - [x] `docs/content.md` con mapa de rutas, modelo de proyecto y reglas de privacidad.
-- [x] Auditar los 5 proyectos: fichas creadas 2026-11-30; RST confirmado por el usuario; falta el caso.
-- [ ] Definir plantilla de caso de estudio.
-- [ ] Decidir navegación desktop/mobile.
-- [ ] Definir metadata base por página.
-- [ ] Cerrar el inventario de links públicos.
+- [x] Auditar los 5 proyectos: fichas creadas 2026-11-30.
+- [x] Cerrar el caso RST: `_portfolio/drafts/rst-caso.md` (2026-11-30).
+- [x] Cerrar el inventario de links públicos (2026-11-30).
 
-**Salida:** 5 casos bosquejados, sin dudas de privacidad, con rutas y links definidos.
+Plantilla de caso, navegación desktop/mobile y metadata base pasan a Fase 2
+(decisión 2026-11-30); no bloquean el cierre del contenido.
 
-## Fase 2 — Home definitiva
+**Salida:** 5 casos bosquejados, sin dudas de privacidad, con rutas y links definidos. Cerrada 2026-11-30.
 
-**Objetivo:** rehacer la home desde cero contra `DESIGN.md`, sin copiar el HTML del preview Q.
+## Fase 2 — Home definitiva y diseño
+
+**Objetivo:** rehacer la home desde cero contra `DESIGN.md`, resolver la plantilla de caso, la navegación desktop/mobile y la metadata base; sin copiar el HTML del preview Q.
 
 - [ ] Estructura final de secciones.
-- [ ] Navegación mobile.
+- [ ] Plantilla de caso de estudio.
+- [ ] Navegación desktop/mobile.
+- [ ] Metadata base por página.
 - [ ] Proof strip final.
 - [ ] Links de proyectos según Fase 1.
 - [ ] QA 360/480/768/1440.
@@ -112,7 +119,7 @@ Orden propuesto:
 1. Groasis
 2. Symphoniac
 3. Sabroso
-4. RST · Hospital Militar
+4. RST · Turnero y landing
 5. Vestoria — clienta real + demo pública con datos ficticios; sin nombre, datos internos ni capturas del panel real.
 
 Por cada caso:
