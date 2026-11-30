@@ -2,6 +2,7 @@
 
 ## Antes de tocar UI
 
+0. Si es una sesión nueva, leer `docs/roadmap.md` → “Estado para nueva sesión”.
 1. Leer `DESIGN.md`. Es la fuente de verdad visual.
 2. Abrir el preview: `_portfolio/drafts/previews/q-design-system.html` (desde la raíz del workspace).
 3. Leer `docs/roadmap.md`, `docs/content.md` y `docs/qa.md`.

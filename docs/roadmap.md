@@ -1,5 +1,48 @@
 # Roadmap — Portfolio
 
+## Estado para nueva sesión
+
+**Fecha:** 2026-11-30  
+**Fase actual:** Fase 0 cerrada; próxima Fase 1.  
+**Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — `main` = `49e9e24`, CI verde.  
+**Preview del sistema:** `_portfolio/drafts/previews/q-design-system.html` (fuera del repo).  
+**Trabajo en curso:** ninguno. Fase 1 no iniciada.
+
+### Qué hacer en la próxima sesión
+
+1. Leer `AGENTS.md`, `DESIGN.md`, `docs/roadmap.md`, `docs/content.md`, `docs/qa.md` y `docs/decisions.md`.
+2. Ejecutar Fase 1: auditar los 5 proyectos y convertirlos en briefs de contenido.
+3. Trabajar **un proyecto por vez**. Orden propuesto: Groasis → Symphoniac → Sabroso → RST → Vestoria. Confirmar con el usuario antes de arrancar.
+4. Actualizar `docs/content.md`, `docs/roadmap.md` y `docs/decisions.md`.
+5. No tocar UI ni código de los repos de proyectos.
+6. Proponer rama `feat/fase-1-contenido` y PR. No pushear sin autorización.
+
+### No hacer
+
+- No rehacer la home todavía: eso es Fase 2.
+- No quitar el link de la demo de Vestoria.
+- No mostrar nombre, datos reales, métricas internas ni capturas del cliente de Vestoria.
+- No inventar métricas, responsabilidades ni resultados.
+- No publicar sin revisión y `npm run check`.
+
+### Preguntas abiertas
+
+- Orden final de los casos de estudio.
+- Dominio: `.dev` final vs. `.com`; `is-a.dev` como temporal.
+- Analytics: ninguno / Vercel / privacy-first.
+- Inglés: Fase 7 o después del primer deploy.
+- Confirmar si se mantienen métricas de código tipo “49 tests” en los casos.
+
+### Contexto ya decidido
+
+- Sistema Q: tokens y reglas en `DESIGN.md`; preview visual fuera del repo.
+- Vestoria: **clienta real + demo pública con datos ficticios**. Sin datos del cliente.
+- Home actual: implementación inicial; se rehará en Fase 2 contra `DESIGN.md`.
+- Git: bootstrap en `main`; de ahora en adelante, ramas + PR + merge del usuario.
+- Documentación: 2 contratos (`DESIGN.md`, `AGENTS.md`) + 4 docs (`roadmap`, `content`, `qa`, `decisions`) + `README.md`.
+
+---
+
 Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inventadas: se registra orden, dependencias y criterio de salida.
 
 ## Estados
@@ -12,7 +55,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 
 ## Foco actual
 
-**Fase 0 — cierre de fundación.** Falta corregir el contenido de Vestoria, reemplazar el README, crear el repo y dejar un preview de Vercel.
+**Fase 1 — Contenido y arquitectura de información.** Auditar los 5 proyectos, escribir briefs, definir plantilla de caso, rutas, navegación y links públicos. Falta el preview de Vercel de la Fase 0.
 
 ## Fase 0 — Fundación
 
