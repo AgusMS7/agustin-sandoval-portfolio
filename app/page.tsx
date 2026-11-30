@@ -125,13 +125,13 @@ export default function Home() {
             </Reveal>
           </section>
 
-          <section className="section" id="como-trabajo">
+          <section className="section" id="sobre-mi">
             <Reveal>
               <SectionHeading
                 index="03"
-                eyebrow="Cómo trabajo"
-                title="Tres reglas."
-                description="Lo que hago cuando el problema todavía no tiene forma."
+                eyebrow="Sobre mí"
+                title="Código, negocio y trato directo."
+                description="Soy Agustín Sandoval, full-stack en Mendoza. Vengo de atención al público; hoy construyo sistemas para negocios reales. Pasé por el turnero de un hospital y hoy desarrollo Groasis."
               />
             </Reveal>
 

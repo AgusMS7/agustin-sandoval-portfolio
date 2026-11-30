@@ -14,6 +14,7 @@ export function SiteHeader() {
         <nav className="nav-links" aria-label="Navegación principal">
           <a href="#sistemas">Sistemas</a>
           <a href="#trayectoria">Trayectoria</a>
+          <a href="#sobre-mi">Sobre mí</a>
           <a href="#contacto">Contacto</a>
           <a className="nav-cta" href={`mailto:${site.email}`}>
             Hablemos
