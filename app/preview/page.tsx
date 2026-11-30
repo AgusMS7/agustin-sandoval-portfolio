@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { Blueprint } from "@/components/blueprint";
 import { ProjectRow } from "@/components/project-row";
 import { Reveal } from "@/components/reveal";
@@ -6,9 +8,23 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { principles, projects, site, timeline } from "@/content/site";
 
-export default function Home() {
+export const metadata: Metadata = {
+  title: "Preview — referencia visual",
+  description: "Referencia visual del sistema Q. No es la home definitiva.",
+  alternates: { canonical: "/preview" },
+  robots: { index: false, follow: false },
+};
+
+export default function PreviewPage() {
   return (
     <>
+      <div className="fixed bottom-4 right-4 z-50 border border-line bg-paper-2 px-3 py-2 font-mono text-xs text-muted">
+        Referencia visual · no es la home ·{" "}
+        <Link className="text-accent underline" href="/">
+          Ir al esqueleto
+        </Link>
+      </div>
+
       <SiteHeader />
 
       <main id="contenido">
