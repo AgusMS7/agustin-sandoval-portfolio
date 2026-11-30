@@ -24,7 +24,7 @@ Este archivo es la fuente de verdad del avance. Una fase por vez. Sin fechas inv
 - [x] CI de lint, typecheck y build.
 - [x] QA visual en 360/480/768/1440.
 - [x] Sistema de documentación (`docs/` + `AGENTS.md`).
-- [x] Vestoria: mantener “clienta real”, quitar demo y datos internos.
+- [x] Vestoria: mantener “clienta real” y demo pública con datos ficticios; quitar datos internos.
 - [x] README definitivo.
 - [x] Repo Git + push a GitHub.
 - [ ] Preview en Vercel.
@@ -68,7 +68,7 @@ Orden propuesto:
 2. Symphoniac
 3. Sabroso
 4. RST · Hospital Militar
-5. Vestoria — solo experiencia y clienta real; sin demo, nombre, datos ni capturas.
+5. Vestoria — clienta real + demo pública con datos ficticios; sin nombre, datos internos ni capturas del panel real.
 
 Por cada caso:
 

@@ -71,7 +71,7 @@ Reglas:
 | Proyecto | Contexto | Estado | Link público | Regla |
 |---|---|---|---|---|
 | Groasis | Producto propio | En construcción | Ninguno | No mostrar datos de usuarios ni entornos reales |
-| Vestoria | Clienta real | En producción | Ninguno | Se puede mencionar la clienta real; no mostrar demo, nombre, datos ni capturas |
+| Vestoria | Clienta real | En producción | `https://vestoria-demo.vercel.app` | Demo pública con datos ficticios; no mostrar nombre, datos reales, métricas internas ni capturas del panel real |
 | Symphoniac | Demo full-stack | Demo | `https://symphoniac-demo.vercel.app` | Datos de demo; no presentar como producción |
 | Sabroso | Proyecto final en equipo | Cerrado | `https://github.com/AgusMS7/sabroso` | Código público; no atribuir todo el trabajo a una sola persona |
 | RST · Hospital Militar | Pasantía frontend | En producción | `https://hospital-militar.fullsalud.com.ar/` | Solo información pública y responsabilidades confirmadas |
@@ -80,8 +80,8 @@ Reglas:
 
 ### Vestoria
 
-- **Sí:** mencionar que es una clienta real y que el proyecto está en producción.
-- **No:** mostrar la demo, el nombre de la clienta, datos reales, métricas internas, capturas del panel real ni links privados.
+- **Sí:** mencionar que es una clienta real, que el proyecto está en producción y linkear la demo pública con datos ficticios.
+- **No:** mostrar el nombre de la clienta, datos reales, métricas internas, capturas del panel real ni links privados.
 - El caso se cuenta desde el rol, las decisiones y el aprendizaje; no desde los datos del negocio.
 
 ### RST · Hospital Militar

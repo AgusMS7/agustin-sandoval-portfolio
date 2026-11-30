@@ -38,13 +38,13 @@ Registro corto de decisiones con contexto y consecuencias. No es un changelog.
 **Alternativas:** un único documento monolítico; documentación solo en `_portfolio/`; Issues sin docs.  
 **Consecuencias:** cada dato tiene un hogar; el roadmap manda el avance; QA y contenido se referencian, no se copian.
 
-## 2026-11-29 — Vestoria: clienta real, sin demo
+## 2026-11-29 — Vestoria: clienta real + demo pública
 
 **Estado:** aceptada  
-**Contexto:** Vestoria es un proyecto para una clienta real y eso es una credencial. La demo y los datos internos no son públicos.  
-**Decisión:** mencionar que hay una clienta real; no mostrar demo, nombre de la clienta, datos, métricas internas ni capturas.  
-**Alternativas:** mostrar la demo pública con datos ficticios; omitir el proyecto; contar solo el stack.  
-**Consecuencias:** el caso se cuenta desde el rol, las decisiones y el aprendizaje. El link de demo no se publica.
+**Contexto:** Vestoria es un proyecto para una clienta real y eso es una credencial. Hay una demo pública con datos ficticios que sirve como prueba; los datos internos no son públicos.  
+**Decisión:** mencionar que hay una clienta real y linkear la demo pública con datos ficticios. No mostrar nombre de la clienta, datos reales, métricas internas ni capturas del panel real.  
+**Alternativas:** no mostrar demo; omitir el proyecto; contar solo el stack.  
+**Consecuencias:** el caso se cuenta desde el rol, las decisiones y el aprendizaje; la demo es la prueba visible y el cliente real es la credencial.
 
 ## 2026-11-29 — Bootstrap del repo
 

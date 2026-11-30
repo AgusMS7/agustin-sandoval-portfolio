@@ -190,7 +190,7 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 
 ## 10. Privacidad de contenido
 
-- **Vestoria:** se puede mencionar que hay una clienta real como credencial. No mostrar su demo, nombre, datos reales, métricas internas ni capturas del panel real.
+- **Vestoria:** se puede mencionar que hay una clienta real como credencial y linkear la demo pública con datos ficticios. No mostrar nombre, datos reales, métricas internas ni capturas del panel real.
 - **RST / Hospital Militar:** solo información pública y responsabilidades confirmadas.
 - **Groasis:** producto propio; no mostrar datos de usuarios ni entornos reales.
 - Cualquier métrica (`tests`, `medios`, `endpoints`, `tablas`) debe estar verificada o marcarse como demo.

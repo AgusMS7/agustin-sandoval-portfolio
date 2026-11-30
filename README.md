@@ -61,7 +61,7 @@ El sistema visual está documentado en [`DESIGN.md`](DESIGN.md): tokens, tipogra
 
 Los casos de estudio se construyen con evidencia verificable. No se publican datos de clientes, nombres, métricas internas ni capturas privadas.
 
-Vestoria se presenta como proyecto para una clienta real. No se muestra su demo, nombre, datos ni capturas.
+Vestoria se presenta como proyecto para una clienta real. Se linkea la demo pública con datos ficticios; no se publican nombre, datos reales, métricas internas ni capturas del panel real.
 
 ## Deploy
 

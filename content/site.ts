@@ -57,12 +57,12 @@ export const projects: Project[] = [
     status: "live",
     statusLabel: "En producción",
     description:
-      "Biblioteca digital para una clienta real. 49 tests.",
+      "Biblioteca digital para una clienta real. Demo pública con datos ficticios y 49 tests.",
     context: "Cliente real",
     year: "2025",
     stack: ["Next.js", "Drive API", "Vercel"],
-    href: "#contacto",
-    external: false,
+    href: "https://vestoria-demo.vercel.app",
+    external: true,
   },
   {
     index: "03",

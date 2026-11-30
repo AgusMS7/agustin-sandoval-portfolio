@@ -16,7 +16,7 @@
 - Mantener la jerarquía `h1 → h2 → h3`.
 - Mobile: 360 / 480 / 768 / 1440, sin overflow horizontal.
 - Respetar `prefers-reduced-motion`.
-- Vestoria: se puede mencionar que hay una clienta real; no mostrar su demo, nombre, datos ni capturas.
+- Vestoria: se puede mencionar que hay una clienta real y linkear la demo pública con datos ficticios. No mostrar nombre, datos reales, métricas internas ni capturas del panel real.
 - No mostrar datos reales de otros clientes.
 - No hacer commit, push, branch ni merge sin autorización explícita del usuario.
 

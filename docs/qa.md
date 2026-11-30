@@ -46,7 +46,7 @@ En la home: **10/10 reveals** activados al scrollear.
 ## Contenido
 
 - Sin nombres, emails, teléfonos, direcciones, documentos ni datos de negocio reales.
-- Vestoria: clienta real mencionada como credencial; sin demo, nombre, datos ni capturas.
+- Vestoria: clienta real mencionada y demo pública con datos ficticios permitida; sin nombre, datos reales, métricas internas ni capturas del panel real.
 - RST: solo sitio público y responsabilidades confirmadas.
 - Groasis: sin datos de usuarios ni entornos reales.
 - Métricas solo si están verificadas; si no, se omiten.
