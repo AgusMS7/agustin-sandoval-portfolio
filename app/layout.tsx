@@ -70,7 +70,13 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function RootLayout({
+  children,
+  modal,
+}: {
+  children: ReactNode;
+  modal: ReactNode;
+}) {
   return (
     <html lang="es-AR" className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
       <body>
@@ -78,9 +84,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Saltar al contenido
         </a>
         <noscript>
-          <style>{`.reveal{opacity:1!important;transform:none!important}`}</style>
+          <style>{`
+            .reveal{opacity:1!important;transform:none!important}
+            .nav-links{opacity:1!important;visibility:visible!important;pointer-events:auto!important;transform:none!important}
+            .hero-stage{height:auto!important;overflow:visible!important}
+            .hero-scene{position:relative!important;opacity:1!important;min-height:auto!important}
+          `}</style>
         </noscript>
         {children}
+        {modal}
       </body>
     </html>
   );
