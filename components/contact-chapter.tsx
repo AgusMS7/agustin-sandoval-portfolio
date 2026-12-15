@@ -27,7 +27,9 @@ const FORM_PREROLL = 0; // arranca apenas el stage se pega
 const LEAD_START = 0; // desde dónde arranca el formado dentro de q
 const FORM_SPAN = 0.5; // tramo de q que dura el outline + ícono: la mitad del pin, una pantalla por página
 const APPEAR_SPAN = 0.1; // tramo del fade + escala inicial (menor = más rápido)
-const DOCK_AT = 0.7; // desde dónde el H2 se ancla y la terminal se abre
+// La segunda página (dock del H2 + apertura de la terminal) arranca donde
+// termina la formación: media pantalla cada una, sin zona muerta entre las dos.
+const DOCK_AT = FORM_SPAN;
 
 // Animación con tiempo (no atada al scroll): wipe del relleno + retiro del
 // outline. Valores editables.
