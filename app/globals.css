@@ -2506,14 +2506,14 @@ section {
 
 @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
   .contact-chapter {
-    /* Recorrido para el formado de 10 y el morph a 11. La parada de 09 no
-       depende de este alto: sale de la sección Sobre mí. */
-    height: 250svh;
+    /* Stage (1 pantalla) + una pantalla por página de contacto: preview y
+       terminal. El pin del stage lo maneja GSAP (contact-chapter.tsx); este
+       alto es el recorrido que ya reserva el capítulo. */
+    height: 300svh;
   }
 
   .contact-chapter__stage {
-    position: sticky;
-    top: 0;
+    position: relative;
     height: 100vh;
     height: 100svh;
     overflow: hidden;

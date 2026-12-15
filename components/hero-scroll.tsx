@@ -189,16 +189,23 @@ export function HeroScroll({
 
         const distance = () =>
           track ? Math.max(0, track.scrollWidth - stage.clientWidth) : 0;
+        // Una pantalla = alto del stage (100svh). Es la unidad del pin:
+        // 1 unidad de timeline = 1 pantalla de scroll, así cada vista de
+        // pantalla completa dura exactamente una pantalla.
+        const screen = () => Math.max(1, stage.clientHeight);
         const travel = () =>
           Math.max(1, distance() * 0.9 + window.innerHeight * 0.5);
-        const trackDuration = 6;
-        const historyDuration = 1.4;
-        const holdDuration = 0.45;
-        const transitionDuration = 1.25;
-        const travelDuration = 5.0;
-        const exitDuration = 0.8;
-        const clearDuration = 0.3;
-        const baseDuration = 4 + trackDuration + historyDuration;
+        const travelScreens = () => travel() / screen();
+        // Una pantalla por vista: hero 1, intro 1, un proyecto por pantalla
+        // (trackDuration = paneles - 1) y recorrido 1.
+        const trackDuration = Math.max(1, panels.length - 1);
+        const historyDuration = 1;
+        const holdDuration = 0.25;
+        const transitionDuration = 0.75;
+        const exitDuration = 0.5;
+        const clearDuration = 0.2;
+        // Hero + intro = 2 pantallas antes de la primera parada de proyectos.
+        const baseDuration = 2 + trackDuration + historyDuration;
         // Duración del timeline hasta la preview (sin la revelación). Se
         // fija al construir el segmento final y la usa el `end` del trigger
         // para que el pin mida siempre: hasta la preview + el recorrido de
@@ -216,8 +223,7 @@ export function HeroScroll({
         }[] = [];
         const revealLen = () =>
           Math.max(0, Math.round(stage.clientHeight) - headerHeight());
-        const computeRevealDuration = () =>
-          (revealLen() * baseDuration) / Math.max(1, travel() * 1.2);
+        const computeRevealDuration = () => revealLen() / screen();
         function syncRevealDuration() {
           if (!tl || !revealTweens.length) return;
           const next = computeRevealDuration();
@@ -316,7 +322,7 @@ export function HeroScroll({
             nodeStep(timelineNodes[timelineNodes.length - 1]);
           const time =
             (tl.labels.timeline ?? 0) +
-            travelDuration * (positions[index] / nodeTravel);
+            travelScreens() * (positions[index] / nodeTravel);
           return time / (tl.duration() || 1);
         };
 
@@ -345,15 +351,11 @@ export function HeroScroll({
           scrollTrigger: {
             trigger: stage,
             start: "top top",
-            // Pin = recorrido hasta la preview + recorrido de revelación
-            // (alto del stage menos el header), recalculado en cada refresh:
-            // así el final del pin y la liberación del sticky coinciden en
-            // cualquier tamaño, también tras redimensionar.
+            // Pin = duración total del timeline (en pantallas) × una
+            // pantalla: 1 unidad = 1 pantalla. La revelación se recalcula en
+            // refresh para que su tramo mida `stageH − header` exactos (P33).
             end: () =>
-              `+=${Math.round(
-                travel() * 1.2 * (previewDuration / baseDuration) +
-                  Math.max(0, stage.clientHeight - headerHeight()),
-              )}`,
+              `+=${Math.round((previewDuration + revealDuration) * screen())}`,
             pin: stage,
             pinSpacing: true,
             scrub: SCROLL_SCRUB,
@@ -518,7 +520,7 @@ export function HeroScroll({
           const introTime = tl.labels.intro ?? 0;
           const ready = (introTime - 0.001) / duration;
           const gone = (tl.labels.hero ?? 0) / duration;
-          const out = (introTime + 0.85) / duration;
+          const out = (introTime + 0.8) / duration;
           const projectsAt = labelProgress("projects");
           const down = playhead >= lastPlayhead;
 
@@ -759,8 +761,8 @@ export function HeroScroll({
             },
             "hero+=0.3",
           )
-          .addLabel("intro", "hero+=2")
-          .set(nextScene, { opacity: 1 }, "hero+=1.1")
+          .addLabel("intro", "hero+=1")
+          .set(nextScene, { opacity: 1 }, "intro-=0.4")
           .fromTo(
             introCopy,
             { y: 40, opacity: 0 },
@@ -768,9 +770,9 @@ export function HeroScroll({
               y: 0,
               opacity: 1,
               ease: "none",
-              duration: 0.5,
+              duration: 0.4,
             },
-            "hero+=1.1",
+            "intro-=0.4",
           )
           .to(
             introCopy,
@@ -781,15 +783,15 @@ export function HeroScroll({
               ease: "none",
               duration: 0.35,
             },
-            "intro+=0.85",
+            "intro+=0.8",
           )
           .fromTo(
             projectsScene,
             { opacity: 0 },
             { opacity: 1, ease: "none", duration: 0.4 },
-            "intro+=0.35",
+            "intro+=0.75",
           )
-          .addLabel("projects", "hero+=4")
+          .addLabel("projects", "hero+=2")
           .addLabel("project-0", "projects")
           .to(
             track,
@@ -871,8 +873,9 @@ export function HeroScroll({
           .fromTo(
             historyScene,
             { opacity: 0, y: 60 },
-            { opacity: 1, y: 0, duration: 1.2, ease: "none" },
-            "history-=1.2",
+            { opacity: 1, y: 0, duration: 1, ease: "none" },
+            // Entra recién cuando el último panel terminó su pantalla.
+            "history-=1",
           )
           .to(
             projectsScene,
@@ -882,7 +885,7 @@ export function HeroScroll({
 
         tl.addLabel("depart", `history+=${holdDuration}`);
         tl.addLabel("timeline", `depart+=${transitionDuration}`);
-        tl.addLabel("painted", `timeline+=${travelDuration}`);
+        tl.addLabel("painted", `timeline+=${travelScreens()}`);
         tl.addLabel("outro", `painted+=${exitDuration}`);
         tl.addLabel("cleared", `outro+=${clearDuration}`);
 
@@ -1015,7 +1018,7 @@ export function HeroScroll({
             { x: 0 },
             {
               x: () => -travelDistance(),
-              duration: travelDuration,
+              duration: travelScreens(),
               ease: "none",
             },
             "timeline",
@@ -1182,6 +1185,11 @@ export function HeroScroll({
             span: 0.4,
           });
         }
+
+        // El tramo final ya tiene sus duraciones: se recalcula el pin con la
+        // fórmula completa (la primera evaluación del trigger fue parcial,
+        // antes de construir la revelación).
+        tl.scrollTrigger?.refresh();
 
         // El fondo opaco de los títulos queda transparente durante toda la
         // transición (se veía como barras negras sobre el retrato) y vuelve al

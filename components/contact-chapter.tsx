@@ -102,6 +102,10 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         });
 
         const lead = chapter.querySelector<HTMLElement>("[data-preview-lead]");
+        // Stage fijado con pin de GSAP (mismo mecanismo que el hero): el
+        // capítulo ya reserva el recorrido, así que el pin no agrega espaciado.
+        const stageEl =
+          chapter.querySelector<HTMLElement>(".contact-chapter__stage");
         const strokeTexts = lead
           ? Array.from(
               lead.querySelectorAll<HTMLElement & StrokeTextHandle>(
@@ -500,6 +504,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           end: "bottom bottom",
           invalidateOnRefresh: true,
           markers: debug,
+          pin: stageEl ?? false,
+          pinSpacing: false,
+          anticipatePin: 1,
           onRefresh: (self) => {
             // Se suelta el hold del handoff anterior para medir el layout
             // original (el alto fijado vuelve a su valor natural).
