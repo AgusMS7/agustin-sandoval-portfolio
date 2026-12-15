@@ -85,24 +85,28 @@ export function ContactPreviewTitle() {
     if (!title || !icon) return;
 
     const place = () => {
-      const text = title.querySelector<HTMLElement>("[data-stroke-text]");
       const parent = icon.offsetParent as HTMLElement | null;
-      if (!text || !parent) return;
-      const textRect = text.getBoundingClientRect();
+      if (!parent) return;
+      // Medidas de layout (offset*), no del rect transformado: el dock del H2
+      // mueve y escala el título con GSAP y el seed no debe seguirlo (saltaba
+      // al terminar el snap).
+      const titleParent = title.offsetParent as HTMLElement | null;
       const parentRect = parent.getBoundingClientRect();
+      const titleParentRect = (titleParent ?? parent).getBoundingClientRect();
+      const baseLeft =
+        titleParentRect.left - parentRect.left + title.offsetLeft;
+      const baseTop = titleParentRect.top - parentRect.top + title.offsetTop;
       const iconHeight = icon.offsetHeight || 72;
       const iconWidth = icon.offsetWidth || 72;
-      // Centrado a la altura del bloque de texto (entre las dos líneas),
-      // pero a la derecha, no en el medio horizontal.
-      const textCenter = textRect.top + textRect.height / 2;
-      const desiredLeft = textRect.right - parentRect.left + ICON_GAP;
-      // Si no entra a la derecha del texto, no se muestra: acercarlo lo
-      // superpondría al H2 (y en mobile ensanchaba el documento).
+      // A la derecha del bloque de texto, centrado a su altura. Si no entra,
+      // no se muestra: acercarlo lo superpondría al H2 (y ensanchaba el
+      // documento en mobile).
+      const desiredLeft = baseLeft + title.offsetWidth + ICON_GAP;
       const fits = desiredLeft + iconWidth <= parentRect.width;
       icon.style.display = fits ? "" : "none";
       if (!fits) return;
       icon.style.left = `${desiredLeft}px`;
-      icon.style.top = `${textCenter - iconHeight / 2 - parentRect.top}px`;
+      icon.style.top = `${baseTop + title.offsetHeight / 2 - iconHeight / 2}px`;
     };
 
     place();
@@ -110,9 +114,8 @@ export function ContactPreviewTitle() {
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(title);
     window.addEventListener("resize", place);
-    // El texto cambia de ancho con el scroll y con las fuentes: se reubica
-    // cuando el scroll se asienta (no por frame) y al terminar de cargar.
-    window.addEventListener("scrollend", place);
+    // Las fuentes cambian el alto/ancho natural del bloque: se reubica al
+    // terminar de cargar (no por scroll: las medidas de layout no cambian).
     let cancelled = false;
     document.fonts?.ready.then(() => {
       if (!cancelled) place();
@@ -121,7 +124,6 @@ export function ContactPreviewTitle() {
       cancelled = true;
       observer?.disconnect();
       window.removeEventListener("resize", place);
-      window.removeEventListener("scrollend", place);
     };
   }, [fontSize]);
 
