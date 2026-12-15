@@ -61,7 +61,7 @@ export default function PreviewPage() {
 
           <Reveal className="proof">
             <div className="stat">
-              <b>02</b>
+              <b>01</b>
               <span>
                 sistemas
                 <br />
@@ -77,9 +77,9 @@ export default function PreviewPage() {
               </span>
             </div>
             <div className="stat">
-              <b>01</b>
+              <b>02</b>
               <span>
-                demo
+                demos
                 <br />
                 full-stack
               </span>

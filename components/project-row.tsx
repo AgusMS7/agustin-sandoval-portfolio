@@ -1,3 +1,5 @@
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Icon } from "@/components/icon";
 import type { Project } from "@/content/site";
 import { StatusBadge } from "@/components/status-badge";
 
@@ -33,7 +35,10 @@ export function ProjectRow({ project }: ProjectRowProps) {
         ))}
       </div>
       <span className="p-arrow" aria-hidden="true">
-        {project.external ? "↗" : "→"}
+        <Icon
+          icon={project.external ? ArrowUpRight : ArrowRight}
+          size={18}
+        />
       </span>
     </a>
   );
