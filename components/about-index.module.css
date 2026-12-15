@@ -1,0 +1,113 @@
+.index {
+  position: sticky;
+  top: 76px;
+  justify-self: center;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 110px;
+  /* El extremo superior de la línea cae en el centro del título del primer
+     bloque (76 + 34 + media línea ≈ 123): 123 − 76 − 6 = 41. */
+  padding-top: 41px;
+}
+
+.rail {
+  position: relative;
+  padding-left: 16px;
+}
+
+.track {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 0;
+  width: 1px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  background: var(--accent);
+  transform: scaleY(0);
+  transform-origin: top center;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  color: var(--muted);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.08em;
+  line-height: 1;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.link::after {
+  content: "";
+  width: 10px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.4;
+  transition:
+    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.3s ease;
+}
+
+.link:hover,
+.link:focus-visible,
+.link[aria-current] {
+  color: var(--accent);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.link[aria-current]::after {
+  width: 22px;
+  opacity: 1;
+}
+
+.number {
+  font-variant-numeric: tabular-nums;
+}
+
+.current {
+  min-height: 2.8em;
+  color: var(--muted);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: var(--fs-meta);
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+@media (max-width: 1099px) {
+  .index {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .link,
+  .link::after {
+    transition: none;
+  }
+}
