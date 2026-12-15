@@ -55,6 +55,7 @@ export default function Home() {
             <section className="hero" aria-labelledby="hero-title">
               <AcidSquares
                 className="hero-acid"
+                pauseWhenHidden
                 color="#ffffff"
                 accentColor="#ffffff"
                 secondaryColor="#000000"

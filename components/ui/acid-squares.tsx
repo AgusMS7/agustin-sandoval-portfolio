@@ -76,6 +76,9 @@ type AcidSquaresProps = Omit<HTMLAttributes<HTMLDivElement>, "color"> & {
   detail?: "low" | "medium" | "high";
   lightMode?: boolean;
   paused?: boolean;
+  // Se detiene cuando la escena que lo contiene deja de estar visible
+  // (evento `hero:visibility` del scrollytelling) y se reanuda al volver.
+  pauseWhenHidden?: boolean;
   dpr?: number;
 };
 
@@ -585,6 +588,7 @@ const AcidSquares = ({
   detail = "medium",
   lightMode = false,
   paused = false,
+  pauseWhenHidden = false,
   dpr,
   ...rest
 }: AcidSquaresProps) => {
@@ -628,6 +632,7 @@ const AcidSquares = ({
     mesh: MESH[detail] || MESH.medium,
     lightMode,
     paused,
+    pauseWhenHidden,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -721,6 +726,9 @@ const AcidSquares = ({
     let last = 0;
     let visible = true;
     let alive = true;
+    // Pausa por visibilidad de la escena (fuera de A0 el canvas sigue en el
+    // viewport pinneado pero GSAP lo dejó opaco: no hace falta renderizar).
+    let hiddenPaused = false;
 
     const toRgb = (value: string, fallback: number[]) => {
       if (!probeContext || !value) return fallback;
@@ -904,7 +912,7 @@ const AcidSquares = ({
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
-      const moving = !s.paused && !reduce;
+      const moving = !s.paused && !hiddenPaused && !reduce;
       if (moving) {
         state.frame += 1;
         state.clock += dt;
@@ -1005,6 +1013,25 @@ const AcidSquares = ({
       wake();
     };
 
+    // La escena del hero avisa cuándo A0 está a la vista: fuera de ella el
+    // canvas queda tapado por las demás escenas y no debe seguir renderizando.
+    const onHeroVisibility = (event: Event) => {
+      if (!settingsRef.current.pauseWhenHidden) return;
+      const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
+      hiddenPaused = detail?.visible === false;
+      if (hiddenPaused) {
+        if (raf) {
+          cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        last = 0;
+      } else {
+        last = 0;
+        wake();
+      }
+    };
+
+
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
     const intersection = new IntersectionObserver(entries => {
@@ -1019,6 +1046,7 @@ const AcidSquares = ({
     window.addEventListener("pointerdown", onPointerDown);
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("hero:visibility", onHeroVisibility);
     resize();
     wake();
 
@@ -1037,6 +1065,7 @@ const AcidSquares = ({
       window.removeEventListener("pointerdown", onPointerDown);
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("hero:visibility", onHeroVisibility);
       gl.deleteBuffer(gridBuffer);
       gl.deleteBuffer(indexBuffer);
       gl.deleteVertexArray(vao);

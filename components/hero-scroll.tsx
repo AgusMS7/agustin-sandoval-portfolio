@@ -149,6 +149,10 @@ export function HeroScroll({
         // evaluado sigue cerca de la posición que lo pidió (P16).
         let skipSnapAt: number | null = null;
         let particlesActive = false;
+        let heroVisible = true;
+        // Medidas cacheadas en refresh: el onUpdate no lee layout (P10).
+        let cachedTrackWidth = 0;
+        let lastPainted = -1;
         let headsTransparent = false;
         let storyLocked = false;
         let casePaused = false;
@@ -260,6 +264,34 @@ export function HeroScroll({
         const nodeStep = (node: HTMLElement) =>
           (Number(node.dataset.width) || DEFAULT_NODE_WIDTH) + MILESTONE_GAP;
 
+        // Posiciones de los nodos en el track: dependen solo de los anchos de
+        // los datos, así que se calculan una vez y no se leen por frame.
+        const nodePositions = (() => {
+          let cursor = timelineNodes[0] ? nodeStep(timelineNodes[0]) : 384;
+          return timelineNodes.map((node) => {
+            const position = cursor;
+            cursor += nodeStep(node);
+            return position;
+          });
+        })();
+        const trailingGap = timelineNodes[timelineNodes.length - 1]
+          ? nodeStep(timelineNodes[timelineNodes.length - 1])
+          : 384;
+        const travelDistance = () =>
+          nodePositions.length
+            ? nodePositions[nodePositions.length - 1] + trailingGap
+            : stage.getBoundingClientRect().width * 0.45;
+        const trackWidth = () => {
+          const stageRect = stage.getBoundingClientRect();
+          return (
+            stageRect.right -
+            (stageRect.left + stageRect.width / 2) +
+            travelDistance() +
+            trailingGap +
+            48
+          );
+        };
+
         const hitoProgress = (id: string) => {
           const index = timelineNodes.findIndex(
             (node) => node.dataset.hitoId === id,
@@ -287,25 +319,15 @@ export function HeroScroll({
           if (!tl) return;
           const duration = tl.duration() || 1;
           const previewAt = (tl.labels.preview ?? duration) / duration;
-          // El intro (H2 + retrato) se desvanece en paralelo a la revelación
-          // de la info. Se acota el driver por la opacidad que le queda al
-          // título para que ambas animaciones terminen juntas: sin eso, al
-          // final del pin la info se asienta de golpe (saltito) mientras el
-          // intro todavía se está yendo. Al volver, hace lo mismo al revés.
-          const introLeft = aboutTitle
-            ? Number(aboutTitle.style.opacity)
-            : 0;
-          // Sin umbral: la fórmula es continua (en 0 el tope ya es 1). Un
-          // umbral acá producía un escalón del driver al final del pin.
-          const cap = 1 - introLeft;
-          const driver = Math.min(
+          // Sin umbral: la fórmula es continua (en 0 el tope ya es 1). El fade
+          // del intro dura 0.8 del tramo (ver sus tweens), así el driver no
+          // necesita acotarse leyendo la opacidad del título por frame (P11).
+          const driver =
             playhead >= 1
               ? 1
               : playhead <= previewAt
                 ? 0
-                : (playhead - previewAt) / Math.max(0.0001, 1 - previewAt),
-            cap,
-          );
+                : (playhead - previewAt) / Math.max(0.0001, 1 - previewAt);
           setRevealLineDriver(driver >= 1 ? null : driver);
         };
 
@@ -434,6 +456,7 @@ export function HeroScroll({
               // reafirma el driver según el progreso verdadero. Primero se
               // recompone el tramo de revelación con las medidas nuevas.
               syncRevealDuration();
+              cachedTrackWidth = trackWidth();
               applyRevealDriver(self.progress);
               // Los targets cambian con el viewport: si no se re-deriva el
               // ancla, el primer gesto después de un resize puede saltar
@@ -591,30 +614,37 @@ export function HeroScroll({
             stage.dataset.state = nextState;
           }
 
-          if (timelineTrack) {
-            const trackRect = timelineTrack.getBoundingClientRect();
-            const shipRect = historyArrow?.getBoundingClientRect();
-            const rawX = gsap.getProperty(timelineTrack, "x");
-            const trackX =
-              typeof rawX === "number" ? rawX : Number.parseFloat(rawX) || 0;
-            const shipCenterX = shipRect
-              ? shipRect.left + shipRect.width / 2
-              : -trackX;
-            timelineTrack.style.setProperty(
-              "--painted",
-              `${Math.min(
-                trackRect.width,
-                Math.max(0, shipCenterX - trackRect.left),
-              )}px`,
+          // A0 es la única escena donde el WebGL del hero está a la vista:
+          // fuera de ella se pausa el render del canvas (P27).
+          const nextHeroVisible = nextState === "hero";
+          if (nextHeroVisible !== heroVisible) {
+            heroVisible = nextHeroVisible;
+            window.dispatchEvent(
+              new CustomEvent("hero:visibility", {
+                detail: { visible: nextHeroVisible },
+              }),
             );
           }
 
-          const stageRect = stage.getBoundingClientRect();
-          const shipCenterX = stageRect.left + stageRect.width / 2;
+          // Medidas cacheadas: el x del track es la única lectura por frame.
+          const rawX = timelineTrack ? gsap.getProperty(timelineTrack, "x") : 0;
+          const trackX =
+            typeof rawX === "number"
+              ? rawX
+              : Number.parseFloat(String(rawX)) || 0;
+          if (timelineTrack) {
+            const painted = Math.min(
+              cachedTrackWidth,
+              Math.max(0, -trackX),
+            );
+            if (Math.abs(painted - lastPainted) > 0.5) {
+              lastPainted = painted;
+              timelineTrack.style.setProperty("--painted", `${painted}px`);
+            }
+          }
           timelineNodes.forEach((node, index) => {
-            const nodeRect = node.getBoundingClientRect();
             const nextMilestoneActive =
-              nodeRect.left + nodeRect.width / 2 <= shipCenterX;
+              nodePositions[index] + trackX <= -0.5;
             if (nextMilestoneActive !== milestoneStates[index]) {
               milestoneStates[index] = nextMilestoneActive;
               node.classList.toggle("is-active", nextMilestoneActive);
@@ -914,32 +944,9 @@ export function HeroScroll({
             const stageRect = stage.getBoundingClientRect();
             return stageRect.top + stageRect.height * 0.78;
           };
-          const nodePositions = (() => {
-            let cursor = timelineNodes[0] ? nodeStep(timelineNodes[0]) : 384;
-            return timelineNodes.map((node) => {
-              const position = cursor;
-              cursor += nodeStep(node);
-              return position;
-            });
-          })();
-          const trailingGap = timelineNodes[timelineNodes.length - 1]
-            ? nodeStep(timelineNodes[timelineNodes.length - 1])
-            : 384;
-          const travelDistance = () =>
-            nodePositions.length
-              ? nodePositions[nodePositions.length - 1] + trailingGap
-              : stage.getBoundingClientRect().width * 0.45;
-          const exitPaintDistance = trailingGap;
-          const trackWidth = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return (
-              stageRect.right -
-              shipCenterX() +
-              travelDistance() +
-              exitPaintDistance +
-              48
-            );
-          };
+          // `nodePositions`, `travelDistance`, `trailingGap` y `trackWidth`
+          // viven en el scope del motor: el onUpdate y el refresh los reusan
+          // sin volver a medir.
 
           tl.set(
             timelineTrack,
@@ -1095,14 +1102,14 @@ export function HeroScroll({
               x: curtainShift,
               opacity: 0,
               ease: "none",
-              duration: revealDuration,
+              duration: revealDuration * 0.8,
             },
             "preview",
           );
           revealTweens.push({
             tween: tl.recent() as gsap.core.Tween,
             at: 0,
-            span: 1,
+            span: 0.8,
           });
         }
         if (aboutPortrait) {
@@ -1112,14 +1119,14 @@ export function HeroScroll({
               x: () => -curtainShift(),
               opacity: 0,
               ease: "none",
-              duration: revealDuration,
+              duration: revealDuration * 0.8,
             },
             "preview",
           );
           revealTweens.push({
             tween: tl.recent() as gsap.core.Tween,
             at: 0,
-            span: 1,
+            span: 0.8,
           });
         }
         if (aboutRail) {
@@ -1279,6 +1286,9 @@ export function HeroScroll({
           setRevealLineDriver(null);
           setIntroVisible(false);
           setParticles(false);
+          window.dispatchEvent(
+            new CustomEvent("hero:visibility", { detail: { visible: true } }),
+          );
         };
       },
     );
