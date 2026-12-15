@@ -1,355 +1,277 @@
-import Link from "next/link";
-import { principles, projects, site } from "@/content/site";
+import type { CSSProperties } from "react";
+import Image from "next/image";
+import AboutStory from "@/components/about-story";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { HeroScroll } from "@/components/hero-scroll";
+import ParticleShip from "@/components/particle-ship";
+import { IntroHeading } from "@/components/intro-heading";
+import { Icon } from "@/components/icon";
+import { ProofStats } from "@/components/proof-band";
+import { Reveal } from "@/components/reveal";
+import { ScrambleText } from "@/components/scramble-text";
+import { ContactChapter } from "@/components/contact-chapter";
+import { ContactPreviewTitle } from "@/components/contact-preview-title";
+import { ContactTerminalPanel } from "@/components/contact-terminal";
+import AcidSquares from "@/components/ui/acid-squares";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import {
+  aboutBlocks,
+  projects,
+  timelineMilestones,
+} from "@/content/site";
 
-const milestones = [
-  "01 · Header",
-  "02 · Hero",
-  "03 · Proof strip",
-  "04 · Proyectos",
-  "05 · Experiencia y formación",
-  "06 · Sobre mí",
-  "07 · Contacto",
-  "08 · Footer",
-];
+const count = (value: number) => String(value).padStart(2, "0");
 
 const proof = [
-  { value: "01", label: "clienta real · en producción" },
-  { value: "01", label: "turnero hospitalario · en producción" },
-  { value: "291", label: "tests automatizados · Groasis" },
-];
-
-const experience = [
+  { value: count(projects.length), label: "proyectos en el portfolio" },
   {
-    year: "2026",
-    title: "Groasis · Producto propio",
-    description: "Multi-tenant, RLS y 291 tests. En desarrollo.",
-    meta: "Next.js · Prisma · PostgreSQL",
+    value: count(
+      projects.filter((project) => project.statusLabel === "En producción")
+        .length,
+    ),
+    label: "sistemas en producción",
   },
   {
-    year: "2025–2026",
-    title: "RST / Full Salud · Pasantía frontend",
-    description: "Turnero en producción y landing. Equipo de 8.",
-    meta: "Next.js · NextAuth · Redux",
+    value: count(projects.filter((project) => project.status === "wip").length),
+    label: "producto en desarrollo",
   },
   {
-    year: "2022",
-    title: "Bonafide · Atención al público",
-    description: "Mozo, barista y caja. Seis meses de trato directo.",
-    meta: "Trabajo · Operaciones",
-  },
-];
-
-const education = [
-  {
-    year: "2025",
-    title: "TUP · UTN Mendoza",
-    description: "Egreso de la Tecnicatura Universitaria en Programación.",
-    meta: "Formación",
-  },
-  {
-    year: "2021",
-    title: "Ingeniería en Sistemas · UTN",
-    description: "Primer año completo.",
-    meta: "Formación",
+    value:
+      projects[0].evidence?.find((item) => item.label === "tests")?.value ??
+      "0",
+    label: "tests en Groasis",
   },
 ];
 
 export default function Home() {
   return (
-    <div className="min-h-screen bg-paper text-ink">
-      <div className="border-b border-dashed border-line bg-paper-2 px-6 py-2 font-mono text-xs text-muted">
-        Esqueleto Fase 2 · sin diseño · referencia visual:{" "}
-        <Link className="text-accent underline" href="/preview">
-          /preview
-        </Link>
-      </div>
+    <div className="page-shell min-h-screen bg-paper text-ink">
+      <SiteHeader />
 
-      <header className="border-b border-dashed border-line">
-        <div className="mx-auto max-w-6xl px-6 py-2 font-mono text-xs uppercase tracking-widest text-muted">
-          01 · Header
-        </div>
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-4">
-          <div className="font-mono text-xs text-muted">
-            [Marca] Agustín Sandoval
-          </div>
-          <nav
-            aria-label="Navegación principal"
-            className="flex flex-wrap gap-3 font-mono text-xs text-muted"
-          >
-            <a href="#proyectos">Proyectos</a>
-            <a href="#experiencia">Experiencia</a>
-            <a href="#sobre-mi">Sobre mí</a>
-            <a href="#contacto">Contacto</a>
-            <a className="text-accent" href="#contacto">
-              Hablemos
-            </a>
-          </nav>
-        </div>
-      </header>
-
-      <main id="contenido" className="mx-auto max-w-6xl space-y-12 px-6 py-10">
-        <section className="border border-dashed border-line p-6">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            Mapa de hitos · solo para diseño
-          </p>
-          <ol className="mt-3 grid gap-2 font-mono text-xs text-muted sm:grid-cols-2">
-            {milestones.map((milestone) => (
-              <li key={milestone}>[ ] {milestone}</li>
-            ))}
-          </ol>
-          <p className="mt-3 font-mono text-xs text-muted">
-            Orden de diseño: 01 + 02 juntos (primera pantalla), después 03 → 08.
-            Este bloque se elimina al terminar la Fase 2.
-          </p>
-        </section>
-
-        <section
-          aria-labelledby="hero-title"
-          className="border border-dashed border-line p-6"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            02 · Hero
-          </p>
-          <div className="mt-4 grid gap-8 md:grid-cols-[1.12fr_0.88fr]">
-            <div className="space-y-4">
-              <p className="font-mono text-xs text-accent">
-                [Eyebrow] Full-stack · Mendoza, AR · Disponible
-              </p>
-              <h1
-                id="hero-title"
-                className="max-w-2xl text-3xl font-semibold leading-tight sm:text-4xl"
-              >
-                [H1] Construyo sistemas completos para negocios reales.
-              </h1>
-              <p className="max-w-xl text-muted">
-                [Subline] Del problema al deploy: producto, datos y código como
-                un mismo sistema. Vengo de atención al público; hoy construyo
-                sistemas para negocios reales.
-              </p>
-              <p className="font-mono text-xs text-muted">
-                [Stack] Next.js · Spring Boot · NestJS · PostgreSQL
-              </p>
-              <a
-                className="inline-block border border-accent px-4 py-2 font-mono text-xs text-accent"
-                href="#proyectos"
-              >
-                [CTA] Ver proyectos
-              </a>
-            </div>
-            <div className="flex min-h-48 items-center justify-center border border-dashed border-line font-mono text-xs text-muted">
-              [Blueprint / visual]
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="proof-title"
-          className="border border-dashed border-line p-6"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            03 · Proof strip
-          </p>
-          <h2 id="proof-title" className="sr-only">
-            Pruebas
-          </h2>
-          <div className="mt-4 grid gap-4 sm:grid-cols-3">
-            {proof.map((item) => (
-              <div
-                key={item.label}
-                className="border border-dashed border-line p-4"
-              >
-                <div className="font-mono text-2xl text-accent">
-                  {item.value}
-                </div>
-                <div className="mt-1 font-mono text-xs text-muted">
-                  {item.label}
-                </div>
+      <main id="contenido" className="page-main">
+        <HeroScroll
+          hero={
+            <section className="hero" aria-labelledby="hero-title">
+              <AcidSquares
+                className="hero-acid"
+                color="#ffffff"
+                accentColor="#ffffff"
+                secondaryColor="#000000"
+                tileSize={0.4}
+                gap={0.4}
+                roundness={1}
+                rotation={-50}
+                waves={0.65}
+                pulse={0.2}
+                lighting="split"
+                tilt={0.85}
+                grain={0}
+                intro={true}
+                mouseInteraction={true}
+                softness={0.21}
+                bulge={0.37}
+                gloss={0}
+                waveScale={0.8}
+                speed={1.1}
+                pulseSpeed={0.85}
+                pulseSpacing={1.75}
+                pulseWidth={1.45}
+                brightness={0.3}
+                zoom={0.5}
+                depth={17.5}
+                fade={0.7}
+                hoverEffect="lift"
+                mouseStrength={1.8}
+                mouseRadius={0.44}
+                detail="high"
+              />
+              <div className="wrap hero-inner">
+                <Reveal>
+                  <h1 className="hero-title" id="hero-title">
+                    <span className="hero-title-line" data-hero-text>
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "0ms" }}
+                      >
+                        Que
+                      </span>{" "}
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "70ms" }}
+                      >
+                        parezca
+                      </span>{" "}
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "140ms" }}
+                      >
+                        simple.
+                      </span>
+                    </span>
+                    <span
+                      className="hero-title-line hero-title-line--scramble"
+                      data-hero-text
+                    >
+                      <em>
+                        <ScrambleText text="Que funcione en serio." />
+                      </em>
+                    </span>
+                  </h1>
+                  <p className="hero-sub hero-sub--lead" data-hero-text>
+                    <strong className="hero-lead-inner">
+                      ¿Una idea de negocio por desarrollar, un sistema por mejorar
+                      o un problema por resolver?
+                    </strong>
+                  </p>
+                  <p className="hero-sub hero-sub--body" data-hero-text>
+                    Desde los cimientos hasta la fachada, desde la lógica que
+                    sostiene cada proyecto hasta la experiencia de quienes lo
+                    usan. Todo forma parte de una misma solución.
+                  </p>
+                  <div className="hero-actions">
+                    <a
+                      className="project-cta cta-wipe"
+                      href="#proyectos"
+                      data-hero-cta
+                    >
+                      <span className="cta-wipe__fill" aria-hidden="true" />
+                      <span className="cta-wipe__content">
+                        <span className="text">Mis proyectos</span>
+                        <span className="cta-arrow" aria-hidden="true">
+                          <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
+                        </span>
+                      </span>
+                    </a>
+                  </div>
+                </Reveal>
               </div>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="proyectos"
-          aria-labelledby="projects-title"
-          className="border border-dashed border-line p-6"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            04 · Proyectos
-          </p>
-          <h2 id="projects-title" className="mt-2 text-2xl font-semibold">
-            [Título] Cuatro proyectos, cuatro contextos.
-          </h2>
-          <p className="mt-2 max-w-2xl text-muted">
-            [Descripción] Producto propio, clienta real, demo full-stack y
-            trabajo en equipo.
-          </p>
-          <div className="mt-6 space-y-4">
-            {projects.slice(0, 4).map((project) => (
-              <article
-                key={project.index}
-                className="border border-dashed border-line p-4"
-              >
-                <div className="flex flex-wrap items-baseline gap-2 font-mono text-xs text-muted">
-                  <span className="text-accent">{project.index}</span>
-                  <h3 className="font-semibold text-ink">{project.title}</h3>
-                  <span>· {project.context}</span>
-                  <span>· {project.year}</span>
-                  <span>· {project.statusLabel}</span>
-                </div>
-                <p className="mt-2">{project.description}</p>
-                <p className="mt-2 font-mono text-xs text-muted">
-                  {project.stack.join(" · ")}
-                </p>
-                <p className="mt-2 font-mono text-xs text-accent">
-                  [Caso: Fase 3]
-                </p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section
-          id="experiencia"
-          aria-labelledby="experience-title"
-          className="border border-dashed border-line p-6"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            05 · Experiencia y formación
-          </p>
-          <h2 id="experience-title" className="mt-2 text-2xl font-semibold">
-            [Título] Lo que fui armando.
-          </h2>
-          <div className="mt-6 grid gap-8 md:grid-cols-2">
-            <div>
-              <h3 className="font-mono text-xs uppercase tracking-widest text-accent">
-                Experiencia
-              </h3>
-              <ol className="mt-4 space-y-4">
-                {experience.map((item) => (
-                  <li
-                    key={`${item.year}-${item.title}`}
-                    className="border-l border-dashed border-line pl-4"
-                  >
-                    <div className="font-mono text-xs text-muted">
-                      {item.year}
-                    </div>
-                    <h4 className="mt-1 font-semibold">{item.title}</h4>
-                    <p className="mt-1 text-sm text-muted">
-                      {item.description}
-                    </p>
-                    <div className="mt-1 font-mono text-xs text-muted">
-                      {item.meta}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+            </section>
+          }
+          intro={
+            <div className="wrap intro-copy">
+              <h2 className="intro-heading" data-next-text>
+                <IntroHeading />
+              </h2>
+              <ProofStats items={proof} />
             </div>
-            <div>
-              <h3 className="font-mono text-xs uppercase tracking-widest text-accent">
-                Formación
-              </h3>
-              <ol className="mt-4 space-y-4">
-                {education.map((item) => (
-                  <li
-                    key={`${item.year}-${item.title}`}
-                    className="border-l border-dashed border-line pl-4"
-                  >
-                    <div className="font-mono text-xs text-muted">
-                      {item.year}
-                    </div>
-                    <h4 className="mt-1 font-semibold">{item.title}</h4>
-                    <p className="mt-1 text-sm text-muted">
-                      {item.description}
-                    </p>
-                    <div className="mt-1 font-mono text-xs text-muted">
-                      {item.meta}
-                    </div>
-                  </li>
-                ))}
-              </ol>
+          }
+          historyIntro={
+            <div className="wrap history-intro">
+              <h2 className="history-intro__title" id="history-title">
+                Un recorrido por mi <em>experiencia y formación.</em>
+              </h2>
+              <ParticleShip className="history-arrow" />
             </div>
-          </div>
-        </section>
-
-        <section
-          id="sobre-mi"
-          aria-labelledby="about-title"
-          className="border border-dashed border-line p-6"
-        >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            06 · Sobre mí
-          </p>
-          <h2 id="about-title" className="mt-2 text-2xl font-semibold">
-            [Título] Código, negocio y trato directo.
-          </h2>
-          <p className="mt-2 max-w-2xl text-muted">
-            [Párrafo] Soy Agustín Sandoval, full-stack en Mendoza. Vengo de
-            atención al público; hoy construyo sistemas para negocios reales.
-            Pasé por el turnero de un hospital y hoy desarrollo Groasis.
-          </p>
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            {principles.map((principle) => (
-              <div
-                key={principle.index}
-                className="border border-dashed border-line p-4"
-              >
-                <div className="font-mono text-xs text-accent">
-                  {principle.index}
-                </div>
-                <h3 className="mt-2 font-semibold">{principle.title}</h3>
-                <p className="mt-1 text-sm text-muted">
-                  {principle.description}
-                </p>
+          }
+          timelineIntro={
+            <div className="wrap timeline-scene">
+              <div className="timeline-track" data-timeline-track>
+                <svg className="timeline-rail" aria-hidden="true">
+                  <line
+                    className="timeline-rail__base"
+                    x1="0"
+                    y1="1"
+                    x2="100%"
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <line
+                    className="timeline-rail__progress"
+                    x1="0"
+                    y1="1"
+                    x2="100%"
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                {timelineMilestones.map((node) => (
+                  <div
+                    className="timeline-node"
+                    data-timeline-node
+                    data-hito-id={node.id}
+                    data-width={node.width}
+                    key={node.id}
+                    style={
+                      { "--milestone-width": `${node.width}px` } as CSSProperties
+                    }
+                  >
+                    <span
+                      className="timeline-node__square"
+                      aria-hidden="true"
+                    />
+                    <div className="timeline-milestones" aria-live="polite">
+                      {node.items.map((milestone) => (
+                        <article
+                          className="timeline-milestone"
+                          key={milestone.title}
+                        >
+                          <span className="timeline-milestone__year mono-label">
+                            {milestone.year}
+                          </span>
+                          <h3 className="timeline-milestone__title">
+                            {milestone.title}
+                          </h3>
+                          <p className="timeline-milestone__description">
+                            {milestone.description}
+                          </p>
+                          <span className="timeline-milestone__meta mono-label">
+                            {milestone.meta}
+                          </span>
+                          {milestone.href && (
+                            <a
+                              className="timeline-milestone__link"
+                              href={milestone.href}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {milestone.linkLabel ?? "Ver más"}
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <p className="mt-6 font-mono text-xs text-muted">
-            [Link] Ver trayectoria completa (Fase 4)
-          </p>
-        </section>
+            </div>
+          }
+          aboutIntro={
+            <div className="wrap about-intro about-preview-scene">
+              <div className="about-intro__portrait">
+                <Image
+                  alt="Retrato de Agustín Sandoval"
+                  height={1254}
+                  sizes="(max-width: 720px) 78vw, 38vw"
+                  src="/images/profile%202.png"
+                  width={1254}
+                />
+              </div>
+              <h2 className="about-title" id="about-title">
+                Un poco más <em>sobre mí.</em>
+              </h2>
+            </div>
+          }
+        />
 
-        <section
-          id="contacto"
-          aria-labelledby="contact-title"
-          className="border border-dashed border-line p-6"
+        <AboutStory blocks={aboutBlocks} />
+
+        <ContactChapter
+          terminal={
+            <>
+              <ContactTerminalPanel />
+              <div className="contact-chapter__footer" data-footer-scene>
+                <SiteFooter />
+              </div>
+            </>
+          }
         >
-          <p className="font-mono text-xs uppercase tracking-widest text-muted">
-            07 · Contacto
-          </p>
-          <h2 id="contact-title" className="mt-2 text-2xl font-semibold">
-            [Título] ¿Armamos algo real?
-          </h2>
-          <div className="mt-4 space-y-2">
-            <p className="font-mono text-sm text-accent">{site.email}</p>
-            <p className="text-muted">{site.availability}</p>
-            <p className="font-mono text-xs text-muted">
-              <a href={site.github} target="_blank" rel="noreferrer noopener">
-                GitHub ↗
-              </a>
-              {" · "}
-              <a href={site.linkedin} target="_blank" rel="noreferrer noopener">
-                LinkedIn ↗
-              </a>
-            </p>
+          <div className="wrap">
+            <ContactPreviewTitle />
           </div>
-        </section>
+        </ContactChapter>
       </main>
-
-      <footer className="border-t border-dashed border-line">
-        <div className="mx-auto max-w-6xl px-6 py-2 font-mono text-xs uppercase tracking-widest text-muted">
-          08 · Footer
-        </div>
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-4 px-6 py-6 font-mono text-xs text-muted">
-          <span>Agustín Sandoval · 2026</span>
-          <span>
-            Esqueleto Fase 2 · Referencia:{" "}
-            <Link className="text-accent underline" href="/preview">
-              /preview
-            </Link>
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }
