@@ -1,0 +1,332 @@
+"use client";
+
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from "react";
+import type { CaseSection } from "@/content/cases";
+import styles from "./case-index.module.css";
+
+const anchorId = (id: string) => `caso-${id}`;
+
+/**
+ * Progreso de lectura del caso. Funciona igual con el documento como scroller
+ * (página completa) o con `.case__scroll` (overlay interceptado): se escucha
+ * al contenedor real y se mide por rectángulos, con el marcador al 60% de la
+ * pantalla, igual que el índice de "Sobre mí".
+ */
+function useCaseProgress(sections: CaseSection[]) {
+  const [active, setActive] = useState(0);
+  const fillRef = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const nodes = sections
+      .map((section) => document.getElementById(anchorId(section.id)))
+      .filter((node): node is HTMLElement => Boolean(node));
+    if (!nodes.length) return;
+
+    const scroller = nodes[0].closest<HTMLElement>(".case__scroll");
+    const fill = fillRef.current;
+    let frame = 0;
+    let lastActive = -1;
+
+    const update = () => {
+      frame = 0;
+      const marker = window.innerHeight * 0.6;
+      let index = 0;
+      nodes.forEach((node, position) => {
+        if (node.getBoundingClientRect().top <= marker) index = position;
+      });
+
+      if (index !== lastActive) {
+        lastActive = index;
+        setActive(index);
+      }
+
+      if (fill) {
+        const first = nodes[0].getBoundingClientRect().top;
+        const end = nodes[nodes.length - 1].getBoundingClientRect().bottom;
+        const progress = Math.min(
+          1,
+          Math.max(0, (marker - first) / Math.max(1, end - first)),
+        );
+        fill.style.transform = `scaleY(${progress})`;
+      }
+    };
+
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    scroller?.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      scroller?.removeEventListener("scroll", onScroll);
+    };
+  }, [sections]);
+
+  return { active, fillRef };
+}
+
+/** Scroll con easing hasta el bloque elegido, en el scroller que corresponda. */
+function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
+  if (
+    event.defaultPrevented ||
+    event.button !== 0 ||
+    event.metaKey ||
+    event.ctrlKey ||
+    event.shiftKey ||
+    event.altKey
+  ) {
+    return;
+  }
+  const target = document.getElementById(id);
+  if (!target) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  // `.case__scroll` solo scrollea en el overlay: en la página completa el
+  // scroll es del documento y usarlo como contenedor dejaba el índice muerto.
+  const candidate = target.closest<HTMLElement>(".case__scroll");
+  const scroller =
+    candidate &&
+    candidate.scrollHeight > candidate.clientHeight + 1 &&
+    getComputedStyle(candidate).overflowY !== "visible"
+      ? candidate
+      : null;
+
+  event.preventDefault();
+
+  const offset = window.matchMedia("(max-width: 720px)").matches ? 72 : 24;
+  const start = scroller ? scroller.scrollTop : window.scrollY;
+  const containerTop = scroller ? scroller.getBoundingClientRect().top : 0;
+  const end =
+    target.getBoundingClientRect().top - containerTop + start - offset;
+  const distance = end - start;
+  if (Math.abs(distance) < 2) return;
+
+  const duration = Math.min(1100, Math.max(420, Math.abs(distance) * 0.55));
+  const ease = (t: number) =>
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+  let cancelled = false;
+  const cancel = () => {
+    cancelled = true;
+  };
+  window.addEventListener("wheel", cancel, { passive: true, once: true });
+  window.addEventListener("touchstart", cancel, { passive: true, once: true });
+
+  // `html { scroll-behavior: smooth }` animaría cada paso del rAF: se anula
+  // durante el recorrido y se restaura al terminar.
+  const html = document.documentElement;
+  const previousBehavior = html.style.scrollBehavior;
+  if (!scroller) html.style.scrollBehavior = "auto";
+  const restore = () => {
+    html.style.scrollBehavior = previousBehavior;
+  };
+
+  let startTime: number | null = null;
+  const step = (now: number) => {
+    if (cancelled) {
+      restore();
+      return;
+    }
+    const started = startTime ?? now;
+    startTime = started;
+    const p = Math.min(1, (now - started) / duration);
+    const y = start + distance * ease(p);
+    if (scroller) scroller.scrollTop = y;
+    else window.scrollTo(0, y);
+    if (p < 1) requestAnimationFrame(step);
+    else restore();
+  };
+  requestAnimationFrame(step);
+}
+
+type CaseIndexProps = {
+  sections: CaseSection[];
+};
+
+/** Índice lateral del caso: números, subsecciones del bloque activo y progreso. */
+export function CaseIndex({ sections }: CaseIndexProps) {
+  const { active, fillRef } = useCaseProgress(sections);
+  const [hovered, setHovered] = useState<{
+    section: number;
+    sub?: number;
+  } | null>(null);
+
+  const hoveredTitle = hovered
+    ? hovered.sub === undefined
+      ? sections[hovered.section]?.title
+      : sections[hovered.section]?.subsections?.[hovered.sub]?.title
+    : undefined;
+  const currentTitle = hoveredTitle ?? sections[active]?.title ?? "";
+
+  return (
+    <nav className={styles.index} aria-label="Índice del caso">
+      <div className={styles.rail}>
+        <span className={styles.track} aria-hidden="true">
+          <span className={styles.fill} ref={fillRef} />
+        </span>
+        <ol className={styles.list}>
+          {sections.map((section, position) => (
+            <li
+              key={section.id}
+              onMouseEnter={() => setHovered({ section: position })}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered({ section: position })}
+              onBlur={(event) => {
+                if (
+                  !event.currentTarget.contains(
+                    event.relatedTarget as Node | null,
+                  )
+                ) {
+                  setHovered(null);
+                }
+              }}
+            >
+              <a
+                className={styles.link}
+                href={`#${anchorId(section.id)}`}
+                aria-label={section.title}
+                aria-current={active === position ? "location" : undefined}
+                onClick={(event) =>
+                  scrollToAnchor(event, anchorId(section.id))
+                }
+              >
+                <span className={styles.number}>{section.number}</span>
+              </a>
+              {hovered?.section === position &&
+              section.subsections?.length ? (
+                <ol className={styles.subList}>
+                  {section.subsections.map((sub, subPosition) => (
+                    <li key={sub.id}>
+                      <a
+                        className={styles.subLink}
+                        href={`#${anchorId(sub.id)}`}
+                        aria-label={sub.title}
+                        onClick={(event) =>
+                          scrollToAnchor(event, anchorId(sub.id))
+                        }
+                        onMouseEnter={() =>
+                          setHovered({ section: position, sub: subPosition })
+                        }
+                        onFocus={() =>
+                          setHovered({ section: position, sub: subPosition })
+                        }
+                      >
+                        <span className={styles.number}>{sub.number}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              ) : null}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p
+        className={`${styles.current}${hovered ? ` ${styles.currentOn}` : ""}`}
+        aria-hidden="true"
+      >
+        {currentTitle}
+      </p>
+    </nav>
+  );
+}
+
+type CaseMobileBarProps = {
+  sections: CaseSection[];
+  back: ReactNode;
+};
+
+/** Barra móvil: Volver + índice desplegable con la lista completa. */
+export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
+  const { active } = useCaseProgress(sections);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  const total = String(sections.length).padStart(2, "0");
+  const current = sections[active]?.number ?? sections[0]?.number ?? "01";
+
+  const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
+    scrollToAnchor(event, id);
+    setOpen(false);
+  };
+
+  return (
+    <div className={styles.mobile}>
+      <div className={styles.bar}>
+        {back}
+        <button
+          className={styles.toggle}
+          type="button"
+          aria-expanded={open}
+          aria-controls="case-mobile-index"
+          onClick={() => setOpen((value) => !value)}
+        >
+          <span>Índice</span>
+          <span className={styles.count}>
+            {current}/{total}
+          </span>
+        </button>
+      </div>
+      <div
+        id="case-mobile-index"
+        className={styles.panel}
+        hidden={!open}
+      >
+        <nav aria-label="Índice del caso">
+          <ol className={styles.panelList}>
+            {sections.map((section, position) => (
+              <li key={section.id}>
+                <a
+                  className={styles.panelSection}
+                  href={`#${anchorId(section.id)}`}
+                  aria-current={active === position ? "location" : undefined}
+                  onClick={(event) => go(event, anchorId(section.id))}
+                >
+                  <span className={styles.panelNumber}>{section.number}</span>
+                  <span>{section.title}</span>
+                </a>
+                {section.subsections?.length ? (
+                  <ol className={styles.panelSubList}>
+                    {section.subsections.map((sub) => (
+                      <li key={sub.id}>
+                        <a
+                          className={styles.panelSub}
+                          href={`#${anchorId(sub.id)}`}
+                          onClick={(event) => go(event, anchorId(sub.id))}
+                        >
+                          <span className={styles.panelNumber}>
+                            {sub.number}
+                          </span>
+                          <span>{sub.title}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                ) : null}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      </div>
+    </div>
+  );
+}

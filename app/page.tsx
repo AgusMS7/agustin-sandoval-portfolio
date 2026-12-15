@@ -1,185 +1,277 @@
-import { Blueprint } from "@/components/blueprint";
-import { ProjectRow } from "@/components/project-row";
+import type { CSSProperties } from "react";
+import Image from "next/image";
+import AboutStory from "@/components/about-story";
+import { ArrowDown, ArrowUpRight } from "lucide-react";
+import { HeroScroll } from "@/components/hero-scroll";
+import ParticleShip from "@/components/particle-ship";
+import { IntroHeading } from "@/components/intro-heading";
+import { Icon } from "@/components/icon";
+import { ProofStats } from "@/components/proof-band";
 import { Reveal } from "@/components/reveal";
-import { SectionHeading } from "@/components/section-heading";
+import { ScrambleText } from "@/components/scramble-text";
+import { ContactChapter } from "@/components/contact-chapter";
+import { ContactPreviewTitle } from "@/components/contact-preview-title";
+import { ContactTerminalPanel } from "@/components/contact-terminal";
+import AcidSquares from "@/components/ui/acid-squares";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { principles, projects, site, timeline } from "@/content/site";
+import {
+  aboutBlocks,
+  projects,
+  timelineMilestones,
+} from "@/content/site";
+
+const count = (value: number) => String(value).padStart(2, "0");
+
+const proof = [
+  { value: count(projects.length), label: "proyectos en el portfolio" },
+  {
+    value: count(
+      projects.filter((project) => project.statusLabel === "En producción")
+        .length,
+    ),
+    label: "sistemas en producción",
+  },
+  {
+    value: count(projects.filter((project) => project.status === "wip").length),
+    label: "producto en desarrollo",
+  },
+  {
+    value:
+      projects[0].evidence?.find((item) => item.label === "tests")?.value ??
+      "0",
+    label: "tests en Groasis",
+  },
+];
 
 export default function Home() {
   return (
-    <>
+    <div className="page-shell min-h-screen bg-paper text-ink">
       <SiteHeader />
 
-      <main id="contenido">
-        <div className="wrap">
-          <section className="hero" aria-labelledby="hero-title">
-            <Reveal>
-              <p className="eyebrow mono-label accent">
-                Portfolio 2026 · Mendoza, AR
-              </p>
-              <h1 className="hero-title" id="hero-title">
-                Construyo sistemas completos para <em>negocios reales.</em>
-              </h1>
-              <p className="hero-sub">
-                Del problema a la interfaz, el backend y el deploy.{" "}
-                <strong>
-                  Diseño la experiencia, el modelo de datos y la API como un
-                  mismo sistema.
-                </strong>
-              </p>
-              <div className="hero-actions">
-                <a className="btn btn-primary" href="#sistemas">
-                  Ver sistemas <span aria-hidden="true">↓</span>
-                </a>
-                <a className="btn btn-ghost" href="#contacto">
-                  Contacto <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </Reveal>
-
-            <Reveal>
-              <Blueprint />
-            </Reveal>
-          </section>
-
-          <Reveal className="proof">
-            <div className="stat">
-              <b>02</b>
-              <span>
-                sistemas
-                <br />
-                en producción
-              </span>
-            </div>
-            <div className="stat">
-              <b>01</b>
-              <span>
-                cliente
-                <br />
-                real
-              </span>
-            </div>
-            <div className="stat">
-              <b>01</b>
-              <span>
-                demo
-                <br />
-                full-stack
-              </span>
-            </div>
-            <div className="stat">
-              <b>01</b>
-              <span>
-                producto
-                <br />
-                en construcción
-              </span>
-            </div>
-          </Reveal>
-
-          <section className="section" id="sistemas">
-            <Reveal>
-              <SectionHeading
-                index="01"
-                eyebrow="Sistemas"
-                title={
-                  <>
-                    Cinco proyectos,
-                    <br />
-                    cinco contextos.
-                  </>
-                }
-                description="Producto propio, cliente real, demo full-stack, trabajo en equipo y pasantía. Cada uno con su estado real."
+      <main id="contenido" className="page-main">
+        <HeroScroll
+          hero={
+            <section className="hero" aria-labelledby="hero-title">
+              <AcidSquares
+                className="hero-acid"
+                color="#ffffff"
+                accentColor="#ffffff"
+                secondaryColor="#000000"
+                tileSize={0.4}
+                gap={0.4}
+                roundness={1}
+                rotation={-50}
+                waves={0.65}
+                pulse={0.2}
+                lighting="split"
+                tilt={0.85}
+                grain={0}
+                intro={true}
+                mouseInteraction={true}
+                softness={0.21}
+                bulge={0.37}
+                gloss={0}
+                waveScale={0.8}
+                speed={1.1}
+                pulseSpeed={0.85}
+                pulseSpacing={1.75}
+                pulseWidth={1.45}
+                brightness={0.3}
+                zoom={0.5}
+                depth={17.5}
+                fade={0.7}
+                hoverEffect="lift"
+                mouseStrength={1.8}
+                mouseRadius={0.44}
+                detail="high"
               />
-            </Reveal>
-
-            <Reveal className="projects">
-              {projects.map((project) => (
-                <ProjectRow key={project.index} project={project} />
-              ))}
-            </Reveal>
-          </section>
-
-          <section className="section" id="trayectoria">
-            <Reveal>
-              <SectionHeading
-                index="02"
-                eyebrow="Trayectoria"
-                title="Lo que fui armando."
-                description="No es una línea recta. Es código, negocio, equipo y formación, en ese orden."
-              />
-            </Reveal>
-
-            <Reveal className="timeline">
-              {timeline.map((item) => (
-                <div className="t-item" key={`${item.year}-${item.title}`}>
-                  <div className="t-year">{item.year}</div>
-                  <div className="t-body">
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                    <span className="mono-label">{item.meta}</span>
+              <div className="wrap hero-inner">
+                <Reveal>
+                  <h1 className="hero-title" id="hero-title">
+                    <span className="hero-title-line" data-hero-text>
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "0ms" }}
+                      >
+                        Que
+                      </span>{" "}
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "70ms" }}
+                      >
+                        parezca
+                      </span>{" "}
+                      <span
+                        className="hero-word"
+                        style={{ animationDelay: "140ms" }}
+                      >
+                        simple.
+                      </span>
+                    </span>
+                    <span
+                      className="hero-title-line hero-title-line--scramble"
+                      data-hero-text
+                    >
+                      <em>
+                        <ScrambleText text="Que funcione en serio." />
+                      </em>
+                    </span>
+                  </h1>
+                  <p className="hero-sub hero-sub--lead" data-hero-text>
+                    <strong className="hero-lead-inner">
+                      ¿Una idea de negocio por desarrollar, un sistema por mejorar
+                      o un problema por resolver?
+                    </strong>
+                  </p>
+                  <p className="hero-sub hero-sub--body" data-hero-text>
+                    Desde los cimientos hasta la fachada, desde la lógica que
+                    sostiene cada proyecto hasta la experiencia de quienes lo
+                    usan. Todo forma parte de una misma solución.
+                  </p>
+                  <div className="hero-actions">
+                    <a
+                      className="project-cta cta-wipe"
+                      href="#proyectos"
+                      data-hero-cta
+                    >
+                      <span className="cta-wipe__fill" aria-hidden="true" />
+                      <span className="cta-wipe__content">
+                        <span className="text">Mis proyectos</span>
+                        <span className="cta-arrow" aria-hidden="true">
+                          <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
+                        </span>
+                      </span>
+                    </a>
                   </div>
-                </div>
-              ))}
-            </Reveal>
-          </section>
-
-          <section className="section" id="como-trabajo">
-            <Reveal>
-              <SectionHeading
-                index="03"
-                eyebrow="Cómo trabajo"
-                title="Tres reglas."
-                description="Lo que hago cuando el problema todavía no tiene forma."
-              />
-            </Reveal>
-
-            <Reveal className="principles">
-              {principles.map((principle) => (
-                <div className="principle" key={principle.index}>
-                  <span className="mono-label">{principle.index}</span>
-                  <h3>{principle.title}</h3>
-                  <p>{principle.description}</p>
-                </div>
-              ))}
-            </Reveal>
-          </section>
-
-          <section className="contact" id="contacto">
-            <Reveal className="contact-grid">
-              <div>
-                <div className="mono-label accent section-kicker">
-                  04 / Contacto
-                </div>
-                <h2>
-                  ¿Armamos
-                  <br />
-                  <em>algo real?</em>
-                </h2>
-                <a className="email" href={`mailto:${site.email}`}>
-                  {site.email}
-                </a>
+                </Reveal>
               </div>
-              <div className="contact-side">
-                <p>{site.availability}</p>
-                <p>
-                  <a href={site.github} target="_blank" rel="noreferrer noopener">
-                    GitHub ↗
-                  </a>
-                </p>
-                <p>
-                  <a href={site.linkedin} target="_blank" rel="noreferrer noopener">
-                    LinkedIn ↗
-                  </a>
-                </p>
+            </section>
+          }
+          intro={
+            <div className="wrap intro-copy">
+              <h2 className="intro-heading" data-next-text>
+                <IntroHeading />
+              </h2>
+              <ProofStats items={proof} />
+            </div>
+          }
+          historyIntro={
+            <div className="wrap history-intro">
+              <h2 className="history-intro__title" id="history-title">
+                Un recorrido por mi <em>experiencia y formación.</em>
+              </h2>
+              <ParticleShip className="history-arrow" />
+            </div>
+          }
+          timelineIntro={
+            <div className="wrap timeline-scene">
+              <div className="timeline-track" data-timeline-track>
+                <svg className="timeline-rail" aria-hidden="true">
+                  <line
+                    className="timeline-rail__base"
+                    x1="0"
+                    y1="1"
+                    x2="100%"
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <line
+                    className="timeline-rail__progress"
+                    x1="0"
+                    y1="1"
+                    x2="100%"
+                    y2="1"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+                {timelineMilestones.map((node) => (
+                  <div
+                    className="timeline-node"
+                    data-timeline-node
+                    data-hito-id={node.id}
+                    data-width={node.width}
+                    key={node.id}
+                    style={
+                      { "--milestone-width": `${node.width}px` } as CSSProperties
+                    }
+                  >
+                    <span
+                      className="timeline-node__square"
+                      aria-hidden="true"
+                    />
+                    <div className="timeline-milestones" aria-live="polite">
+                      {node.items.map((milestone) => (
+                        <article
+                          className="timeline-milestone"
+                          key={milestone.title}
+                        >
+                          <span className="timeline-milestone__year mono-label">
+                            {milestone.year}
+                          </span>
+                          <h3 className="timeline-milestone__title">
+                            {milestone.title}
+                          </h3>
+                          <p className="timeline-milestone__description">
+                            {milestone.description}
+                          </p>
+                          <span className="timeline-milestone__meta mono-label">
+                            {milestone.meta}
+                          </span>
+                          {milestone.href && (
+                            <a
+                              className="timeline-milestone__link"
+                              href={milestone.href}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {milestone.linkLabel ?? "Ver más"}
+                              <ArrowUpRight size={14} aria-hidden="true" />
+                            </a>
+                          )}
+                        </article>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </Reveal>
-          </section>
-        </div>
+            </div>
+          }
+          aboutIntro={
+            <div className="wrap about-intro about-preview-scene">
+              <div className="about-intro__portrait">
+                <Image
+                  alt="Retrato de Agustín Sandoval"
+                  height={1254}
+                  sizes="(max-width: 720px) 78vw, 38vw"
+                  src="/images/profile%202.png"
+                  width={1254}
+                />
+              </div>
+              <h2 className="about-title" id="about-title">
+                Un poco más <em>sobre mí.</em>
+              </h2>
+            </div>
+          }
+        />
+
+        <AboutStory blocks={aboutBlocks} />
+
+        <ContactChapter
+          terminal={
+            <>
+              <ContactTerminalPanel />
+              <div className="contact-chapter__footer" data-footer-scene>
+                <SiteFooter />
+              </div>
+            </>
+          }
+        >
+          <div className="wrap">
+            <ContactPreviewTitle />
+          </div>
+        </ContactChapter>
       </main>
-
-      <SiteFooter />
-    </>
+    </div>
   );
 }

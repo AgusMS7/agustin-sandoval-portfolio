@@ -1,0 +1,74 @@
+.story {
+  position: relative;
+}
+
+/*
+ * En desktop (donde corre el scrollytelling) la sección se pega bajo el
+ * header durante la revelación: el wrapper sube dos recorridos de revelación
+ * (100svh - header) más un viewport de colchón, y deja ese recorrido más el
+ * colchón de aire en flujo debajo de la sección. Así el sticky engancha un
+ * viewport antes de la preview (con la info todavía invisible, en opacidad
+ * 0, detrás del stage), queda fijo durante todo el segmento y se libera
+ * exactamente al final del pin — en cualquier tamaño de pantalla, sin JS por
+ * frame (el compositor no puede pintar un frame corrido, que era el salto al
+ * aparecer y desaparecer). El aire tiene que ser un elemento en flujo: el
+ * sticky se constriñe a la content-box del wrapper y el padding no cuenta.
+ */
+@media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
+  .storyWrap {
+    position: relative;
+    /* margin + spacer = 76 - 100svh: la sección se pega exactamente durante
+       la revelación y se libera al terminar el pin. */
+    margin-top: calc(152px - 200svh);
+  }
+
+  .story {
+    position: sticky;
+    top: 76px;
+  }
+
+  .storySpacer {
+    /* Solo el recorrido de revelación: el mínimo necesario para que la
+       sección quede fija mientras se abren las cortinas. */
+    height: calc(100svh - 76px);
+  }
+}
+
+/*
+ * Columna de lectura centrada con márgenes laterales iguales. El índice vive
+ * en la franja izquierda (fuera de la columna): no altera el centro del texto.
+ */
+.layout {
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 760px) 1fr;
+  align-items: start;
+}
+
+.content {
+  grid-column: 2;
+  min-width: 0;
+}
+
+.blocksList {
+  display: grid;
+  width: 100%;
+  gap: 0;
+  padding: 0 0 96px;
+}
+
+@media (max-width: 1099px) {
+  .layout {
+    grid-template-columns: minmax(0, 760px);
+    justify-content: center;
+  }
+
+  .content {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 720px) {
+  .blocksList {
+    padding: 96px 0 64px;
+  }
+}

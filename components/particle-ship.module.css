@@ -1,0 +1,71 @@
+.root {
+  position: var(--ship-position, relative);
+  display: block;
+  isolation: isolate;
+}
+
+.canvas {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.ship {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  transform: rotate(var(--ship-angle, 45deg));
+  transform-origin: center center;
+}
+
+.ship[data-active="true"] {
+  animation: ship-float 3.2s ease-in-out infinite;
+}
+
+.root[data-docking="true"] .ship {
+  animation: none;
+}
+
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  color: var(--ship-fill, var(--paper));
+}
+
+.backdrop svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.icon {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--ship-outline, var(--accent));
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}
+
+@keyframes ship-float {
+  0%,
+  100% {
+    transform: rotate(var(--ship-angle, 45deg)) translateY(0);
+  }
+  50% {
+    transform: rotate(var(--ship-angle, 45deg)) translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ship[data-active="true"] {
+    animation: none;
+  }
+}

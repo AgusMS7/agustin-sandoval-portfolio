@@ -1,0 +1,26 @@
+/*
+ * `text-indent` se hereda y cada pieza animable es un inline-block (contenedor
+ * de bloque): sin esto, la sangría de primera línea del párrafo se vuelve a
+ * aplicar dentro de cada palabra y el espacio entre palabras se multiplica.
+ * El <p> conserva su indent; las piezas lo anulan.
+ */
+.text {
+  display: inline;
+  text-indent: 0;
+}
+
+/* La rotación del contenedor de texto necesita una caja transformable. */
+.text[data-rotated] {
+  display: inline-block;
+  text-indent: 0;
+}
+
+.unit {
+  display: block;
+  text-indent: 0;
+}
+
+.word {
+  display: inline-block;
+  text-indent: 0;
+}

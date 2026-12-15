@@ -82,11 +82,27 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 
 ### Navegación — `.nav`
 
-- Sticky, 68px, borde inferior de 1px, fondo `rgb(11 12 14 / 88%)` + blur.
-- Marca: monograma `AS` de 30px con borde + nombre.
-- Links: mono 10px, uppercase, muted; hover ink.
-- CTA: borde ink; hover fondo ink.
-- Mobile: hoy solo marca + CTA. Cuando existan `/sobre-mi` y `/cv`, agregar menú mobile con los mismos tokens; no inventar un drawer con radios/sombras.
+- Sticky, 76px, borde inferior de 1px, fondo `rgb(11 12 14 / 88%)` + blur.
+- Marca: monograma `AS` de 32px con borde + nombre en 15px; link a `/`.
+  Hover/focus: monograma y nombre pasan a accent.
+- Desktop: links de texto sin recuadro ni numeración —Proyectos, Experiencia y
+  formación, Sobre mí— en mono 11px, uppercase, muted, gap 30px.
+  Hover/focus: color accent y subrayado de 1px que crece desde la izquierda y se
+  retrae hacia la derecha.
+- **Contacto** es un botón outline más grande que los links: borde accent, texto
+  accent, mono 12px, padding `15px 24px` y flecha `↓`. Hover/focus: fondo accent,
+  texto paper y flecha desplazada 3px hacia abajo. Es un link a `#contacto`, no un
+  `mailto`. No existe un CTA separado “Hablemos”.
+- Mobile (`≤720px`): marca + toggle de texto `Índice` / `Cerrar` (mínimo 44px,
+  sin borde, con subrayado accent animado). El panel disclosure queda debajo del
+  header, en flujo, con fondo `paper-2`, borde superior de 1px y label `Secciones`.
+  Links de 56px en mono 14px, sin números ni bordes de fila; **Contacto** al final
+  como botón outline accent de 64px con flecha.
+- El panel no es un drawer: sin overlay, sin sombra, sin radios. Cierra con
+  `Esc`, clic en un link y al pasar a desktop. `aria-expanded`,
+  `aria-controls` y foco visible son obligatorios.
+- No usar “Inicio” ni “Hero” en el nav: el logo vuelve al inicio y el hero es
+  contenido, no un destino de navegación.
 
 ### Botones — `.btn`
 
@@ -163,7 +179,8 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 
 - Probar **360, 480, 768 y 1440**.
 - Sin scroll horizontal en ningún ancho.
-- A 720px se ocultan los links de nav y se mantiene el CTA.
+- A 720px se oculta el módulo de navegación y aparece el botón `Índice`;
+  **Contacto** vive dentro del panel mobile como último botón destacado.
 - A 980px el hero pasa a una columna.
 - Los textos no deben quedar cortados ni superpuestos.
 - Las tablas y filas de proyecto deben colapsar sin perder información.

@@ -1,0 +1,134 @@
+/* Botón de acción del sistema Q (extraído del footer). */
+
+.action {
+  --tone: var(--accent);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 150px;
+  height: 40px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-align: left;
+  text-transform: uppercase;
+  text-decoration: none;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.3s ease;
+}
+
+.full {
+  width: 100%;
+}
+
+.text {
+  transform: translateX(16px);
+  transition: all 0.3s ease;
+}
+
+.hint {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.icon {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 100%;
+  background: var(--tone);
+  color: var(--paper);
+  font-size: 18px;
+  transition: all 0.3s ease;
+}
+
+.icon svg {
+  display: block;
+}
+
+.action:hover,
+.action:focus-visible,
+.action:focus-within {
+  border-color: var(--tone);
+}
+
+.action:hover .text,
+.action:focus-visible .text,
+.action:hover .hint,
+.action:focus-visible .hint {
+  color: transparent;
+}
+
+.action:hover .icon,
+.action:focus-visible .icon {
+  width: 100%;
+}
+
+.action:active .icon {
+  filter: brightness(0.85);
+}
+
+/* Deshabilitado: no recibe foco, no navega y no reacciona al hover. */
+.action:disabled {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.action:disabled:hover,
+.action:disabled:focus-visible {
+  border-color: var(--line);
+}
+
+.action:disabled:hover .text,
+.action:disabled:focus-visible .text,
+.action:disabled:hover .hint,
+.action:disabled:focus-visible .hint {
+  color: var(--muted);
+}
+
+.action:disabled:hover .icon,
+.action:disabled:focus-visible .icon {
+  width: 42px;
+}
+
+.action:disabled:active .icon {
+  filter: none;
+}
+
+.toneAccent {
+  --tone: var(--accent);
+}
+
+.toneInk {
+  --tone: var(--ink);
+}
+
+.toneBrand {
+  --tone: #0a66c2;
+}
+
+.toneWip {
+  --tone: var(--wip);
+}
+
+.toneMuted {
+  --tone: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action,
+  .text,
+  .icon {
+    transition: none;
+  }
+}

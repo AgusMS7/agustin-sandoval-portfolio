@@ -1,0 +1,312 @@
+.terminal {
+  width: 100%;
+  max-width: 960px;
+  border: 1px solid var(--line);
+  font-family: var(--font-ibm-plex-mono), monospace;
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+
+.dots {
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+.chromeTitle {
+  color: var(--ink);
+}
+
+.body {
+  padding: 20px 18px 10px;
+}
+
+.cmd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0 0 20px;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.prompt {
+  flex: none;
+  color: var(--accent);
+}
+
+.command {
+  color: var(--ink);
+}
+
+.flag {
+  color: var(--wip);
+}
+
+.errorTag {
+  color: var(--wip);
+}
+
+.mail {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.mail:hover,
+.mail:focus-visible {
+  color: var(--accent);
+}
+
+/* ── Campos ────────────────────────────────────────────────────────────── */
+
+.field {
+  --field-size: 13px;
+  --field-line: 1.5;
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  padding: 6px 0;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: var(--field-line);
+}
+
+.label::after {
+  content: " >";
+  color: var(--muted);
+}
+
+/* Al empezar a escribir, el prefijo pasa a blanco. */
+.field[data-filled="true"] .label,
+.field[data-filled="true"] .label::after {
+  color: var(--ink);
+}
+
+/* La hairline vive solo bajo la zona de escritura. */
+.control {
+  position: relative;
+  min-width: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.field[data-active="true"] .control {
+  border-bottom-color: var(--accent);
+}
+
+.field[data-error="true"] .control {
+  border-bottom-color: var(--wip);
+}
+
+.input {
+  display: block;
+  width: 100%;
+  margin: 0;
+  /* Aire abajo para que el texto no toque la hairline. */
+  padding: 2px 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--field-size);
+  line-height: var(--field-line);
+  caret-color: transparent;
+  resize: none;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+.input::placeholder {
+  color: var(--muted);
+}
+
+.input:focus-visible {
+  outline: none;
+}
+
+/* Cuadradito celeste: sigue al caret y parpadea */
+.caret {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: calc(var(--field-size) * var(--field-line));
+  background: var(--accent);
+  pointer-events: none;
+  visibility: hidden;
+  animation: blink 1.1s steps(1) infinite;
+}
+
+/* Solo con la terminal abierta: si no, el caret podría hacerse visible
+   aunque el ancestro esté oculto. */
+[data-open="true"] .field[data-active="true"] .caret {
+  visibility: visible;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret {
+    animation: none;
+  }
+}
+
+.mirror {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 2px 0 8px;
+  visibility: hidden;
+  pointer-events: none;
+  font-family: inherit;
+  font-size: var(--field-size);
+  line-height: var(--field-line);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.mirrorSingle {
+  white-space: pre;
+}
+
+.errorMark {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  color: var(--wip);
+  font-size: 12px;
+  line-height: var(--field-line);
+  pointer-events: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.honeypot {
+  display: none;
+}
+
+/* ── Barra inferior ────────────────────────────────────────────────────── */
+
+.statusbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--paper-2);
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mode b {
+  color: var(--accent);
+  font-weight: 400;
+}
+
+.modeError,
+.modeError b {
+  color: var(--wip);
+}
+
+.send {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-family: inherit;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.send:hover:not(:disabled),
+.send:focus-visible {
+  background: var(--accent);
+  color: var(--paper);
+}
+
+.send:disabled {
+  border-color: var(--line);
+  color: var(--muted);
+  cursor: default;
+}
+
+.formError {
+  margin: 12px 0 0;
+  color: var(--wip);
+  font-size: 11px;
+}
+
+.formError a {
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+
+/* ── Recibo ────────────────────────────────────────────────────────────── */
+
+.receipt {
+  padding: 4px 0 16px;
+}
+
+.ok {
+  color: var(--live);
+}
+
+.output {
+  margin: 6px 0 14px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@media (max-width: 720px) {
+  .field {
+    --field-size: 16px;
+    grid-template-columns: 56px minmax(0, 1fr);
+  }
+
+  .body {
+    padding: 16px 12px 8px;
+  }
+
+  .statusbar {
+    flex-wrap: wrap;
+  }
+}

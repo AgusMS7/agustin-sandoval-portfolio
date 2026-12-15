@@ -1,3 +1,6 @@
+import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { Icon } from "@/components/icon";
+
 const layers = [
   { index: "01", name: "PRODUCTO", description: "qué resuelve" },
   { index: "02", name: "UI", description: "cómo se usa" },
@@ -31,9 +34,23 @@ export function Blueprint() {
         ))}
       </div>
       <div className="bp-foot mono-label">
-        <span>UI → API → DATOS → INFRA</span>
-        <span className="accent" aria-hidden="true">
-          ↗
+        <span>
+          UI{" "}
+          <span className="inline-icon">
+            <Icon icon={ArrowRight} size={12} />
+          </span>{" "}
+          API{" "}
+          <span className="inline-icon">
+            <Icon icon={ArrowRight} size={12} />
+          </span>{" "}
+          DATOS{" "}
+          <span className="inline-icon">
+            <Icon icon={ArrowRight} size={12} />
+          </span>{" "}
+          INFRA
+        </span>
+        <span className="accent inline-icon" aria-hidden="true">
+          <Icon icon={ArrowUpRight} size={14} />
         </span>
       </div>
     </div>

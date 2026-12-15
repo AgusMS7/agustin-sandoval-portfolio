@@ -1,24 +1,167 @@
+"use client";
+
+import Link from "next/link";
+import { ArrowDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Icon } from "@/components/icon";
+import { useActiveSection } from "@/components/use-active-section";
+import { sections } from "@/content/navigation";
 import { site } from "@/content/site";
 
 export function SiteHeader() {
-  return (
-    <header className="nav">
-      <div className="wrap nav-inner">
-        <a className="brand" href="#contenido" aria-label="Agustín Sandoval, ir al inicio">
-          <span className="monogram" aria-hidden="true">
-            AS
-          </span>
-          <span className="brand-name">{site.name}</span>
-        </a>
+  const active = useActiveSection();
+  const [open, setOpen] = useState(false);
+  const [compact, setCompact] = useState(false);
 
-        <nav className="nav-links" aria-label="Navegación principal">
-          <a href="#sistemas">Sistemas</a>
-          <a href="#trayectoria">Trayectoria</a>
-          <a href="#contacto">Contacto</a>
-          <a className="nav-cta" href={`mailto:${site.email}`}>
-            Hablemos
-          </a>
-        </nav>
+  useEffect(() => {
+    const isHome = window.location.pathname === "/";
+    if (!isHome) {
+      const frame = requestAnimationFrame(() => setCompact(true));
+      return () => cancelAnimationFrame(frame);
+    }
+
+    let lastY = window.scrollY;
+
+    const updateCompact = () => {
+      const y = window.scrollY;
+      const goingDown = y >= lastY;
+
+      if (goingDown && y > 40) setCompact(true);
+      if (!goingDown && y < 20) setCompact(false);
+
+      lastY = y;
+    };
+
+    updateCompact();
+    window.addEventListener("scroll", updateCompact, { passive: true });
+
+    return () => window.removeEventListener("scroll", updateCompact);
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width: 721px)");
+    const onChange = () => {
+      if (desktop.matches) setOpen(false);
+    };
+
+    desktop.addEventListener("change", onChange);
+    return () => desktop.removeEventListener("change", onChange);
+  }, []);
+
+  const primarySections = sections.filter((section) => section.id !== "contacto");
+
+  return (
+    <header className={`nav${compact ? " is-compact" : ""}`}>
+      <div className="wrap nav-inner">
+        <div className="brand-group">
+          <Link className="brand" href="/" aria-label="Agustín Sandoval, inicio">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              className="brand-logo"
+              src="/brand/logo.svg"
+              alt=""
+              width={32}
+              height={28}
+              aria-hidden="true"
+            />
+            <span className="brand-name" data-header-name>
+              {site.name}
+            </span>
+          </Link>
+          <span className="brand-meta mono-label muted" data-header-info>
+            Full-stack developer · Mendoza, AR
+          </span>
+        </div>
+
+        <div className="nav-actions">
+          <div className="nav-desktop">
+            <nav className="nav-links" aria-label="Navegación principal" data-header-links>
+              {primarySections.map((section) => (
+                <Link
+                  key={section.id}
+                  className={`nav-link${active === section.id ? " is-active" : ""}`}
+                  href={section.href}
+                  data-target-about={section.id === "sobre-mi" ? "" : undefined}
+                  aria-current={active === section.id ? "location" : undefined}
+                >
+                  {section.label}
+                </Link>
+              ))}
+            </nav>
+          </div>
+
+          <Link
+            className={`nav-contact cta-wipe${active === "contacto" ? " is-active" : ""}`}
+            href="#contacto"
+            data-header-contact
+          >
+            <span className="cta-wipe__fill" aria-hidden="true" />
+            <span className="cta-wipe__content">
+              Contacto
+              <span className="cta-arrow" aria-hidden="true">
+                <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
+              </span>
+            </span>
+          </Link>
+
+          <button
+            className={`nav-toggle${open ? " is-open" : ""}`}
+            data-header-toggle
+            type="button"
+            aria-expanded={open}
+            aria-controls="nav-panel"
+            onClick={() => setOpen((value) => !value)}
+          >
+            {open ? "Cerrar" : "Índice"}
+          </button>
+        </div>
+      </div>
+
+      <div className="nav-panel" id="nav-panel" hidden={!open}>
+        <div className="wrap nav-panel-inner">
+          <span className="nav-panel-label">Secciones</span>
+
+          {primarySections.map((section) => (
+            <Link
+              key={section.id}
+              className={`nav-panel-link${active === section.id ? " is-active" : ""}`}
+              href={section.href}
+              data-target-about={section.id === "sobre-mi" ? "" : undefined}
+              aria-current={active === section.id ? "location" : undefined}
+              onClick={() => setOpen(false)}
+            >
+              {section.label}
+              <span className="nav-panel-arrow" aria-hidden="true">
+                <Icon icon={ArrowDown} size={16} />
+              </span>
+            </Link>
+          ))}
+
+          <Link
+            className="nav-contact nav-panel-contact cta-wipe"
+            href="#contacto"
+            onClick={() => setOpen(false)}
+          >
+            <span className="cta-wipe__fill" aria-hidden="true" />
+            <span className="cta-wipe__content">
+              Contacto
+              <span className="cta-arrow" aria-hidden="true">
+                <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
+              </span>
+            </span>
+          </Link>
+        </div>
       </div>
     </header>
   );
