@@ -167,6 +167,7 @@ export default function Home() {
           }
           timelineIntro={
             <div className="wrap timeline-scene">
+              <p className="sr-only" role="status" data-timeline-status />
               <div className="timeline-track" data-timeline-track>
                 <svg className="timeline-rail" aria-hidden="true">
                   <line
@@ -201,7 +202,7 @@ export default function Home() {
                       className="timeline-node__square"
                       aria-hidden="true"
                     />
-                    <div className="timeline-milestones" aria-live="polite">
+                    <div className="timeline-milestones">
                       {node.items.map((milestone) => (
                         <article
                           className="timeline-milestone"

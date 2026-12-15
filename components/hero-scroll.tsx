@@ -119,6 +119,9 @@ export function HeroScroll({
         const timelineNodes = Array.from(
           stage.querySelectorAll<HTMLElement>("[data-timeline-node]"),
         );
+        const timelineStatus = stage.ownerDocument.querySelector<HTMLElement>(
+          "[data-timeline-status]",
+        );
         const timelineTrack = stage.querySelector<HTMLElement>(
           "[data-timeline-track]",
         );
@@ -153,11 +156,18 @@ export function HeroScroll({
         // Medidas cacheadas en refresh: el onUpdate no lee layout (P10).
         let cachedTrackWidth = 0;
         let lastPainted = -1;
+        let activePanelIndex = -2;
         let headsTransparent = false;
         let storyLocked = false;
         let casePaused = false;
         let motionTimer: ReturnType<typeof setTimeout> | undefined;
         const milestoneStates = timelineNodes.map(() => false);
+        // Arrancan fuera del árbol: solo el hito activo se expone (P30).
+        timelineNodes.forEach((node) => {
+          node
+            .querySelector<HTMLElement>(".timeline-milestones")
+            ?.toggleAttribute("inert", true);
+        });
 
         const setParticles = (visible: boolean) => {
           if (visible === particlesActive) return;
@@ -561,11 +571,12 @@ export function HeroScroll({
 
           // Mientras dura el pin, la sección está detrás del stage: si
           // intercepta el mouse no se puede seleccionar la escena abierta.
+          // `inert` cubre mouse, foco y teclado a la vez.
           const lockedStory = playhead < 1;
           const storyLock = aboutStory?.parentElement ?? null;
           if (lockedStory !== storyLocked && storyLock) {
             storyLocked = lockedStory;
-            storyLock.style.pointerEvents = lockedStory ? "none" : "";
+            storyLock.toggleAttribute("inert", lockedStory);
           }
           const historyProgress = (tl.labels.history ?? duration) / duration;
           const timelineProgress = (tl.labels.timeline ?? duration) / duration;
@@ -648,8 +659,34 @@ export function HeroScroll({
             if (nextMilestoneActive !== milestoneStates[index]) {
               milestoneStates[index] = nextMilestoneActive;
               node.classList.toggle("is-active", nextMilestoneActive);
+              // Solo el hito activo queda en el árbol de accesibilidad y en
+              // el orden de tabulación (P30).
+              node
+                .querySelector<HTMLElement>(".timeline-milestones")
+                ?.toggleAttribute("inert", !nextMilestoneActive);
+              if (nextMilestoneActive && timelineStatus) {
+                const title = node
+                  .querySelector(".timeline-milestone__title")
+                  ?.textContent?.trim();
+                if (title && timelineStatus.textContent !== title) {
+                  timelineStatus.textContent = title;
+                }
+              }
             }
           });
+
+          // Solo el panel al frente recibe foco: los demás siguen en el DOM
+          // apilados pero no son alcanzables por teclado (P26).
+          const nextPanelIndex =
+            nextState === "projects"
+              ? Math.round(projectProgress(playhead) * (panels.length - 1))
+              : -1;
+          if (nextPanelIndex !== activePanelIndex) {
+            activePanelIndex = nextPanelIndex;
+            panels.forEach((panel, index) => {
+              panel.toggleAttribute("inert", index !== nextPanelIndex);
+            });
+          }
           const progress = projectProgress(playhead);
           if (setFill) setFill(progress);
           renderLabel(Math.round(progress * (panels.length - 1)));
@@ -1279,7 +1316,7 @@ export function HeroScroll({
           window.removeEventListener("case:close", onCaseClose);
           document.removeEventListener("click", onInternalLink, true);
           ctaLink?.removeEventListener("click", goToProjects);
-          if (aboutStory?.parentElement) aboutStory.parentElement.style.pointerEvents = "";
+          aboutStory?.parentElement?.removeAttribute("inert");
           aboutHeads.forEach((head) => {
             head.style.backgroundColor = "";
           });
@@ -1428,7 +1465,7 @@ export function HeroScroll({
         className="hero-scene hero-scene--timeline"
         data-scene="timeline"
         id="experiencia"
-        aria-labelledby="history-title"
+        aria-label="Experiencia y formación"
       >
         {timelineIntro}
       </div>

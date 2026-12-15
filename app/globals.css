@@ -2961,6 +2961,41 @@ section {
     pointer-events: auto;
   }
 
+  /* Sin motion no corre el set de posiciones del timeline: los nodos quedarían
+     apilados en left: 0 y los hitos superpuestos. Mismos overrides que mobile,
+     para cualquier ancho (P21). */
+  .timeline-track {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+  }
+
+  .timeline-rail {
+    display: none;
+  }
+
+  .timeline-node {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: 100%;
+    height: auto;
+    margin-bottom: 32px;
+  }
+
+  .timeline-node__square {
+    display: none;
+  }
+
+  .timeline-milestones {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+  }
+
   .hero-scene--timeline {
     position: relative;
     min-height: 100vh;

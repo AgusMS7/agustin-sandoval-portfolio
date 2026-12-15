@@ -271,6 +271,11 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     const previousOverflow = html.style.overflow;
     const previousPadding = body.style.paddingRight;
     const lastFocus = document.activeElement as HTMLElement | null;
+    // El skip link del layout apunta a #contenido, que con el overlay abierto
+    // queda tapado: mientras el caso está encima, apunta al propio overlay.
+    const skipLink = document.querySelector<HTMLAnchorElement>(".skip-link");
+    const previousSkipHref = skipLink?.getAttribute("href") ?? "#contenido";
+    skipLink?.setAttribute("href", "#case-overlay");
 
     html.style.overflow = "hidden";
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
@@ -290,6 +295,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       window.scrollTo(0, savedY);
       html.style.scrollBehavior = previousBehavior;
       window.dispatchEvent(new CustomEvent("case:close"));
+      skipLink?.setAttribute("href", previousSkipHref);
       lastFocus?.focus({ preventScroll: true });
     };
   }, [overlay]);
@@ -465,7 +471,8 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   return (
     <article
       ref={rootRef}
-      id={overlay ? undefined : "contenido"}
+      id={overlay ? "case-overlay" : "contenido"}
+      tabIndex={overlay ? -1 : undefined}
       className={className}
       aria-labelledby="case-title"
       aria-busy={overlay ? !loaded : undefined}

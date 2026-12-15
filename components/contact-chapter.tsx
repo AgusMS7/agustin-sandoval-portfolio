@@ -113,6 +113,8 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // Terminal de 11 montada en el mismo stage y el ícono de 10 que se
         // dibuja durante el formado (09→10).
         const terminalEl = chapter.querySelector<HTMLElement>("[data-terminal]");
+        const footerScene =
+          chapter.querySelector<HTMLElement>("[data-footer-scene]");
         const terminalContent = terminalEl
           ? Array.from(
               terminalEl.querySelectorAll<HTMLElement>("[data-terminal-content]"),
@@ -279,7 +281,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         const clearHandoff = () => {
           if (!aboutStory) return;
           aboutStory.style.opacity = "";
-          aboutStory.style.pointerEvents = "";
+          aboutStory.removeAttribute("inert");
           clearContentHold();
         };
 
@@ -294,8 +296,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             return;
           }
           handoffTouched = true;
-          // Invisible deja de interceptar clicks sobre lo que viene.
-          aboutStory.style.pointerEvents = "none";
+          // Invisible deja de interceptar clicks sobre lo que viene y sale
+          // del orden de foco mientras está tapado.
+          aboutStory.toggleAttribute("inert", true);
           aboutStory.style.opacity = t >= 1 ? "0" : (1 - t).toFixed(3);
           if (t >= 1) return;
           if (!movingDown) {
@@ -458,6 +461,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           // terminal terminó de abrirse.
           if (terminalEl) {
             terminalEl.dataset.ready = dockT >= 0.85 ? "true" : "false";
+            // El footer es parte de 11: mientras está oculto no es
+            // focusable (P18).
+            footerScene?.toggleAttribute("inert", dockT < 0.85);
           }
           lastDock = dockT;
           applyHandoff(progress);
@@ -669,6 +675,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           document.removeEventListener("click", onRailClick, true);
           clearHandoff();
           resetFinish();
+          footerScene?.removeAttribute("inert");
           if (lead) {
             lead.style.opacity = "";
             lead.style.transform = "";
