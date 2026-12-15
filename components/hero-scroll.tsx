@@ -204,6 +204,13 @@ export function HeroScroll({
         const transitionDuration = 0.75;
         const exitDuration = 0.5;
         const clearDuration = 0.2;
+        // Choreografía interna de cada vista, en fracciones de pantalla. Las
+        // duraciones se pensaron como proporción de la vista, no como px
+        // absolutos: con 1 unidad = 1 pantalla, cada valor es una fracción.
+        const panelInDuration = 0.4;
+        const panelContentDuration = 0.25;
+        const panelStagger = 0.025;
+        const historyCrossfadeDuration = 0.5;
         // Hero + intro = 2 pantallas antes de la primera parada de proyectos.
         const baseDuration = 2 + trackDuration + historyDuration;
         // Duración del timeline hasta la preview (sin la revelación). Se
@@ -725,23 +732,23 @@ export function HeroScroll({
         tl.addLabel("hero")
           .to(
             heroTexts,
-            { x: -96, opacity: 0, ease: "none", duration: 0.55 },
-            "hero+=0.05",
+            { x: -96, opacity: 0, ease: "none", duration: 0.3 },
+            "hero+=0.03",
           )
           .to(
             heroCta,
-            { y: 120, scaleX: 1.12, opacity: 0, ease: "none", duration: 0.6 },
-            "hero+=0.15",
+            { y: 120, scaleX: 1.12, opacity: 0, ease: "none", duration: 0.32 },
+            "hero+=0.08",
           )
           .to(
             acid,
-            { opacity: 0, scale: 1.06, ease: "none", duration: 0.55 },
+            { opacity: 0, scale: 1.06, ease: "none", duration: 0.3 },
             "hero",
           )
           .to(
             headerInfo,
-            { x: -18, opacity: 0, ease: "none", duration: 0.3 },
-            "hero+=0.1",
+            { x: -18, opacity: 0, ease: "none", duration: 0.16 },
+            "hero+=0.05",
           )
           .fromTo(
             headerLinks,
@@ -757,12 +764,12 @@ export function HeroScroll({
               visibility: "visible",
               pointerEvents: "auto",
               ease: "none",
-              duration: 0.35,
+              duration: 0.2,
             },
-            "hero+=0.3",
+            "hero+=0.15",
           )
           .addLabel("intro", "hero+=1")
-          .set(nextScene, { opacity: 1 }, "intro-=0.4")
+          .set(nextScene, { opacity: 1 }, "intro-=0.45")
           .fromTo(
             introCopy,
             { y: 40, opacity: 0 },
@@ -770,9 +777,9 @@ export function HeroScroll({
               y: 0,
               opacity: 1,
               ease: "none",
-              duration: 0.4,
+              duration: 0.45,
             },
-            "intro-=0.4",
+            "intro-=0.45",
           )
           .to(
             introCopy,
@@ -781,15 +788,15 @@ export function HeroScroll({
               y: -60,
               scale: 0.92,
               ease: "none",
-              duration: 0.35,
+              duration: 0.2,
             },
             "intro+=0.8",
           )
           .fromTo(
             projectsScene,
             { opacity: 0 },
-            { opacity: 1, ease: "none", duration: 0.4 },
-            "intro+=0.75",
+            { opacity: 1, ease: "none", duration: 0.2 },
+            "intro+=0.8",
           )
           .addLabel("projects", "hero+=2")
           .addLabel("project-0", "projects")
@@ -809,8 +816,14 @@ export function HeroScroll({
         tl.fromTo(
           panelContent(panels[0]),
           { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "none" },
-          "projects-=0.8",
+          {
+            y: 0,
+            opacity: 1,
+            stagger: panelStagger,
+            duration: panelContentDuration,
+            ease: "none",
+          },
+          "projects",
         );
 
         const firstMedia = panelMedia(panels[0]);
@@ -818,32 +831,38 @@ export function HeroScroll({
           tl.fromTo(
             firstMedia,
             { scale: 1.06, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.8, ease: "none" },
-            "projects-=0.8",
+            { scale: 1, opacity: 1, duration: panelInDuration, ease: "none" },
+            "projects",
           );
         }
 
         panels.forEach((panel, index) => {
           if (index === 0) return;
           const at = `projects+=${step * index}`;
-          const transitionAt = `projects+=${step * index - 0.8}`;
+          const transitionAt = `projects+=${step * index - panelInDuration}`;
 
           tl.addLabel(`project-${index}`, at)
             .fromTo(
               panel,
               { scale: 0.92, x: 48 },
-              { scale: 1, x: 0, ease: "none", duration: 0.8 },
+              { scale: 1, x: 0, ease: "none", duration: panelInDuration },
               transitionAt,
             )
             .to(
               panels[index - 1],
-              { scale: 0.96, x: -32, ease: "none", duration: 0.8 },
+              { scale: 0.96, x: -32, ease: "none", duration: panelInDuration },
               transitionAt,
             )
             .fromTo(
               panelContent(panel),
               { y: 20, opacity: 0 },
-              { y: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "none" },
+              {
+                y: 0,
+                opacity: 1,
+                stagger: panelStagger,
+                duration: panelContentDuration,
+                ease: "none",
+              },
               transitionAt,
             );
 
@@ -852,7 +871,7 @@ export function HeroScroll({
             tl.fromTo(
               media,
               { scale: 1.06, opacity: 0 },
-              { scale: 1, opacity: 1, duration: 0.8, ease: "none" },
+              { scale: 1, opacity: 1, duration: panelInDuration, ease: "none" },
               transitionAt,
             );
           }
@@ -860,7 +879,12 @@ export function HeroScroll({
           if (previousMedia) {
             tl.to(
               previousMedia,
-              { scale: 1.04, opacity: 0.4, duration: 0.8, ease: "none" },
+              {
+                scale: 1.04,
+                opacity: 0.4,
+                duration: panelInDuration,
+                ease: "none",
+              },
               transitionAt,
             );
           }
@@ -873,14 +897,15 @@ export function HeroScroll({
           .fromTo(
             historyScene,
             { opacity: 0, y: 60 },
-            { opacity: 1, y: 0, duration: 1, ease: "none" },
-            // Entra recién cuando el último panel terminó su pantalla.
-            "history-=1",
+            { opacity: 1, y: 0, duration: historyCrossfadeDuration, ease: "none" },
+            // Crossfade en la última media pantalla del proyecto 4, no
+            // durante toda su vista.
+            `history-=${historyCrossfadeDuration}`,
           )
           .to(
             projectsScene,
-            { opacity: 0, duration: 1, ease: "none" },
-            "history-=1",
+            { opacity: 0, duration: historyCrossfadeDuration, ease: "none" },
+            `history-=${historyCrossfadeDuration}`,
           );
 
         tl.addLabel("depart", `history+=${holdDuration}`);
