@@ -24,13 +24,13 @@
 
   .story {
     position: sticky;
-    top: 76px;
+    top: var(--header-h);
   }
 
   .storySpacer {
     /* Solo el recorrido de revelación: el mínimo necesario para que la
        sección quede fija mientras se abren las cortinas. */
-    height: calc(100svh - 76px);
+    height: calc(100svh - var(--header-h));
   }
 }
 
