@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { StrokeTextHandle } from "@/components/ui/stroke-text";
-import { MOTION_QUERY, headerHeight } from "@/components/motion-config";
+import { MOTION_QUERY, SNAP_DELAY, SNAP_DURATION, SNAP_EASE, SNAP_EPS, headerHeight } from "@/components/motion-config";
 
 type ContactChapterProps = {
   children: ReactNode;
@@ -548,7 +548,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
                 settled =
                   [...targets]
                     .reverse()
-                    .find((target) => target < current - 0.002) ?? 0;
+                    .find((target) => target < current - SNAP_EPS) ?? 0;
                 return settled;
               }
 
@@ -559,12 +559,12 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
                 return 0;
               }
               const anchor = settled;
-              settled = targets.find((target) => target > anchor + 0.002) ?? 1;
+              settled = targets.find((target) => target > anchor + SNAP_EPS) ?? 1;
               return settled;
             },
-            duration: { min: 0.25, max: 0.45 },
-            delay: 0.08,
-            ease: "power1.inOut",
+            duration: SNAP_DURATION,
+            delay: SNAP_DELAY,
+            ease: SNAP_EASE,
             directional: false,
             inertia: false,
           },

@@ -10,6 +10,11 @@ import { Icon } from "@/components/icon";
 import {
   MOTION_QUERY,
   REDUCED_MOTION_QUERY,
+  SCROLL_SCRUB,
+  SNAP_DELAY,
+  SNAP_DURATION,
+  SNAP_EASE,
+  SNAP_EPS,
   headerHeight,
 } from "@/components/motion-config";
 import { Marquee } from "@/components/proof-band";
@@ -136,8 +141,13 @@ export function HeroScroll({
         let proofVisible = false;
         let lastPlayhead = 0;
         let scrollProgress = 0;
+        // Última parada asentada. Vive acá (controller), no en la closure del
+        // snap: las ramas especiales y el refresh lo leen y lo corrigen.
         let settledProgress = 0;
-        let skipSnapOnce = false;
+        // Skip del próximo snap (navegación programática o vuelta de un caso).
+        // Es un token con posición: se consume una sola vez y solo si el gesto
+        // evaluado sigue cerca de la posición que lo pidió (P16).
+        let skipSnapAt: number | null = null;
         let particlesActive = false;
         let headsTransparent = false;
         let storyLocked = false;
@@ -183,24 +193,22 @@ export function HeroScroll({
         const step =
           panels.length > 1 ? trackDuration / (panels.length - 1) : trackDuration;
 
-        const sceneNames: (string | number)[] = [
+        const sceneNames = (): (string | number)[] => [
           0,
           "intro",
-          "project-0",
-          "project-1",
-          "project-2",
-          "project-3",
+          ...panels.map((_, index) => `project-${index}`),
           "history",
           "timeline",
           "painted",
-          "cleared",
           "preview",
           1,
         ];
 
+        const lastPanelLabel = () => `project-${panels.length - 1}`;
+
         const snapTargets = () => {
           const total = tl.duration() || 1;
-          const values = sceneNames
+          const values = sceneNames()
             .map((name) =>
               typeof name === "number"
                 ? name
@@ -209,6 +217,18 @@ export function HeroScroll({
             .map((value) => Math.round(value * 1000) / 1000)
             .filter((value) => value >= 0 && value <= 1);
           return [...new Set(values)].sort((a, b) => a - b);
+        };
+
+        // Parada más cercana al progreso dado: se usa para re-derivar el
+        // ancla después de un refresh (los targets cambian con el viewport).
+        const nearestTarget = (progress: number) => {
+          const targets = snapTargets();
+          if (!targets.length) return progress;
+          return targets.reduce((best, target) =>
+            Math.abs(target - progress) < Math.abs(best - progress)
+              ? target
+              : best,
+          );
         };
 
         const nodeStep = (node: HTMLElement) =>
@@ -278,15 +298,18 @@ export function HeroScroll({
               )}`,
             pin: stage,
             pinSpacing: true,
-            scrub: 0.35,
+            scrub: SCROLL_SCRUB,
             anticipatePin: 1,
             invalidateOnRefresh: true,
             snap: {
               snapTo: (value, self) => {
                 if (!tl) return value;
-                if (skipSnapOnce) {
-                  skipSnapOnce = false;
-                  return value;
+                if (skipSnapAt !== null) {
+                  const at = skipSnapAt;
+                  skipSnapAt = null;
+                  // Si el gesto se alejó de la posición programática, el skip
+                  // quedó viejo: se descarta y el snap normal decide.
+                  if (Math.abs(value - at) <= 0.05) return value;
                 }
                 const targets = snapTargets();
                 if (!targets.length) return value;
@@ -296,37 +319,52 @@ export function HeroScroll({
                 const previewAt = (tl.labels.preview ?? total) / total;
                 const direction = self?.direction ?? 1;
 
-                if (value >= timelineAt - 0.001 && value < paintedAt - 0.001) {
-                  return value;
-                }
-                // Retroceso desde la información: primera detención en la
+                // Regreso desde la información: primera detención en la
                 // preview y, en la siguiente vuelta, en el anclaje posterior
-                // al último hito (timeline completo, título visible).
-                if (direction < 0 && value > previewAt) {
+                // al último hito (timeline completa, título visible).
+                if (direction < 0 && value > previewAt + SNAP_EPS) {
                   settledProgress = previewAt;
                   return previewAt;
                 }
-                if (direction < 0 && value > paintedAt) {
+                if (direction < 0 && value > paintedAt + SNAP_EPS) {
                   settledProgress = paintedAt;
                   return paintedAt;
                 }
                 // Avance: dos paradas seguidas — primero la preview y, con el
                 // siguiente empuje, la información revelada.
-                if (direction > 0 && value >= previewAt - 0.001) {
+                if (direction > 0 && value >= previewAt - SNAP_EPS) {
                   settledProgress = 1;
                   return 1;
                 }
-                if (direction > 0 && value >= paintedAt - 0.001) {
+                if (direction > 0 && value >= paintedAt - SNAP_EPS) {
                   settledProgress = previewAt;
                   return previewAt;
                 }
 
+                // Zona libre del viaje horizontal: no snapea en ninguna
+                // dirección. El ancla se fija al borde por el que se va a
+                // salir para que el gesto siguiente caiga en la parada
+                // contigua (timeline bajando hacia ella, painted subiendo) y
+                // nunca salte a project-3.
+                if (
+                  value >= timelineAt - SNAP_EPS &&
+                  value <= paintedAt + SNAP_EPS
+                ) {
+                  settledProgress =
+                    direction > 0 ? timelineAt : paintedAt;
+                  return value;
+                }
+
                 const next =
                   direction > 0
-                    ? targets.find((target) => target > settledProgress + 0.002)
+                    ? targets.find(
+                        (target) => target > settledProgress + SNAP_EPS,
+                      )
                     : [...targets]
                         .reverse()
-                        .find((target) => target < settledProgress - 0.002);
+                        .find(
+                          (target) => target < settledProgress - SNAP_EPS,
+                        );
                 const target =
                   next ??
                   (direction > 0
@@ -335,16 +373,18 @@ export function HeroScroll({
                 settledProgress = target;
                 return target;
               },
-              duration: { min: 0.2, max: 0.35 },
-              delay: 0.1,
-              ease: "power1.inOut",
+              duration: SNAP_DURATION,
+              delay: SNAP_DELAY,
+              ease: SNAP_EASE,
               directional: false,
               inertia: false,
             },
-            onSnapComplete: (self) => {
-              settledProgress = self.progress;
+            onSnapComplete: () => {
+              // `settledProgress` lo administra snapTo: onSnapComplete también
+              // corre cuando no hubo animación (zona libre) y pisarlo dejaba el
+              // ancla en un valor que no era parada.
               const index = Math.round(
-                projectProgress(self.progress) * (panels.length - 1),
+                projectProgress(tl.progress()) * (panels.length - 1),
               );
               renderLabel(index);
             },
@@ -367,16 +407,36 @@ export function HeroScroll({
               // El refresh termina con el scroll real restaurado: se
               // reafirma el driver según el progreso verdadero.
               applyRevealDriver(self.progress);
+              // Los targets cambian con el viewport: si no se re-deriva el
+              // ancla, el primer gesto después de un resize puede saltar
+              // paradas (P8).
+              if (!tl) return;
+              const total = tl.duration() || 1;
+              const timelineAt = (tl.labels.timeline ?? 0) / total;
+              const paintedAt = (tl.labels.painted ?? 0) / total;
+              const previewAt = (tl.labels.preview ?? total) / total;
+              if (self.progress >= previewAt) {
+                settledProgress = self.progress >= 0.999 ? 1 : previewAt;
+              } else if (
+                self.progress >= timelineAt &&
+                self.progress <= paintedAt
+              ) {
+                settledProgress =
+                  self.direction > 0 ? timelineAt : paintedAt;
+              } else {
+                settledProgress = nearestTarget(self.progress);
+              }
             },
             onLeaveBack: () => setRevealLineDriver(null),
           },
         });
 
         const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+        const labelProgress = (name: string) =>
+          (tl.labels[name] ?? 0) / (tl.duration() || 1);
         const projectProgress = (progress: number) => {
-          const duration = tl.duration() || 1;
-          const startAt = (tl.labels["project-0"] ?? 0) / duration;
-          const endAt = (tl.labels["project-3"] ?? 1) / duration;
+          const startAt = labelProgress("project-0");
+          const endAt = labelProgress(lastPanelLabel());
           return clamp01((progress - startAt) / (endAt - startAt || 1));
         };
         const setFill = fill ? gsap.quickSetter(fill, "scaleX") : null;
@@ -396,7 +456,7 @@ export function HeroScroll({
           const ready = (introTime - 0.001) / duration;
           const gone = (tl.labels.hero ?? 0) / duration;
           const out = (introTime + 0.75) / duration;
-          const projectsAt = (tl.labels.projects ?? 4) / duration;
+          const projectsAt = labelProgress("projects");
           const down = playhead >= lastPlayhead;
 
           if (scrollProgress <= 0.001 || scrollProgress >= projectsAt - 0.001) {
@@ -553,7 +613,7 @@ export function HeroScroll({
           const end = Number.isFinite(trigger.end) ? trigger.end : fallbackEnd;
           const y = start + (end - start) * progress;
           settledProgress = progress;
-          skipSnapOnce = true;
+          skipSnapAt = progress;
           const html = document.documentElement;
           const previousBehavior = html.style.scrollBehavior;
           html.style.scrollBehavior = "auto";
@@ -1129,6 +1189,9 @@ export function HeroScroll({
         let caseScrollY = 0;
         const onCaseOpen = () => {
           casePaused = true;
+          // Un skip pendiente de antes de abrir no debe comerse el gesto
+          // posterior a la vuelta.
+          skipSnapAt = null;
           caseScrollY = window.scrollY;
           tl.scrollTrigger?.disable(false);
         };
@@ -1141,10 +1204,20 @@ export function HeroScroll({
           html.style.scrollBehavior = "auto";
           window.scrollTo(0, caseScrollY);
           html.style.scrollBehavior = previousBehavior;
-          skipSnapOnce = true;
+          // El ancla y el skip se fijan antes de re-habilitar: el gesto que
+          // sigue a la vuelta no debe disparar un snap a la parada siguiente.
+          const restored = Math.min(
+            1,
+            Math.max(
+              0,
+              (caseScrollY - trigger.start) /
+                Math.max(1, trigger.end - trigger.start),
+            ),
+          );
+          settledProgress = restored;
+          skipSnapAt = restored;
           trigger.enable(false);
           ScrollTrigger.update();
-          settledProgress = trigger.progress;
         };
 
         window.addEventListener("keydown", onKeyDown);
