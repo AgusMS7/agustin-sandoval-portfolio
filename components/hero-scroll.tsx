@@ -487,7 +487,7 @@ export function HeroScroll({
           const introTime = tl.labels.intro ?? 0;
           const ready = (introTime - 0.001) / duration;
           const gone = (tl.labels.hero ?? 0) / duration;
-          const out = (introTime + 0.75) / duration;
+          const out = (introTime + 0.85) / duration;
           const projectsAt = labelProgress("projects");
           const down = playhead >= lastPlayhead;
 
@@ -701,7 +701,7 @@ export function HeroScroll({
           )
           .to(
             acid,
-            { opacity: 0, scale: 1.06, ease: "none", duration: 0.75 },
+            { opacity: 0, scale: 1.06, ease: "none", duration: 0.55 },
             "hero",
           )
           .to(
@@ -728,7 +728,7 @@ export function HeroScroll({
             "hero+=0.3",
           )
           .addLabel("intro", "hero+=2")
-          .set(nextScene, { opacity: 1 }, "hero+=1.4")
+          .set(nextScene, { opacity: 1 }, "hero+=1.1")
           .fromTo(
             introCopy,
             { y: 40, opacity: 0 },
@@ -736,9 +736,9 @@ export function HeroScroll({
               y: 0,
               opacity: 1,
               ease: "none",
-              duration: 0.6,
+              duration: 0.5,
             },
-            "hero+=1.4",
+            "hero+=1.1",
           )
           .to(
             introCopy,
@@ -749,7 +749,7 @@ export function HeroScroll({
               ease: "none",
               duration: 0.35,
             },
-            "intro+=0.2",
+            "intro+=0.85",
           )
           .fromTo(
             projectsScene,
