@@ -18,6 +18,7 @@ import {
   headerHeight,
 } from "@/components/motion-config";
 import { Marquee } from "@/components/proof-band";
+import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
 import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
 
 type HeroScrollProps = {
@@ -151,18 +152,8 @@ export function HeroScroll({
         // Es un token con posición: se consume una sola vez y solo si el gesto
         // evaluado sigue cerca de la posición que lo pidió (P16).
         let skipSnapAt: number | null = null;
-        // Progreso guardado antes de un refresh: al cambiar el viewport el pin
-        // mide otra cantidad de pantallas y la misma posición de scroll caía
-        // en otra escena. Se restaura el progreso equivalente al terminar.
-        let refreshProgress: number | null = null;
-        // Último estado real del scroll (el refresh lo resetea a 0 mientras
-        // recalcula, por eso no sirve leerlo dentro del refresh).
-        let lastProgress = 0;
-        let lastScrollY = 0;
-        // Durante el re-mapeo de un resize no se snapea: el snap pelearía con
-        // la restauración del progreso.
-        let suppressSnapUntil = 0;
-        let resizeTimer: ReturnType<typeof setTimeout> | undefined;
+        // Conserva el progreso al redimensionar (ver resize-anchor.ts).
+        const resizeAnchor = createResizeAnchor();
         let particlesActive = false;
         let heroVisible = true;
         // Medidas cacheadas en refresh: el onUpdate no lee layout (P10).
@@ -393,7 +384,12 @@ export function HeroScroll({
             snap: {
               snapTo: (value, self) => {
                 if (!tl) return value;
-                if (performance.now() < suppressSnapUntil) return value;
+                if (isResizeSuppressed(resizeAnchor)) return value;
+                // Fuera del tramo del trigger no hay snap: un refresh estando
+                // más abajo (Sobre mí, Contacto) no debe arrastrar la vista al
+                // final del pin.
+                const st = tl.scrollTrigger;
+                if (st && (window.scrollY < st.start - 1 || window.scrollY > st.end + 1)) return value;
                 // Sin desplazamiento desde el ancla no hay snap: el refresh
                 // inicial y la animación del propio snap vuelven a evaluar el
                 // callback y empujaban a la parada siguiente (la home
@@ -497,10 +493,6 @@ export function HeroScroll({
             onUpdate: (self) => {
               if (!tl) return;
               scrollProgress = self.progress;
-              if (performance.now() >= suppressSnapUntil) {
-                lastProgress = self.progress;
-                lastScrollY = window.scrollY;
-              }
               if (self.progress <= 0.001) setIntroVisible(false);
             },
             onRefresh: (self) => {
@@ -535,42 +527,16 @@ export function HeroScroll({
           },
         });
 
-        // Al cambiar el viewport el mismo scroll cae en otra escena: se
-        // re-mapea al progreso guardado cuando el resize se asienta, después
-        // del refresh interno de ScrollTrigger. Corre en captura para leer el
-        // último scroll real antes de que el refresh lo re-mapee.
-        const onWindowResize = () => {
-          if (refreshProgress === null) {
-            const trigger = tl.scrollTrigger;
-            if (
-              trigger &&
-              lastScrollY >= trigger.start - 1 &&
-              lastScrollY <= trigger.end + 1
-            ) {
-              refreshProgress = lastProgress;
-              suppressSnapUntil = performance.now() + 1200;
-            }
-          }
-          clearTimeout(resizeTimer);
-          resizeTimer = setTimeout(() => {
-            const progress = refreshProgress;
-            refreshProgress = null;
-            if (progress === null) return;
-            const trigger = tl.scrollTrigger;
-            if (!trigger || !(trigger.end > trigger.start)) return;
-            const y = trigger.start + progress * (trigger.end - trigger.start);
-            if (Math.abs(window.scrollY - y) < 2) return;
-            const html = document.documentElement;
-            const previousBehavior = html.style.scrollBehavior;
-            html.style.scrollBehavior = "auto";
-            window.scrollTo(0, y);
-            html.style.scrollBehavior = previousBehavior;
+        // Al cambiar el viewport el mismo scroll cae en otra escena: el helper
+        // compartido con contacto conserva el progreso y re-deriva el ancla.
+        const stopResizeAnchor = keepProgressOnResize(
+          resizeAnchor,
+          () => tl.scrollTrigger,
+          (progress) => {
             settledProgress = nearestTarget(progress);
             skipSnapAt = progress;
-            ScrollTrigger.update();
-          }, 250);
-        };
-        window.addEventListener("resize", onWindowResize, { capture: true });
+          },
+        );
 
         const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
         const labelProgress = (name: string) =>
@@ -1493,8 +1459,7 @@ export function HeroScroll({
         ctaLink?.addEventListener("click", goToProjects);
         return () => {
           if (motionTimer) clearTimeout(motionTimer);
-          if (resizeTimer) clearTimeout(resizeTimer);
-          window.removeEventListener("resize", onWindowResize, { capture: true });
+          stopResizeAnchor();
           window.removeEventListener("keydown", onKeyDown);
           window.removeEventListener("case:open", onCaseOpen);
           window.removeEventListener("case:close", onCaseClose);

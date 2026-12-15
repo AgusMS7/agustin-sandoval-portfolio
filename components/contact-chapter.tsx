@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { StrokeTextHandle } from "@/components/ui/stroke-text";
 import { MOTION_QUERY, SNAP_DELAY, SNAP_DURATION, SNAP_EASE, SNAP_EPS, headerHeight } from "@/components/motion-config";
+import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
 
 type ContactChapterProps = {
   children: ReactNode;
@@ -101,6 +102,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           ) {
           trigger.kill();
           pinTrigger?.kill();
+          stopResizeAnchor();
           }
         });
 
@@ -196,6 +198,8 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // Skip del próximo snap para la navegación programática del header:
         // mismo contrato que la región A (una vez, cerca de la posición).
         let skipSnapAt: number | null = null;
+        // Conserva el progreso al redimensionar (mismo helper que el hero).
+        const resizeAnchor = createResizeAnchor();
         // Modo debug (?debug=1): markers y una caja con progreso, settled y
         // la parada de preview.
         const debug =
@@ -581,6 +585,16 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               if (refreshing || performance.now() < settleUntil) {
                 return value;
               }
+              if (isResizeSuppressed(resizeAnchor)) return value;
+              // Fuera del tramo del trigger no hay snap (mismo criterio que
+              // el hero): evita que un refresh arrastre la vista a una parada.
+              const st = self ?? null;
+              if (
+                st &&
+                (window.scrollY < st.start - 1 || window.scrollY > st.end + 1)
+              ) {
+                return value;
+              }
               const preview = previewAt();
               const targets = [0, preview, 1];
               const direction = self?.direction ?? 1;
@@ -652,6 +666,24 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               invalidateOnRefresh: true,
             })
           : null;
+
+        // Mismo sistema que el hero: al redimensionar se conserva el progreso
+        // y el ancla del snap se re-deriva sobre la parada más cercana.
+        const stopResizeAnchor = keepProgressOnResize(
+          resizeAnchor,
+          () => trigger,
+          (progress) => {
+            const targets = [0, previewAt(), 1];
+            settled = targets.reduce(
+              (best, target) =>
+                Math.abs(target - progress) < Math.abs(best - progress)
+                  ? target
+                  : best,
+              0,
+            );
+            skipSnapAt = progress;
+          },
+        );
 
         triggerReady = true;
         paintDebug();
