@@ -395,6 +395,17 @@ export function HeroScroll({
                 }
                 const targets = snapTargets();
                 if (!targets.length) return value;
+                // Parado exactamente sobre una parada no hay a dónde ir: un
+                // refresh (p. ej. al re-habilitar el trigger al cerrar un
+                // caso) puede dejar el ancla atrás y el gesto siguiente
+                // empujaba a la parada siguiente o a la anterior.
+                const parked = targets.find(
+                  (target) => Math.abs(target - value) <= SNAP_EPS,
+                );
+                if (parked !== undefined) {
+                  settledProgress = parked;
+                  return parked;
+                }
                 const total = tl.duration() || 1;
                 const timelineAt = (tl.labels.timeline ?? 0) / total;
                 const paintedAt = (tl.labels.painted ?? 0) / total;
@@ -1399,13 +1410,16 @@ export function HeroScroll({
           casePaused = false;
           const trigger = tl.scrollTrigger;
           if (!trigger) return;
+          // Primero se re-habilita el trigger: su refresh interno re-deriva el
+          // ancla desde el progreso (y puede hacerlo con el scroll temporal en
+          // 0). El ancla y el skip se fijan después, sobre el estado final.
+          trigger.enable(false);
+          ScrollTrigger.update();
           const html = document.documentElement;
           const previousBehavior = html.style.scrollBehavior;
           html.style.scrollBehavior = "auto";
           window.scrollTo(0, caseScrollY);
           html.style.scrollBehavior = previousBehavior;
-          // El ancla y el skip se fijan antes de re-habilitar: el gesto que
-          // sigue a la vuelta no debe disparar un snap a la parada siguiente.
           const restored = Math.min(
             1,
             Math.max(
@@ -1416,8 +1430,6 @@ export function HeroScroll({
           );
           settledProgress = restored;
           skipSnapAt = restored;
-          trigger.enable(false);
-          ScrollTrigger.update();
         };
 
         window.addEventListener("keydown", onKeyDown);
