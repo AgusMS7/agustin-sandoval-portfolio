@@ -189,6 +189,27 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // Skip del próximo snap para la navegación programática del header:
         // mismo contrato que la región A (una vez, cerca de la posición).
         let skipSnapAt: number | null = null;
+        // Modo debug (?debug=1): markers y una caja con progreso, settled y
+        // la parada de preview.
+        const debug =
+          new URLSearchParams(window.location.search).get("debug") === "1";
+        let debugEl: HTMLElement | null = null;
+        if (debug) {
+          debugEl = document.createElement("div");
+          debugEl.className = "scroll-debug scroll-debug--b";
+          debugEl.setAttribute("aria-hidden", "true");
+          document.body.appendChild(debugEl);
+        }
+        let lastDebugPaint = 0;
+        // `trigger` se declara después: la caja recién pinta cuando existe.
+        let triggerReady = false;
+        const paintDebug = () => {
+          if (!debug || !debugEl || !triggerReady) return;
+          const now = performance.now();
+          if (now - lastDebugPaint < 100) return;
+          lastDebugPaint = now;
+          debugEl.textContent = `B · pin ${Math.round(trigger.end - trigger.start)}px · progress ${trigger.progress.toFixed(3)} · settled ${settled === null ? "null" : settled.toFixed(3)} · preview ${previewAt().toFixed(3)} · stage ${stageAt.toFixed(3)}`;
+        };
         // Ventana de asentamiento al tocar un acordeón: su alto cambia, el
         // refresh recalcula las paradas y GSAP reinicia su snap aunque no haya
         // gesto del usuario. Mientras dura, snapTo devuelve el progreso tal
@@ -470,6 +491,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           }
           lastDock = dockT;
           applyHandoff(progress);
+          paintDebug();
         };
 
         const trigger = ScrollTrigger.create({
@@ -477,6 +499,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           start: () => stopAt(),
           end: "bottom bottom",
           invalidateOnRefresh: true,
+          markers: debug,
           onRefresh: (self) => {
             // Se suelta el hold del handoff anterior para medir el layout
             // original (el alto fijado vuelve a su valor natural).
@@ -596,6 +619,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           },
         });
 
+        triggerReady = true;
+        paintDebug();
+
         // Navegación del header hacia esta región: "Contacto" aterriza en la
         // parada preview (H2 formado), no en el tope del capítulo.
         const onContactGoto = (event: Event) => {
@@ -710,6 +736,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           clearHandoff();
           resetFinish();
           footerScene?.removeAttribute("inert");
+          debugEl?.remove();
           if (lead) {
             lead.style.opacity = "";
             lead.style.transform = "";

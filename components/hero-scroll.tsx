@@ -112,6 +112,35 @@ export function HeroScroll({
         // eslint-disable-next-line prefer-const
         let tl!: gsap.core.Timeline;
 
+        // Modo debug (?debug=1): markers de ScrollTrigger y una caja con
+        // progreso, estado, settled, largo del pin y tabla de labels.
+        const debug =
+          new URLSearchParams(window.location.search).get("debug") === "1";
+        let debugEl: HTMLElement | null = null;
+        if (debug) {
+          debugEl = document.createElement("div");
+          debugEl.className = "scroll-debug";
+          debugEl.setAttribute("aria-hidden", "true");
+          document.body.appendChild(debugEl);
+        }
+        let lastDebugPaint = 0;
+        function paintDebug(extra?: string) {
+          if (!debug || !debugEl || !tl) return;
+          const now = performance.now();
+          if (!extra && now - lastDebugPaint < 100) return;
+          lastDebugPaint = now;
+          const total = tl.duration() || 1;
+          const labels = Object.entries(tl.labels)
+            .sort((a, b) => a[1] - b[1])
+            .map(([name, time]) => `${name} ${(time / total).toFixed(3)}`)
+            .join(" · ");
+          const st = tl.scrollTrigger;
+          debugEl.textContent =
+            `A · pin ${st ? Math.round(st.end - st.start) : 0}px · progress ${(st?.progress ?? 0).toFixed(3)} · state ${stage?.dataset.state ?? "hero"} · settled ${settledProgress.toFixed(3)}` +
+            `\n${labels}` +
+            (extra ? `\n${extra}` : "");
+        }
+
         let proofVisible = false;
         let lastPlayhead = 0;
         let scrollProgress = 0;
@@ -330,6 +359,7 @@ export function HeroScroll({
             scrub: SCROLL_SCRUB,
             anticipatePin: 1,
             invalidateOnRefresh: true,
+            markers: debug,
             snap: {
               snapTo: (value, self) => {
                 if (!tl) return value;
@@ -458,6 +488,7 @@ export function HeroScroll({
               } else {
                 settledProgress = nearestTarget(self.progress);
               }
+              paintDebug();
             },
             onLeaveBack: () => setRevealLineDriver(null),
           },
@@ -661,6 +692,7 @@ export function HeroScroll({
           const progress = projectProgress(playhead);
           if (setFill) setFill(progress);
           renderLabel(Math.round(progress * (panels.length - 1)));
+          paintDebug();
         });
         renderLabel(0);
         requestAnimationFrame(syncIntroState);
@@ -1352,6 +1384,7 @@ export function HeroScroll({
           window.dispatchEvent(
             new CustomEvent("hero:visibility", { detail: { visible: true } }),
           );
+          debugEl?.remove();
         };
       },
     );

@@ -235,6 +235,31 @@ body::before {
   border: 0;
 }
 
+/* Modo debug del scrollytelling (?debug=1): caja mono con progreso, estado,
+   settled, largo del pin y tabla de labels. Solo se crea en ese modo. */
+.scroll-debug {
+  position: fixed;
+  z-index: var(--z-skip);
+  top: 16px;
+  left: 16px;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--accent);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 10px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.scroll-debug--b {
+  top: auto;
+  bottom: 16px;
+  color: var(--live);
+}
+
 .muted {
   color: var(--muted);
 }
