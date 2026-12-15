@@ -91,10 +91,15 @@ export function ContactPreviewTitle() {
       const textRect = text.getBoundingClientRect();
       const parentRect = parent.getBoundingClientRect();
       const iconHeight = icon.offsetHeight || 72;
+      const iconWidth = icon.offsetWidth || 72;
       // Centrado a la altura del bloque de texto (entre las dos líneas),
-      // pero a la derecha, no en el medio horizontal.
+      // pero a la derecha, no en el medio horizontal. Se acota al ancho del
+      // contenedor: en mobile el título ocupa todo el wrap y el seed quedaba
+      // fuera de la pantalla (overflow horizontal).
       const textCenter = textRect.top + textRect.height / 2;
-      icon.style.left = `${textRect.right - parentRect.left + ICON_GAP}px`;
+      const desiredLeft = textRect.right - parentRect.left + ICON_GAP;
+      const maxLeft = Math.max(0, parentRect.width - iconWidth);
+      icon.style.left = `${Math.min(desiredLeft, maxLeft)}px`;
       icon.style.top = `${textCenter - iconHeight / 2 - parentRect.top}px`;
     };
 

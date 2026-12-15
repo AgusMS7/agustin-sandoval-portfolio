@@ -3062,6 +3062,13 @@ section {
     pointer-events: auto;
     transform: none;
   }
+
+  /* Sin timeline la nave queda en su lugar y su canvas (con el halo de
+     partículas) ensancha el documento por la derecha: se recorta en el borde
+     de la escena, que ya es el borde de la pantalla. */
+  .hero-scene--history {
+    overflow-x: clip;
+  }
 }
 
 /* ── Caso de estudio: página completa + overlay interceptado ──
