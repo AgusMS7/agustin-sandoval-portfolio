@@ -10,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { MOTION_QUERY, REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 type ProofItem = {
   value: string;
@@ -211,11 +211,23 @@ export function ProofStats({ items }: ProofBandProps) {
   const [display, setDisplay] = useState(() =>
     items.map((item) => formatValue(parseValue(item.value), 0)),
   );
+  // Sin motion (reduced motion o mobile) no hay pin que dispare el conteo:
+  // los números se muestran en su valor final, como pide el contrato.
+  const [staticMode, setStaticMode] = useState(false);
   const frameRef = useRef<number | null>(null);
   const parsedItems = useMemo(
     () => items.map((item) => parseValue(item.value)),
     [items],
   );
+
+  useEffect(() => {
+    const query = window.matchMedia(MOTION_QUERY);
+    const sync = () => setStaticMode(!query.matches);
+    sync();
+    query.addEventListener?.("change", sync);
+    return () => query.removeEventListener?.("change", sync);
+  }, []);
+
 
   useEffect(() => {
     const countUp = () => {
@@ -257,6 +269,10 @@ export function ProofStats({ items }: ProofBandProps) {
     };
   }, [items, parsedItems]);
 
+  const shown = staticMode
+    ? items.map((item) => item.value)
+    : display;
+
   return (
     <div className="proof-stats" role="group" aria-label="Pruebas verificadas">
       {items.map((item, index) => (
@@ -266,7 +282,7 @@ export function ProofStats({ items }: ProofBandProps) {
           aria-label={`${item.value} ${item.label}`}
         >
           <b className="proof-stats__value" aria-hidden="true">
-            {display[index]}
+            {shown[index]}
           </b>
           <span className="proof-stats__label">{item.label}</span>
         </div>
