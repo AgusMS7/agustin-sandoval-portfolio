@@ -186,6 +186,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // entró al rango: el primer gesto hacia abajo cae en 05 (gracia ante
         // overshoot) y no salta directo a 10.
         let settled: number | null = null;
+        // Skip del próximo snap para la navegación programática del header:
+        // mismo contrato que la región A (una vez, cerca de la posición).
+        let skipSnapAt: number | null = null;
         // Ventana de asentamiento al tocar un acordeón: su alto cambia, el
         // refresh recalcula las paradas y GSAP reinicia su snap aunque no haya
         // gesto del usuario. Mientras dura, snapTo devuelve el progreso tal
@@ -550,6 +553,12 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               const direction = self?.direction ?? 1;
               const current = self?.progress ?? value;
 
+              if (skipSnapAt !== null) {
+                const at = skipSnapAt;
+                skipSnapAt = null;
+                if (Math.abs(current - at) <= 0.05) return value;
+              }
+
               if (direction < 0) {
                 settled =
                   [...targets]
@@ -586,6 +595,30 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             );
           },
         });
+
+        // Navegación del header hacia esta región: "Contacto" aterriza en la
+        // parada preview (H2 formado), no en el tope del capítulo.
+        const onContactGoto = (event: Event) => {
+          const detail = (event as CustomEvent<{ stop?: string }>).detail;
+          if (!detail?.stop) return;
+          const progress =
+            detail.stop === "terminal"
+              ? 1
+              : detail.stop === "preview"
+                ? previewAt()
+                : 0;
+          settled = progress;
+          skipSnapAt = progress;
+          const y = trigger.start + (trigger.end - trigger.start) * progress;
+          const html = document.documentElement;
+          const previousBehavior = html.style.scrollBehavior;
+          html.style.scrollBehavior = "auto";
+          window.scrollTo(0, y);
+          html.style.scrollBehavior = previousBehavior;
+          ScrollTrigger.update();
+          event.preventDefault();
+        };
+        window.addEventListener("contact:goto", onContactGoto);
 
         // Un click en el índice no debe ser absorbido por el snap: se llega
         // al bloque elegido y el estado queda neutro.
@@ -673,6 +706,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           if (refreshTimer) clearTimeout(refreshTimer);
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
+          window.removeEventListener("contact:goto", onContactGoto);
           clearHandoff();
           resetFinish();
           footerScene?.removeAttribute("inert");

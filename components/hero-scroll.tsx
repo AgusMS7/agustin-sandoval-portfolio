@@ -45,35 +45,6 @@ export function HeroScroll({
 }: HeroScrollProps) {
   const stageRef = useRef<HTMLDivElement>(null);
 
-  // Los anclas internas (#sección) actualizan el hash sin crear una entrada de
-  // historial: una entrada de ancla tiene state null y el router de Next no
-  // puede restaurar el slot del modal al volver, dejando el caso montado
-  // sobre la home.
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      const anchor = (event.target as HTMLElement | null)?.closest("a");
-      const href = anchor?.getAttribute("href");
-      if (!href || !href.startsWith("#") || href === "#") return;
-      const target = document.getElementById(href.slice(1));
-      if (!target) return;
-      event.preventDefault();
-      target.scrollIntoView({
-        behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches
-          ? "auto"
-          : "smooth",
-      });
-      window.history.replaceState(window.history.state, "", href);
-    };
-    // Fase de burbuja: los anclas con data-target (scroll guionado del pin) ya
-    // se manejan en captura y llegan acá con preventDefault.
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
-
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -1229,9 +1200,49 @@ export function HeroScroll({
           goToProgress((tl.labels.projects ?? 0) / (tl.duration() || 1));
         };
 
+        // Único handler de anclas del sitio (fase de captura): mapea los
+        // destinos del header a paradas del pin, delega Contacto a su región
+        // y deja el scroll nativo como fallback.
         const onInternalLink = (event: Event) => {
+          if (event.defaultPrevented) return;
+          if (event instanceof MouseEvent) {
+            if (event.button !== 0) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+              return;
+            }
+          }
           const anchor = (event.target as HTMLElement | null)?.closest("a");
           if (!anchor) return;
+          // Los anclas del caso navegan su propio scroller: no se tocan.
+          if (anchor.closest(".case")) return;
+
+          const section = anchor.dataset.targetSection;
+          if (section === "contact") {
+            // Contacto aterriza en el H2 formado (preview de B). La región
+            // de contacto cancela el evento si está activa; si no (mobile o
+            // reduced motion), cae al ancla nativa.
+            const request = new CustomEvent("contact:goto", {
+              detail: { stop: "preview" },
+              cancelable: true,
+            });
+            if (!window.dispatchEvent(request) || request.defaultPrevented) {
+              event.preventDefault();
+            }
+            return;
+          }
+          const sectionLabel =
+            section === "projects"
+              ? "projects"
+              : section === "experience"
+                ? "timeline"
+                : section === "about"
+                  ? "preview"
+                  : null;
+          if (sectionLabel && tl.labels[sectionLabel] !== undefined) {
+            event.preventDefault();
+            goToProgress(tl.labels[sectionLabel] / (tl.duration() || 1));
+            return;
+          }
 
           // "Sobre mí" aterriza en la preview (última escena del stage), no
           // directo en la sección de información: así entra por la misma
@@ -1263,6 +1274,21 @@ export function HeroScroll({
             }
             return;
           }
+
+          // Anclas internas restantes: scroll suave sin crear entrada de
+          // historial (una entrada de ancla deja el slot del modal sin
+          // restaurar y el caso queda montado sobre la home).
+          const href = anchor.getAttribute("href");
+          if (!href || !href.startsWith("#") || href === "#") return;
+          const target = document.getElementById(href.slice(1));
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView({
+            behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches
+              ? "auto"
+              : "smooth",
+          });
+          window.history.replaceState(window.history.state, "", href);
         };
 
         // Mientras el caso de estudio está abierto como overlay, el pin queda

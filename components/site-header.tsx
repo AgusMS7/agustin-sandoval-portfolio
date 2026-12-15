@@ -60,6 +60,18 @@ export function SiteHeader() {
   }, []);
 
   const primarySections = sections.filter((section) => section.id !== "contacto");
+  // Destino de scroll guionado por sección: el header no conoce las paradas,
+  // solo el nombre del destino; cada región resuelve la suya.
+  const targetFor = (id: string) =>
+    id === "proyectos"
+      ? "projects"
+      : id === "experiencia"
+        ? "experience"
+        : id === "sobre-mi"
+          ? "about"
+          : id === "contacto"
+            ? "contact"
+            : undefined;
 
   return (
     <header className={`nav${compact ? " is-compact" : ""}`}>
@@ -92,7 +104,7 @@ export function SiteHeader() {
                   key={section.id}
                   className={`nav-link${active === section.id ? " is-active" : ""}`}
                   href={section.href}
-                  data-target-about={section.id === "sobre-mi" ? "" : undefined}
+                  data-target-section={targetFor(section.id)}
                   aria-current={active === section.id ? "location" : undefined}
                 >
                   {section.label}
@@ -104,6 +116,7 @@ export function SiteHeader() {
           <Link
             className={`nav-contact cta-wipe${active === "contacto" ? " is-active" : ""}`}
             href="#contacto"
+            data-target-section="contact"
             data-header-contact
           >
             <span className="cta-wipe__fill" aria-hidden="true" />
@@ -137,7 +150,7 @@ export function SiteHeader() {
               key={section.id}
               className={`nav-panel-link${active === section.id ? " is-active" : ""}`}
               href={section.href}
-              data-target-about={section.id === "sobre-mi" ? "" : undefined}
+              data-target-section={targetFor(section.id)}
               aria-current={active === section.id ? "location" : undefined}
               onClick={() => setOpen(false)}
             >
@@ -151,6 +164,7 @@ export function SiteHeader() {
           <Link
             className="nav-contact nav-panel-contact cta-wipe"
             href="#contacto"
+            data-target-section="contact"
             onClick={() => setOpen(false)}
           >
             <span className="cta-wipe__fill" aria-hidden="true" />
