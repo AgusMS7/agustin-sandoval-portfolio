@@ -589,6 +589,13 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
                 if (Math.abs(current - at) <= 0.05) return value;
               }
 
+              // Parado en el ancla: el refresh y la animación del snap vuelven
+              // a evaluar el callback; sin este corte empujaban a la parada
+              // siguiente sin gesto del usuario.
+              if (settled !== null && Math.abs(current - settled) <= SNAP_EPS) {
+                return current;
+              }
+
               if (direction < 0) {
                 settled =
                   [...targets]

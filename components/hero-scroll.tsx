@@ -158,6 +158,7 @@ export function HeroScroll({
         let lastPainted = -1;
         let activePanelIndex = -2;
         let headsTransparent = false;
+        let ctaInert = false;
         let storyLocked = false;
         let casePaused = false;
         let motionTimer: ReturnType<typeof setTimeout> | undefined;
@@ -211,6 +212,9 @@ export function HeroScroll({
         const panelContentDuration = 0.25;
         const panelStagger = 0.025;
         const historyCrossfadeDuration = 0.5;
+        // Entrada del copy de intro: empieza esta fracción antes de su label
+        // y el typewriter/proof arranca con ella (la vista “entra” ahí).
+        const introInDuration = 0.45;
         // Hero + intro = 2 pantallas antes de la primera parada de proyectos.
         const baseDuration = 2 + trackDuration + historyDuration;
         // Duración del timeline hasta la preview (sin la revelación). Se
@@ -267,9 +271,14 @@ export function HeroScroll({
                 ? name
                 : (tl.labels[name] ?? 0) / total,
             )
-            .map((value) => Math.round(value * 1000) / 1000)
-            .filter((value) => value >= 0 && value <= 1);
-          return [...new Set(values)].sort((a, b) => a - b);
+            .filter((value) => value >= 0 && value <= 1)
+            .sort((a, b) => a - b);
+          // Sin redondeo: cada target es la posición exacta del label (un
+          // redondeo a milésimas dejaba la vista hasta 6px antes de la
+          // parada). Solo se deduplican los labels que coinciden.
+          return values.filter(
+            (value, index) => index === 0 || value - values[index - 1] > SNAP_EPS,
+          );
         };
 
         // Parada más cercana al progreso dado: se usa para re-derivar el
@@ -372,6 +381,11 @@ export function HeroScroll({
             snap: {
               snapTo: (value, self) => {
                 if (!tl) return value;
+                // Sin desplazamiento desde el ancla no hay snap: el refresh
+                // inicial y la animación del propio snap vuelven a evaluar el
+                // callback y empujaban a la parada siguiente (la home
+                // arrancaba en intro y el preview se saltaba a veces).
+                if (Math.abs(value - settledProgress) <= SNAP_EPS) return value;
                 if (skipSnapAt !== null) {
                   const at = skipSnapAt;
                   skipSnapAt = null;
@@ -459,17 +473,7 @@ export function HeroScroll({
             onUpdate: (self) => {
               if (!tl) return;
               scrollProgress = self.progress;
-              const duration = tl.duration() || 1;
-              const projectsAt = (tl.labels.projects ?? 0) / duration;
-
-              if (
-                self.progress <= 0.001 ||
-                self.progress >= projectsAt - 0.001
-              ) {
-                setIntroVisible(false);
-              }
-
-              syncIntroState();
+              if (self.progress <= 0.001) setIntroVisible(false);
             },
             onRefresh: (self) => {
               // El refresh termina con el scroll real restaurado: se
@@ -525,7 +529,10 @@ export function HeroScroll({
           const playhead = tl.progress();
           const duration = tl.duration() || 1;
           const introTime = tl.labels.intro ?? 0;
-          const ready = (introTime - 0.001) / duration;
+          // La ventana sigue a la entrada del copy (introInDuration antes del
+          // label): con el margen de 0.001 el typewriter no arrancaba si la
+          // vista se asentaba justo en la parada.
+          const ready = (introTime - introInDuration) / duration;
           const gone = (tl.labels.hero ?? 0) / duration;
           const out = (introTime + 0.8) / duration;
           const projectsAt = labelProgress("projects");
@@ -553,6 +560,9 @@ export function HeroScroll({
         tl.eventCallback("onUpdate", () => {
           const playhead = tl.progress();
           const duration = tl.duration() || 1;
+          const refreshing = (
+            ScrollTrigger as unknown as { isRefreshing?: boolean }
+          ).isRefreshing;
 
           // La transición de cortinas pinta la info con el mismo sistema de
           // reveal: la línea barre desde arriba hasta su posición final a
@@ -560,11 +570,11 @@ export function HeroScroll({
           // exactamente con el pintado posicional de la lectura. Durante un
           // refresh no se escribe: GSAP tiene el scroll en 0 y el playhead no
           // refleja la posición real (se reafirma en onRefresh).
-          if (
-            !(ScrollTrigger as unknown as { isRefreshing?: boolean })
-              .isRefreshing
-          ) {
+          if (!refreshing) {
             applyRevealDriver(playhead);
+            // El typewriter y los números siguen al playhead real: el scrub
+            // termina de moverse en el ticker, cuando ya no hay scroll events.
+            syncIntroState();
           }
 
           // Mientras dura la transición el fondo de los títulos no se ve; al
@@ -636,6 +646,14 @@ export function HeroScroll({
             stage.dataset.state = nextState;
           }
 
+          // El CTA del hero se desvanece al salir de A0: si sigue focusable
+          // queda un link invisible en el orden de tabulación (P26).
+          const nextCtaInert = nextState !== "hero";
+          if (nextCtaInert !== ctaInert) {
+            ctaInert = nextCtaInert;
+            heroCta?.toggleAttribute("inert", nextCtaInert);
+          }
+
           // A0 es la única escena donde el WebGL del hero está a la vista:
           // fuera de ella se pausa el render del canvas (P27).
           const nextHeroVisible = nextState === "hero";
@@ -665,7 +683,10 @@ export function HeroScroll({
             }
           }
           timelineNodes.forEach((node, index) => {
+            // Pasado `painted` la escena sale: sus hitos dejan de ser
+            // focusables aunque el último nodo siga marcado como activo.
             const nextMilestoneActive =
+              playhead < paintedProgress &&
               nodePositions[index] + trackX <= -0.5;
             if (nextMilestoneActive !== milestoneStates[index]) {
               milestoneStates[index] = nextMilestoneActive;
@@ -769,7 +790,7 @@ export function HeroScroll({
             "hero+=0.15",
           )
           .addLabel("intro", "hero+=1")
-          .set(nextScene, { opacity: 1 }, "intro-=0.45")
+          .set(nextScene, { opacity: 1 }, `intro-=${introInDuration}`)
           .fromTo(
             introCopy,
             { y: 40, opacity: 0 },
@@ -777,9 +798,9 @@ export function HeroScroll({
               y: 0,
               opacity: 1,
               ease: "none",
-              duration: 0.45,
+              duration: introInDuration,
             },
-            "intro-=0.45",
+            `intro-=${introInDuration}`,
           )
           .to(
             introCopy,
@@ -813,6 +834,10 @@ export function HeroScroll({
         const panelMedia = (panel: HTMLElement) =>
           panel.querySelector<HTMLElement>(".project-panel__media");
 
+        // Misma regla que los demás paneles: la entrada termina en la parada,
+        // no empieza ahí. Antes, en project-0 el contenido y la media recién
+        // arrancaban y la parada se veía vacía.
+        const firstPanelAt = `projects-=${panelInDuration}`;
         tl.fromTo(
           panelContent(panels[0]),
           { y: 20, opacity: 0 },
@@ -823,7 +848,7 @@ export function HeroScroll({
             duration: panelContentDuration,
             ease: "none",
           },
-          "projects",
+          firstPanelAt,
         );
 
         const firstMedia = panelMedia(panels[0]);
@@ -832,7 +857,7 @@ export function HeroScroll({
             firstMedia,
             { scale: 1.06, opacity: 0 },
             { scale: 1, opacity: 1, duration: panelInDuration, ease: "none" },
-            "projects",
+            firstPanelAt,
           );
         }
 
