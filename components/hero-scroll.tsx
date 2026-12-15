@@ -190,6 +190,32 @@ export function HeroScroll({
         // para que el pin mida siempre: hasta la preview + el recorrido de
         // revelación, en cualquier tamaño de pantalla (ver `end` abajo).
         let previewDuration = baseDuration;
+        // Tramo de revelación (preview → 1). Su duración se recalcula en cada
+        // refresh para que mida exactamente `stageH − header` en px, en
+        // cualquier viewport y después de un resize (P33). Los tweens quedan
+        // registrados para reescalarse in place.
+        let revealDuration = 0;
+        const revealTweens: {
+          tween: gsap.core.Tween;
+          at: number;
+          span: number;
+        }[] = [];
+        const revealLen = () =>
+          Math.max(0, Math.round(stage.clientHeight) - headerHeight());
+        const computeRevealDuration = () =>
+          (revealLen() * baseDuration) / Math.max(1, travel() * 1.2);
+        function syncRevealDuration() {
+          if (!tl || !revealTweens.length) return;
+          const next = computeRevealDuration();
+          // Se reaplica siempre: la invalidación del refresh devuelve los
+          // tweens a su duración de construcción y hay que recomponerlos.
+          const previewTime = tl.labels.preview ?? 0;
+          revealTweens.forEach(({ tween, at, span }) => {
+            tween.startTime(previewTime + at * next);
+            tween.duration(span * next);
+          });
+          revealDuration = next;
+        }
         const step =
           panels.length > 1 ? trackDuration / (panels.length - 1) : trackDuration;
 
@@ -405,7 +431,9 @@ export function HeroScroll({
             },
             onRefresh: (self) => {
               // El refresh termina con el scroll real restaurado: se
-              // reafirma el driver según el progreso verdadero.
+              // reafirma el driver según el progreso verdadero. Primero se
+              // recompone el tramo de revelación con las medidas nuevas.
+              syncRevealDuration();
               applyRevealDriver(self.progress);
               // Los targets cambian con el viewport: si no se re-deriva el
               // ancla, el primer gesto después de un resize puede saltar
@@ -1054,10 +1082,7 @@ export function HeroScroll({
         // bloques entre sí. La duración se calcula para que la extensión del
         // pin (proporcional a la duración total, ver la config del trigger)
         // sea ese recorrido.
-        const revealLen = () =>
-          Math.max(0, Math.round(stage.clientHeight) - headerHeight());
-        const revealDuration =
-          (revealLen() * baseDuration) / Math.max(1, travel() * 1.2);
+        revealDuration = computeRevealDuration();
         const curtainShift = () => Math.round(stage.clientWidth * 0.2);
         const aboutRail =
           aboutStory?.querySelector<HTMLElement>("[data-about-rail]") ?? null;
@@ -1074,6 +1099,11 @@ export function HeroScroll({
             },
             "preview",
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0,
+            span: 1,
+          });
         }
         if (aboutPortrait) {
           tl.to(
@@ -1086,6 +1116,11 @@ export function HeroScroll({
             },
             "preview",
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0,
+            span: 1,
+          });
         }
         if (aboutRail) {
           tl.fromTo(
@@ -1094,6 +1129,11 @@ export function HeroScroll({
             { opacity: 1, ease: "none", duration: revealDuration * 0.4 },
             `preview+=${revealDuration * 0.6}`,
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0.6,
+            span: 0.4,
+          });
         }
 
         // El fondo opaco de los títulos queda transparente durante toda la
