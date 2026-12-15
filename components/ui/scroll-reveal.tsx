@@ -11,6 +11,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import styles from "./scroll-reveal.module.css";
 
 export type ScrollRevealProps = {
@@ -265,7 +266,7 @@ export function ScrollReveal({
     if (!root) return;
     if (
       typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      window.matchMedia(REDUCED_MOTION_QUERY).matches
     ) {
       return;
     }

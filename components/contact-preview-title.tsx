@@ -9,6 +9,7 @@ import {
 } from "react";
 import { StrokeText } from "@/components/ui/stroke-text";
 import { WindowTerminalIcon } from "@/components/window-terminal-icon";
+import { MOTION_QUERY } from "@/components/motion-config";
 
 const FALLBACK_SIZE = 88;
 const TRACKING_EM = -0.06;
@@ -46,9 +47,7 @@ export function ContactPreviewTitle() {
   const [driven, setDriven] = useState(true);
 
   useEffect(() => {
-    const query = window.matchMedia(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-    );
+    const query = window.matchMedia(MOTION_QUERY);
     const sync = () => setDriven(query.matches);
     sync();
     query.addEventListener?.("change", sync);

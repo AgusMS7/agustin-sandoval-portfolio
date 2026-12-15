@@ -10,6 +10,7 @@ import {
   type ElementType,
   type HTMLAttributes,
 } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import "./text-type.css";
 
 const useIsomorphicLayoutEffect =
@@ -80,7 +81,7 @@ const TextType = ({
     : Math.min(count, chars.length);
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
     const update = () => setReduceMotion(query.matches);
     update();
     query.addEventListener("change", update);

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import styles from "./about-index.module.css";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 export type AboutIndexItem = {
   id: string;
@@ -93,7 +94,7 @@ export function AboutIndex({ items }: AboutIndexProps) {
     }
     const target = document.getElementById(`about-${items[position].id}`);
     if (!target) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
 
     event.preventDefault();
 

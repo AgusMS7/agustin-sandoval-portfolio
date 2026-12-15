@@ -9,6 +9,7 @@ import {
 } from "react";
 import type { CaseSection } from "@/content/cases";
 import styles from "./case-index.module.css";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 const anchorId = (id: string) => `caso-${id}`;
 
@@ -90,7 +91,7 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
   }
   const target = document.getElementById(id);
   if (!target) return;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
 
   // `.case__scroll` solo scrollea en el overlay: en la página completa el
   // scroll es del documento y usarlo como contenedor dejaba el índice muerto.

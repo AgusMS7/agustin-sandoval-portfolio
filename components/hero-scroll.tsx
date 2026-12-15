@@ -7,6 +7,11 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { projects } from "@/content/site";
 import { Icon } from "@/components/icon";
+import {
+  MOTION_QUERY,
+  REDUCED_MOTION_QUERY,
+  headerHeight,
+} from "@/components/motion-config";
 import { Marquee } from "@/components/proof-band";
 import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
 
@@ -22,7 +27,6 @@ const displayProjects = projects.slice(0, 4);
 
 const MILESTONE_GAP = 24;
 const DEFAULT_NODE_WIDTH = 360;
-const HEADER_HEIGHT = 76;
 const HEADER_OFFSET = 108;
 const TITLE_FINAL_SCALE = 0.62;
 const SHIP_FINAL_SCALE = 0.6;
@@ -53,8 +57,7 @@ export function HeroScroll({
       if (!target) return;
       event.preventDefault();
       target.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-          .matches
+        behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches
           ? "auto"
           : "smooth",
       });
@@ -73,9 +76,7 @@ export function HeroScroll({
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
 
-    mm.add(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-      () => {
+    mm.add(MOTION_QUERY, () => {
         const acid = stage.querySelector<HTMLElement>(".hero-acid");
         const heroTexts = stage.querySelectorAll<HTMLElement>("[data-hero-text]");
         const heroCta = stage.querySelector<HTMLElement>("[data-hero-cta]");
@@ -273,7 +274,7 @@ export function HeroScroll({
             end: () =>
               `+=${Math.round(
                 travel() * 1.2 * (previewDuration / baseDuration) +
-                  Math.max(0, stage.clientHeight - HEADER_HEIGHT),
+                  Math.max(0, stage.clientHeight - headerHeight()),
               )}`,
             pin: stage,
             pinSpacing: true,
@@ -480,25 +481,9 @@ export function HeroScroll({
           const paintedProgress = (tl.labels.painted ?? duration) / duration;
           const clearedProgress = (tl.labels.cleared ?? duration) / duration;
 
-          const activeClasses: string[] = [];
-          if (playhead >= introProgress - 0.001) activeClasses.push("is-next");
-          if (playhead >= projectsProgress - 0.001) activeClasses.push("is-projects");
-          if (nextHistoryActive) activeClasses.push("is-history");
-          if (nextTimelineActive) activeClasses.push("is-timeline");
-          if (playhead >= paintedProgress - 0.001) activeClasses.push("is-outro");
-          if (playhead >= clearedProgress - 0.001) activeClasses.push("is-about");
-          if (playhead >= 0.999) activeClasses.push("is-revealed");
-          stage.classList.remove(
-            "is-next",
-            "is-projects",
-            "is-history",
-            "is-timeline",
-            "is-outro",
-            "is-about",
-            "is-revealed",
-          );
-          stage.classList.add(...activeClasses);
-          stage.dataset.state =
+          // Estado único del stage: el CSS y `useActiveSection` derivan de
+          // acá, sin clases `is-*` paralelas.
+          const nextState =
             playhead < introProgress - 0.001
               ? "hero"
               : playhead < projectsProgress - 0.001
@@ -509,7 +494,14 @@ export function HeroScroll({
                     ? "history"
                     : playhead < paintedProgress - 0.001
                       ? "timeline"
-                      : "outro";
+                      : playhead < clearedProgress - 0.001
+                        ? "outro"
+                        : playhead < 0.999
+                          ? "about"
+                          : "revealed";
+          if (stage.dataset.state !== nextState) {
+            stage.dataset.state = nextState;
+          }
 
           if (timelineTrack) {
             const trackRect = timelineTrack.getBoundingClientRect();
@@ -1003,7 +995,7 @@ export function HeroScroll({
         // pin (proporcional a la duración total, ver la config del trigger)
         // sea ese recorrido.
         const revealLen = () =>
-          Math.max(0, Math.round(stage.clientHeight) - HEADER_HEIGHT);
+          Math.max(0, Math.round(stage.clientHeight) - headerHeight());
         const revealDuration =
           (revealLen() * baseDuration) / Math.max(1, travel() * 1.2);
         const curtainShift = () => Math.round(stage.clientWidth * 0.2);
@@ -1182,7 +1174,7 @@ export function HeroScroll({
   }, []);
 
   return (
-    <div className="hero-stage" ref={stageRef}>
+    <div className="hero-stage" data-state="hero" ref={stageRef}>
       <div className="hero-scene hero-scene--hero" data-scene="hero">
         {hero}
       </div>

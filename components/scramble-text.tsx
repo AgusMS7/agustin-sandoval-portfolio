@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 const GLYPHS = "abcdefghijklmnopqrstuvwxyz0123456789#%&*+-/<>[]{}";
 const useIsomorphicLayoutEffect =
@@ -25,9 +26,7 @@ export function ScrambleText({
     const node = visualRef.current;
     if (!node) return;
 
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reduceMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
 
     if (reduceMotion) {
       node.textContent = text;

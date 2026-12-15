@@ -4,13 +4,13 @@ import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { StrokeTextHandle } from "@/components/ui/stroke-text";
+import { MOTION_QUERY, headerHeight } from "@/components/motion-config";
 
 type ContactChapterProps = {
   children: ReactNode;
   terminal?: ReactNode;
 };
 
-const HEADER_HEIGHT = 76;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const easeOutCubic = (value: number) => 1 - Math.pow(1 - value, 3);
 const easeInOutCubic = (value: number) =>
@@ -82,9 +82,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
     if (!chapter) return;
 
     const mm = gsap.matchMedia();
-    mm.add(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-      () => {
+    mm.add(MOTION_QUERY, () => {
         gsap.registerPlugin(ScrollTrigger);
 
         // Limpieza de triggers viejos sobre el capítulo o la sección 09: con
@@ -163,7 +161,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         const stickyTravel = () =>
           storyWrap && aboutStory
             ? Math.max(0, storyWrap.offsetHeight - aboutStory.offsetHeight)
-            : Math.max(0, window.innerHeight - HEADER_HEIGHT);
+            : Math.max(0, window.innerHeight - headerHeight());
 
         // Parada 05: el bloque 05 justo debajo del header una vez liberado el
         // sticky (la misma posición a la que llega el click en el último item
@@ -179,7 +177,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           if (!lastBlock) return layoutTop(chapter);
           const naturalTop =
             layoutTop(lastBlock) - (aboutStory?.offsetTop ?? 0);
-          return naturalTop + stickyTravel() - HEADER_HEIGHT;
+          return naturalTop + stickyTravel() - headerHeight();
         };
 
         // Última parada asentada. `null` = todavía no hubo snap desde que se

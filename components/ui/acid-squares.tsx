@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import type { HTMLAttributes } from "react";
 
 import "./acid-squares.css";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 const MAX_RIPPLES = 8;
 const MESH: Record<"low" | "medium" | "high", number> = {
@@ -695,7 +696,7 @@ const AcidSquares = ({
     probe.width = 1;
     probe.height = 1;
     const probeContext = probe.getContext("2d", { willReadFrequently: true });
-    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches ?? false;
+    const reduce = window.matchMedia?.(REDUCED_MOTION_QUERY)?.matches ?? false;
     const state: RenderState = {
       clock: 0,
       swell: 0,

@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 type ProofItem = {
   value: string;
@@ -121,7 +122,7 @@ export function ProofBand({ items }: ProofBandProps) {
   );
 
   const countUp = useCallback(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       setDisplay(items.map((item) => item.value));
       return;
     }
@@ -218,7 +219,7 @@ export function ProofStats({ items }: ProofBandProps) {
 
   useEffect(() => {
     const countUp = () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
         setDisplay(items.map((item) => item.value));
         return;
       }
