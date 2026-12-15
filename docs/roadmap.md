@@ -30,7 +30,7 @@
 ### Preguntas abiertas
 
 - Fase 2: orden de secciones de la home, CTA principal y proof strip.
-- Fase 2: navegación desktop/mobile y metadata base por página.
+- Fase 2: metadata base por página.
 - Fase 2: estados finales de Vestoria, Symphoniac y RST en la home.
 - Orden final de los casos de estudio.
 - Dominio: `.dev` final vs. `.com`; `is-a.dev` como temporal.
@@ -101,7 +101,7 @@ Plantilla de caso, navegación desktop/mobile y metadata base pasan a Fase 2
 
 - [ ] Estructura final de secciones.
 - [ ] Plantilla de caso de estudio.
-- [ ] Navegación desktop/mobile.
+- [x] Navegación desktop/mobile.
 - [ ] Metadata base por página.
 - [ ] Proof strip final.
 - [ ] Links de proyectos según Fase 1.

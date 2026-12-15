@@ -16,7 +16,7 @@ Este archivo define qué se muestra, cómo se organiza y qué no se publica. El 
 | `/cv` | CV web + print | pendiente |
 | `/en` | Versión inglesa | opcional, Fase 7 |
 
-Navegación principal: **Sistemas**, **Sobre mí**, **CV**, **Contacto**. En mobile, menú con los mismos destinos; no esconder páginas importantes detrás del CTA.
+Navegación principal: **Proyectos**, **Experiencia y formación**, **Sobre mí** y **Contacto** como último botón destacado. El logo vuelve al inicio; el hero no es un ítem de nav. No hay CTA separado de “Hablemos”: el contacto se resuelve en la sección. En mobile, panel `Índice` con los mismos destinos y Contacto al final. **CV** se agrega cuando exista la página.
 
 ## 2. Jerarquía de contenido
 
