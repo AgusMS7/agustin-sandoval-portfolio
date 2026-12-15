@@ -99,7 +99,8 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               el.closest("#sobre-mi") ||
               el.classList.contains("about-block"))
           ) {
-            trigger.kill();
+          trigger.kill();
+          pinTrigger?.kill();
           }
         });
 
@@ -506,9 +507,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           end: "bottom bottom",
           invalidateOnRefresh: true,
           markers: debug,
-          pin: stageEl ?? false,
-          pinSpacing: false,
-          anticipatePin: 1,
+          // El pin vive en su propio trigger (abajo): acá solo se pinta.
+          // Pinneado desde `stopAt()` el stage quedaba fijo 610px abajo y las
+          // dos páginas de contacto se veían corridas.
           onRefresh: (self) => {
             // Se suelta el hold del handoff anterior para medir el layout
             // original (el alto fijado vuelve a su valor natural).
@@ -634,6 +635,23 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             );
           },
         });
+
+        // Pin del stage: arranca cuando el stage toca el top y se libera
+        // junto con el final del capítulo (el mismo `end` del paint). Así el
+        // contenido fijo ocupa la pantalla completa y no queda corrido hacia
+        // abajo. Mismo mecanismo que el hero (pin de GSAP), sin pinSpacing
+        // porque el capítulo ya reserva el recorrido.
+        const pinTrigger = stageEl
+          ? ScrollTrigger.create({
+              trigger: stageEl,
+              start: "top top",
+              end: () => trigger.end,
+              pin: stageEl,
+              pinSpacing: false,
+              anticipatePin: 1,
+              invalidateOnRefresh: true,
+            })
+          : null;
 
         triggerReady = true;
         paintDebug();
