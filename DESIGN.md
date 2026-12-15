@@ -1,7 +1,7 @@
 # Sistema de diseño Q — Plano nocturno grotesk
 
-**Versión:** 0.1 · 2026-11-29  
-**Estado:** base visual aprobada. La home actual es una implementación; este documento es el contrato.
+**Versión:** 0.2 · 2026-12-15  
+**Estado:** contrato vigente. La home, los casos, Sobre mí y Contacto son la implementación; este documento manda sobre el código.
 
 ## Fuente de verdad
 
@@ -15,7 +15,7 @@
 1. **Estructura visible.** Grillas, bordes de 1px, índices y etiquetas mono. La interfaz muestra cómo está armada.
 2. **Contraste editorial.** Titulares grandes y apretados; cuerpo pequeño y legible. La jerarquía hace el trabajo.
 3. **Señal, no decoración.** El cyan marca énfasis, foco y estado. Los colores semánticos solo aparecen cuando significan algo.
-4. **Sin adornos.** Sin radios, sombras ni gradientes. Textura sutil, bordes duros y espacio negativo.
+4. **Sin adornos.** Sin radios, sombras ni gradientes decorativos. Textura sutil, bordes duros y espacio negativo. Los fades de legibilidad y las masks funcionales están permitidos y listados en la sección 2.
 5. **Evidencia antes que promesa.** Los estados y métricas se muestran con precisión; nada decorativo que implique algo falso.
 
 ## 2. Tokens
@@ -31,9 +31,17 @@
 | `--live` | `#8ef0b0` | Estado operativo / en producción |
 | `--wip` | `#ffb86b` | En construcción / trabajo en curso |
 | `--closed` | `#8f949c` | Cerrado / inactivo |
-| `--radius` | `0px` | Sin excepciones |
+| `--demo` | `var(--accent)` | Demo pública; nunca implica producción |
+| `--radius` | `0px` | Cajas, botones e imágenes. Los puntos de estado son círculos |
 
 **Prohibido:** agregar colores nuevos, sombras, gradientes o radios sin una razón semántica y actualización de este documento.
+
+**Excepciones documentadas:**
+
+- Los indicadores de estado y los nodos del timeline son círculos (`border-radius: 50%`); no es un radio de caja.
+- El pulso de `live` usa `box-shadow` como animación de estado, no como elevación.
+- Gradientes funcionales permitidos: fades de legibilidad sobre imagen (hero del caso y borde del panel de proyectos), masks de recorte (acid squares, marquee y logo del footer). Un gradiente decorativo sigue prohibido.
+- Las marcas de terceros conservan su color propio (LinkedIn `#0a66c2`) y se declaran como excepción en el componente.
 
 ## 3. Tipografía
 
@@ -54,6 +62,24 @@ Reglas:
 - El cyan en display se reserva para la última frase o la palabra clave; no para titulares completos.
 - No usar más de dos pesos de Space Grotesk en una misma pantalla.
 
+### Escala implementada (`--fs-*`)
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--fs-display` | `clamp(2.75rem, 1.833rem + 4.074vw, 5.5rem)` | H1 y títulos de escena |
+| `--fs-project` | `clamp(2rem, 1.5rem + 2.222vw, 3.5rem)` | Nombre de proyecto |
+| `--fs-h2` | `clamp(1.75rem, 1.417rem + 1.481vw, 2.75rem)` | H2 de sección |
+| `--fs-body-lg` | `1.125rem` | Lead |
+| `--fs-body` | `1.0625rem` | Lectura |
+| `--fs-small` | `0.875rem` | Secundario |
+| `--fs-mono` | `0.8125rem` | Sistema |
+| `--fs-meta` | `0.6875rem` | Metadata |
+| `--fs-nav` | `0.6875rem` | Navegación |
+| `--fs-button` | `0.75rem` | Botones |
+| `--fs-brand` | `0.9375rem` | Marca |
+
+En ≤720px bajan `--fs-mono`, `--fs-small`, `--fs-body`, `--fs-body-lg` y `--fs-brand`. Ningún componente usa un `font-size` en px suelto: si el rol no existe, se agrega acá.
+
 ## 4. Espaciado y layout
 
 Base: **4px**.
@@ -65,24 +91,38 @@ Base: **4px**.
 | Hero | `80px 0 64px` | `64px 0 48px` |
 | Sección | `88px 0` | `58–64px 0` |
 | Contacto | `96px 0 80px` | `64px 0` |
-| Nav | `68px` alto | `68px` alto |
+| Nav | `76px` alto | `76px` alto |
 
 Grillas de referencia:
 
-- Hero: `1.12fr / .88fr`; mobile: `1fr`.
-- Proof strip: `4` columnas; mobile: `2`.
-- Proyecto: `44px / 1fr / 160px / 210px / 20px`; mobile: `28px / 1fr / 16px`.
-- Principios: `3` columnas; mobile: `1`.
-- Contacto: `1.2fr / .8fr`; mobile: `1fr`.
-- Timeline: `130px / 1fr`; mobile: `1fr`.
+- Proyecto (panel): `minmax(0, 1fr) 320px`; mobile: `1fr`.
+- Sobre mí: `1fr minmax(0, 760px) 1fr`; por debajo de 1100px: `minmax(0, 760px)`.
+- Caso: `232px minmax(0, 1fr)`; mobile: bloque.
+- Footer: identidad flexible + acciones `repeat(2, 150px)`; mobile: una columna.
+- Terminal de contacto: ancho máximo `960px`.
 
-Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad real.
+Breakpoints: **980px** y **720px**. Excepción documentada: el índice de Sobre mí usa **1099px** porque la columna de lectura de 760px más el raíl no entran por debajo de ese ancho. Cualquier otro breakpoint necesita una razón escrita.
+
+### Escala de espacio
+
+Base 4px: `--space-1` 4 · `--space-2` 8 · `--space-3` 12 · `--space-4` 16 · `--space-5` 24 · `--space-6` 32 · `--space-7` 48 · `--space-8` 64 · `--space-9` 88 · `--space-10` 120.
+
+No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings de sección, separaciones de bloques).
+
+### Tokens de layout
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--wrap` | `1200px` | Ancho máximo de contenido |
+| `--gutter` | `24px` (`16px` ≤720) | Margen lateral |
+| `--header-h` | `76px` | Nav fija y offsets de scroll/sticky |
+| `--scene-air` | `40px` | Aire entre el header y la escena (`116px` = `76 + 40`) |
 
 ## 5. Componentes
 
 ### Navegación — `.nav`
 
-- Sticky, 76px, borde inferior de 1px, fondo `rgb(11 12 14 / 88%)` + blur.
+- Fija, 76px, borde inferior de 1px, fondo `color-mix(in srgb, var(--paper) 88%, transparent)` + blur.
 - Marca: monograma `AS` de 32px con borde + nombre en 15px; link a `/`.
   Hover/focus: monograma y nombre pasan a accent.
 - Desktop: links de texto sin recuadro ni numeración —Proyectos, Experiencia y
@@ -116,7 +156,8 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 - `live`: punto `--live` con pulso de 2.4s.
 - `wip`: punto `--wip`.
 - `closed`: punto `--closed`.
-- Texto mono 9px, uppercase. No usar estos colores para decoración.
+- `demo`: punto `--demo` (cyan de sistema). Texto "Demo"; nunca implica producción.
+- Texto mono, uppercase. No usar estos colores para decoración.
 
 ### Section heading — `.section-head`
 
@@ -162,7 +203,21 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 - Hover: `200ms`.
 - Pulso live: `2.4s`.
 - `prefers-reduced-motion`: desactivar animaciones y transiciones; los reveals deben quedar visibles.
-- No usar parallax, scroll hijacking ni animaciones de entrada largas.
+- El scrollytelling del home usa pin y snap sobre scroll nativo. Es un recorrido narrativo, no scroll hijacking: no se interceptan la rueda ni el touch, y el snap solo asienta paradas dentro del tramo pinneado.
+- Sin parallax decorativo ni animaciones de entrada fuera de las escenas del stage.
+- Un dueño por efecto: GSAP para la orquestación, CSS para el vínculo simple con scroll.
+
+### Tokens de movimiento
+
+| Token | Valor | Uso |
+|---|---|---|
+| `--dur-fast` | `0.2s` | Hover y subrayados |
+| `--dur-base` | `0.3s` | Transiciones de estado |
+| `--dur-slow` | `0.6s` | Reveal y entrada |
+| `--ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | Entradas |
+| `--ease-snap` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | Subrayados y wipes |
+
+Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS): son parte del timeline, no del estilo.
 
 ## 7. Accesibilidad
 
@@ -217,22 +272,25 @@ Breakpoints: **980px** y **720px**. No agregar breakpoints nuevos sin necesidad 
 | Pieza | Archivo / clase |
 |---|---|
 | Tokens | `app/globals.css` → `:root` |
-| Tipografía | `app/layout.tsx` + `.hero-title`, `.section-head h2` |
-| Botones | `.btn`, `.btn-primary`, `.btn-ghost` |
-| Estados | `components/status-badge.tsx` + `.status` |
-| Proyectos | `components/project-row.tsx` + `.project` |
-| Blueprint | `components/blueprint.tsx` + `.blueprint` |
-| Reveal | `components/reveal.tsx` + `.reveal` |
-| Header / footer | `components/site-header.tsx`, `components/site-footer.tsx` |
-| Datos | `content/site.ts` |
+| Tipografía | `app/layout.tsx` + `--fs-*` |
+| Header | `components/site-header.tsx` + `.nav` |
+| Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
+| Sobre mí | `components/about-story.tsx`, `about-content.tsx`, `about-index.tsx` |
+| Contacto | `components/contact-chapter.tsx`, `contact-terminal.tsx` |
+| Caso | `components/case-view.tsx`, `case-index.tsx` |
+| Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
+| Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
+| Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
 
 ## 12. Checklist de cierre
 
 - [ ] Tokens existentes; sin colores nuevos.
-- [ ] Sin radios, sombras ni gradientes.
-- [ ] 360 / 480 / 768 / 1440 sin overflow.
-- [ ] Reveals 10/10 al scrollear.
+- [ ] Sin radios, sombras ni gradientes decorativos.
+- [ ] 360 / 390 / 480 / 768 / 980 / 1440 sin overflow.
+- [ ] Un dueño de scroll por tramo; snap predecible.
+- [ ] Reduced motion completo.
+- [ ] Teclado: nada invisible enfocable.
 - [ ] `npm run check` verde.
 - [ ] Sin datos reales de clientes.
-- [ ] Preview y `DESIGN.md` actualizados si cambió un patrón.
+- [ ] `DESIGN.md` actualizado si cambió un patrón.
 - [ ] Revisión antes de publicar.
