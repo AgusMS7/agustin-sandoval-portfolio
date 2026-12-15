@@ -93,13 +93,15 @@ export function ContactPreviewTitle() {
       const iconHeight = icon.offsetHeight || 72;
       const iconWidth = icon.offsetWidth || 72;
       // Centrado a la altura del bloque de texto (entre las dos líneas),
-      // pero a la derecha, no en el medio horizontal. Se acota al ancho del
-      // contenedor: en mobile el título ocupa todo el wrap y el seed quedaba
-      // fuera de la pantalla (overflow horizontal).
+      // pero a la derecha, no en el medio horizontal.
       const textCenter = textRect.top + textRect.height / 2;
       const desiredLeft = textRect.right - parentRect.left + ICON_GAP;
-      const maxLeft = Math.max(0, parentRect.width - iconWidth);
-      icon.style.left = `${Math.min(desiredLeft, maxLeft)}px`;
+      // Si no entra a la derecha del texto, no se muestra: acercarlo lo
+      // superpondría al H2 (y en mobile ensanchaba el documento).
+      const fits = desiredLeft + iconWidth <= parentRect.width;
+      icon.style.display = fits ? "" : "none";
+      if (!fits) return;
+      icon.style.left = `${desiredLeft}px`;
       icon.style.top = `${textCenter - iconHeight / 2 - parentRect.top}px`;
     };
 
@@ -108,9 +110,18 @@ export function ContactPreviewTitle() {
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(title);
     window.addEventListener("resize", place);
+    // El texto cambia de ancho con el scroll y con las fuentes: se reubica
+    // cuando el scroll se asienta (no por frame) y al terminar de cargar.
+    window.addEventListener("scrollend", place);
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) place();
+    });
     return () => {
+      cancelled = true;
       observer?.disconnect();
       window.removeEventListener("resize", place);
+      window.removeEventListener("scrollend", place);
     };
   }, [fontSize]);
 
