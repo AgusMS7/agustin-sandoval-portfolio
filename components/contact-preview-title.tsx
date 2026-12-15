@@ -85,7 +85,17 @@ export function ContactPreviewTitle() {
     if (!title || !icon) return;
 
     const place = () => {
-      const parent = icon.offsetParent as HTMLElement | null;
+      // Bloque contenedor del seed (su ancestro posicionado). No se usa
+      // icon.offsetParent: con el seed oculto vale null y nunca volvería a
+      // medirse.
+      let parent: HTMLElement | null = icon.parentElement;
+      while (
+        parent &&
+        parent !== document.body &&
+        getComputedStyle(parent).position === "static"
+      ) {
+        parent = parent.parentElement;
+      }
       if (!parent) return;
       // Medidas de layout (offset*), no del rect transformado: el dock del H2
       // mueve y escala el título con GSAP y el seed no debe seguirlo (saltaba
@@ -113,7 +123,14 @@ export function ContactPreviewTitle() {
     const observer =
       typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
     observer?.observe(title);
-    window.addEventListener("resize", place);
+    // El resize dispara el refresh del pin: se reubica cuando el layout ya se
+    // asentó, no en medio del re-mapeo (quedaba oculto o corrido).
+    let placeTimer: ReturnType<typeof setTimeout> | undefined;
+    const schedulePlace = () => {
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(place, 400);
+    };
+    window.addEventListener("resize", schedulePlace);
     // Las fuentes cambian el alto/ancho natural del bloque: se reubica al
     // terminar de cargar (no por scroll: las medidas de layout no cambian).
     let cancelled = false;
@@ -122,8 +139,9 @@ export function ContactPreviewTitle() {
     });
     return () => {
       cancelled = true;
+      clearTimeout(placeTimer);
       observer?.disconnect();
-      window.removeEventListener("resize", place);
+      window.removeEventListener("resize", schedulePlace);
     };
   }, [fontSize]);
 
