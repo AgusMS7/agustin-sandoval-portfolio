@@ -219,6 +219,44 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 
 Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS): son parte del timeline, no del estilo.
 
+### Unidad de pantalla
+
+- `--screen`: alto del stage = `100svh` con fallback `100vh`. Aplica a todo el sitio; `dvh` solo en el raíl del caso y el panel del índice móvil.
+- Una unidad del timeline de GSAP equivale a una pantalla: cada vista de pantalla completa dura exactamente una pantalla de scroll.
+- Las queries de motion y los parámetros de snap viven en `motion-config.ts`; las duraciones de la narrativa, en cada timeline.
+
+### Vistas del home
+
+| ID | Vista | Pantallas |
+|---|---|---|
+| A0 | Hero | 1 |
+| A1 | Intro (typewriter y proof) | 1 |
+| A2.1–A2.4 | Un proyecto por panel | 1 cada uno |
+| A3 | Recorrido (título y nave) | 1 |
+| A4–A5 | Timeline | travel medido |
+| A6–A7 | Preview de Sobre mí y reveal | `stageH − header` |
+| B0 | Parada 05 (handoff de Sobre mí) | handoff |
+| B1 | Contacto formado, terminal cerrada | 1 |
+| B2 | Terminal operativa y footer | 1 |
+
+- El pin del hero mide ~13,7 pantallas a 1440×900 y ~14,2 a 1920×1080. **Es intencional** (decisión del usuario, 2026-12-15): es un recorrido narrativo de paradas, no scroll secuestrado, y se documenta como excepción al máximo orientativo de tres viewports por tramo de §2.6.
+- Contacto reserva 300svh: stage (1) más dos páginas (1 cada una). El stage se pinnea cuando toca el top y se libera con el fin del capítulo; el handoff de Sobre mí corre antes.
+- Sobre mí se lee en flujo; el reveal final mide exactamente `stageH − header` y se recalcula en cada refresh, resize incluido.
+- `?debug=1` muestra markers, progreso, estado, settled, largo del pin y tabla de labels.
+
+### Reglas de snap
+
+- Una parada por gesto: `SNAP_DELAY 0.1`, duración `0.25–0.4` interpolada por distancia, `power1.inOut`, tolerancia `0.002`.
+- Sin desplazamiento desde el ancla no hay snap: el refresh inicial y la animación del propio snap no avanzan paradas. Parado exactamente sobre una parada, el snap no mueve.
+- Zona libre del viaje horizontal `[timeline, painted)`: navega libre en ambas direcciones y asienta en el borde por el que se sale.
+- `painted` se absorbe hacia adelante (`absorb: forward`); la vuelta se detiene en `painted` y después en `preview`.
+- Reduced motion y <721px: sin pin ni snap, contenido en flujo con estados finales.
+
+### Contacto
+
+- Dos páginas de una pantalla: B1 con el H2 formado y la terminal cerrada (`inert`, footer oculto); B2 con el H2 anclado arriba a la izquierda, la terminal operativa y el footer visible.
+- `FORM_SPAN = 0.5` y `DOCK_AT = FORM_SPAN`: el formado ocupa la primera mitad del tramo fijo y el dock la segunda, sin zona muerta.
+
 ## 7. Accesibilidad
 
 - Un solo `h1` por página; jerarquía `h1 → h2 → h3`.
