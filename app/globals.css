@@ -1082,6 +1082,16 @@ body::before {
   height: 160px;
 }
 
+/* La columna de la nave mide 3fr (≈104px a 768): a 160px fijos desborda
+   sobre el título. Se acota a su columna sin perder la proporción. */
+@media (max-width: 980px) {
+  .history-arrow {
+    width: min(160px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
 .intro-copy {
   display: flex;
   flex-direction: column;
@@ -1342,6 +1352,7 @@ body::before {
 .page-shell {
   position: relative;
   isolation: isolate;
+  min-height: 100vh;
   min-height: 100svh;
 }
 
@@ -2002,6 +2013,7 @@ section {
 .project-panel--image .project-panel__body {
   display: block;
   min-height: 62vh;
+  min-height: 62svh;
 }
 
 .project-panel--image .project-panel__head,
@@ -2410,6 +2422,7 @@ section {
 .contact-chapter__preview {
   display: grid;
   align-content: center;
+  min-height: 100vh;
   min-height: 100svh;
   padding: 88px 0;
   border-top: 1px solid var(--line);
@@ -2476,6 +2489,7 @@ section {
   .contact-chapter__stage {
     position: sticky;
     top: 0;
+    height: 100vh;
     height: 100svh;
     overflow: hidden;
   }
@@ -2716,6 +2730,7 @@ section {
 
   .project-panel {
     width: 100%;
+    min-height: 100vh;
     min-height: 100svh;
     height: auto;
     padding: calc(var(--header-h) + var(--scene-air)) 0 72px;
@@ -3028,9 +3043,11 @@ section {
   --case-pad: clamp(24px, 5vw, 64px);
   --case-content: 920px;
   --case-hero-height: clamp(300px, 45vh, 460px);
+  --case-hero-height: clamp(300px, 45svh, 460px);
   /* Sangría base del cuerpo: 1 tab bajo sección, 2 bajo subsección. */
   --case-tab: 24px;
   min-height: 100vh;
+  min-height: 100svh;
   background: var(--paper);
   color: var(--ink);
 }
@@ -3046,12 +3063,14 @@ section {
     --case-rail: 0px;
     --case-pad: 16px;
     --case-hero-height: 44vh;
+    --case-hero-height: 44svh;
     --case-tab: 16px;
   }
 }
 
 .case__scroll {
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 .case--overlay {
@@ -3076,6 +3095,7 @@ section {
   display: grid;
   grid-template-columns: var(--case-rail) minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100svh;
 }
 
 /* Raíl sticky: Volver arriba, índice al medio, acciones abajo. */
