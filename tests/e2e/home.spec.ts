@@ -10,7 +10,15 @@ test("título de documento y un solo h1", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
 });
 
-test("skip link: foco visible y salto a #contenido", async ({ page }) => {
+test("skip link: foco visible y salto a #contenido", async ({
+  page,
+}, testInfo) => {
+  // Safari iOS sin Full Keyboard Access no mueve el foco con Tab a los
+  // links: el recorrido por teclado se verifica en los proyectos Chromium.
+  test.skip(
+    testInfo.project.name === "webkit-iphone",
+    "WebKit/iOS: Tab no enfoca links sin Full Keyboard Access",
+  );
   await page.keyboard.press("Tab");
   const skip = page.locator(".skip-link");
   await expect(skip).toBeFocused();

@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("nav mobile: Escape cierra el panel y devuelve el foco al toggle", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "solo viewport mobile");
+  test.skip(testInfo.project.name === "chromium", "solo viewport mobile");
   await page.goto("/");
   const toggle = page.locator("button.nav-toggle");
   await expect(toggle).toBeVisible();
@@ -19,7 +19,7 @@ test("nav mobile: Escape cierra el panel y devuelve el foco al toggle", async ({
 test("índice del caso (mobile): Escape cierra y devuelve el foco al toggle", async ({
   page,
 }, testInfo) => {
-  test.skip(testInfo.project.name !== "mobile", "solo viewport mobile");
+  test.skip(testInfo.project.name === "chromium", "solo viewport mobile");
   await page.goto("/proyectos/groasis");
   const toggle = page.locator('button[aria-controls="case-mobile-index"]');
   await expect(toggle).toBeVisible();

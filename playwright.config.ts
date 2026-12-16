@@ -26,6 +26,13 @@ export default defineConfig({
       name: "mobile",
       use: { ...devices["Pixel 5"] },
     },
+    {
+      // Aproximación a Safari iOS (engine WebKit + descriptor iPhone):
+      // no reemplaza el dispositivo real, pero detecta roturas del layout
+      // en ese engine antes del Hito 6.
+      name: "webkit-iphone",
+      use: { ...devices["iPhone 13"] },
+    },
   ],
   webServer: externalBaseURL
     ? undefined
