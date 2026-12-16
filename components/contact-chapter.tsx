@@ -212,12 +212,26 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           document.body.appendChild(debugEl);
         }
         let lastDebugPaint = 0;
+        let debugTimer: ReturnType<typeof setTimeout> | undefined;
         // `trigger` se declara después: la caja recién pinta cuando existe.
         let triggerReady = false;
         const paintDebug = () => {
           if (!debug || !debugEl || !triggerReady) return;
           const now = performance.now();
-          if (now - lastDebugPaint < 100) return;
+          const remaining = 100 - (now - lastDebugPaint);
+          if (remaining > 0) {
+            // Borde de salida del throttle: sin él, el último paint de un
+            // tween de snap que cae dentro de los 100ms del anterior se
+            // pierde y, como en reposo nadie vuelve a pintar, la caja queda
+            // con el progreso de hasta 100ms antes del asentamiento
+            // (progress ≠ settled y el start derivado, falso). El timer
+            // repinta una sola vez con los valores ya asentados.
+            debugTimer ??= setTimeout(() => {
+              debugTimer = undefined;
+              paintDebug();
+            }, remaining);
+            return;
+          }
           lastDebugPaint = now;
           debugEl.textContent = `B · pin ${Math.round(trigger.end - trigger.start)}px · progress ${trigger.progress.toFixed(3)} · settled ${settled === null ? "null" : settled.toFixed(3)} · preview ${previewAt().toFixed(3)} · stage ${stageAt.toFixed(3)}`;
         };
@@ -813,6 +827,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
 
         return () => {
           if (refreshTimer) clearTimeout(refreshTimer);
+          if (debugTimer) clearTimeout(debugTimer);
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
           window.removeEventListener("contact:goto", onContactGoto);
