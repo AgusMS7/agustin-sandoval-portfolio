@@ -382,9 +382,19 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           // `FORM_PREROLL` corre el inicio del formado unos píxeles antes de
           // que el stage termine de pegarse.
           const formBase = Math.max(0, stageAt - FORM_PREROLL);
-          const q = clamp01(
-            (progress - formBase) / Math.max(0.0001, 1 - formBase),
-          );
+          // Si el documento ya no puede scrollear más, la página final está
+          // completa: el end del capítulo puede quedar unos px más allá del
+          // máximo alcanzable (medido: 28px) y el dock nunca llegaría a 1,
+          // dejando la terminal en `inert`.
+          const atDocumentEnd =
+            progress > 0.5 &&
+            window.scrollY >=
+              document.documentElement.scrollHeight - window.innerHeight - 1;
+          const q = atDocumentEnd
+            ? 1
+            : clamp01(
+                (progress - formBase) / Math.max(0.0001, 1 - formBase),
+              );
           const drawQ = clamp01((q - LEAD_START) / FORM_SPAN);
           if (finishMode === "idle") {
             // El scroll dibuja solo el outline; el ícono se completa acá.
@@ -514,10 +524,13 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           // El pin vive en su propio trigger (abajo): acá solo se pinta.
           // Pinneado desde `stopAt()` el stage quedaba fijo 610px abajo y las
           // dos páginas de contacto se veían corridas.
-          onRefresh: (self) => {
-            // Se suelta el hold del handoff anterior para medir el layout
-            // original (el alto fijado vuelve a su valor natural).
+          onRefreshInit: () => {
+            // Se suelta el hold del handoff ANTES de que ScrollTrigger
+            // recalcule start/end: `stopAt()` depende del layout de Sobre mí
+            // y con el alto fijado el pin quedaba desviado.
             clearHandoff();
+          },
+          onRefresh: (self) => {
             const span = Math.max(1, self.end - self.start);
             const top = layoutTop(chapter);
             stageAt = clamp01((top - self.start) / span);
@@ -608,9 +621,10 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
 
               // Parado en el ancla: el refresh y la animación del snap vuelven
               // a evaluar el callback; sin este corte empujaban a la parada
-              // siguiente sin gesto del usuario.
+              // siguiente sin gesto del usuario. Se devuelve el ancla exacta
+              // para que progress y settled no queden con un resto.
               if (settled !== null && Math.abs(current - settled) <= SNAP_EPS) {
-                return current;
+                return settled;
               }
 
               if (direction < 0) {

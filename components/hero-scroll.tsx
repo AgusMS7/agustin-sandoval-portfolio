@@ -393,8 +393,12 @@ export function HeroScroll({
                 // Sin desplazamiento desde el ancla no hay snap: el refresh
                 // inicial y la animación del propio snap vuelven a evaluar el
                 // callback y empujaban a la parada siguiente (la home
-                // arrancaba en intro y el preview se saltaba a veces).
-                if (Math.abs(value - settledProgress) <= SNAP_EPS) return value;
+                // arrancaba en intro y el preview se saltaba a veces). Se
+                // devuelve el ancla exacta, no el valor, para no dejar un
+                // resto de hasta SNAP_EPS entre progress y settled.
+                if (Math.abs(value - settledProgress) <= SNAP_EPS) {
+                  return settledProgress;
+                }
                 if (skipSnapAt !== null) {
                   const at = skipSnapAt;
                   skipSnapAt = null;
