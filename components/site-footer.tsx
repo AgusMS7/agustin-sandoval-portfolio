@@ -12,12 +12,15 @@ const CVS = [
   {
     lang: "ES",
     flag: styles.cvEs,
-    file: "Agustín Sandoval CV (Es).pdf",
+    // Slug estable de la URL; el nombre visible de descarga va aparte.
+    slug: "agustin-sandoval-cv-es.pdf",
+    downloadName: "Agustín Sandoval CV (Es).pdf",
   },
   {
     lang: "EN",
     flag: styles.cvEn,
-    file: "Agustín Sandoval CV (En).pdf",
+    slug: "agustin-sandoval-cv-en.pdf",
+    downloadName: "Agustín Sandoval CV (En).pdf",
   },
 ] as const;
 
@@ -66,8 +69,8 @@ export function SiteFooter() {
               <a
                 key={cv.lang}
                 className={`${styles.cvHalf} ${cv.flag}`}
-                href={`/cv/${encodeURIComponent(cv.file)}`}
-                download={cv.file}
+                href={`/cv/${cv.slug}`}
+                download={cv.downloadName}
                 aria-label={`Descargar CV en ${cv.lang === "ES" ? "español" : "inglés"}`}
               />
             ))}
