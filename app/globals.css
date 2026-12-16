@@ -233,10 +233,6 @@ body::before {
   text-transform: uppercase;
 }
 
-.mono-label {
-  font-size: var(--fs-mono);
-}
-
 .inline-icon {
   display: inline-flex;
   vertical-align: -0.12em;
@@ -507,6 +503,7 @@ body::before {
   letter-spacing: 0.09em;
   text-transform: uppercase;
   transition: color var(--dur-fast);
+  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 .nav-toggle::after {
@@ -618,6 +615,7 @@ body::before {
 .hero-scene {
   position: relative;
   width: 100%;
+  user-select: none;
 }
 
 .hero-scene--hero {
@@ -826,8 +824,7 @@ body::before {
   text-wrap: balance;
 }
 
-.about-block__intro,
-.about-block__closing {
+.about-block__intro {
   color: var(--muted);
   font-size: var(--fs-body);
   line-height: 1.5;
@@ -837,6 +834,10 @@ body::before {
 
 .about-block__closing {
   color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  text-wrap: pretty;
 }
 
 .about-accordion {
@@ -971,10 +972,6 @@ body::before {
 
 /* Solo la escena abierta es seleccionable: los textos de las escenas que
    quedaron atrás siguen en el DOM y no deben poder copiarse. */
-.hero-scene {
-  user-select: none;
-}
-
 .hero-stage[data-state="hero"] .hero-scene--hero,
 .hero-stage[data-state="intro"] .hero-scene--next,
 .hero-stage[data-state="projects"] .hero-scene--projects,
@@ -1008,18 +1005,17 @@ body::before {
   pointer-events: none;
 }
 
-.timeline-rail__base,
-.timeline-rail__progress {
+.timeline-rail__base {
   fill: none;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-}
-
-.timeline-rail__base {
   stroke: var(--ink);
 }
 
 .timeline-rail__progress {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
   stroke: var(--accent);
   clip-path: inset(0 calc(100% - var(--painted)) 0 0);
 }
@@ -1507,8 +1503,7 @@ body::before {
   line-height: 1;
 }
 
-.nav-contact,
-.nav-toggle {
+.nav-contact {
   animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
@@ -1982,12 +1977,12 @@ section {
   left: auto;
 }
 
-.projects-viewport,
-.projects-progress {
+.projects-viewport {
   z-index: 1;
 }
 
 .projects-progress {
+  z-index: 1;
   position: absolute;
   bottom: 24px;
   left: 50%;
