@@ -37,6 +37,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# masters originales sin copia en otro repo (nunca versionar)
+/media-originals/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
