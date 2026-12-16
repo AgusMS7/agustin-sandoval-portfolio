@@ -102,9 +102,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               el.closest("#sobre-mi") ||
               el.classList.contains("about-block"))
           ) {
-          trigger.kill();
-          pinTrigger?.kill();
-          stopResizeAnchor();
+            trigger.kill();
           }
         });
 
@@ -672,17 +670,17 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // contenido fijo ocupa la pantalla completa y no queda corrido hacia
         // abajo. Mismo mecanismo que el hero (pin de GSAP), sin pinSpacing
         // porque el capítulo ya reserva el recorrido.
-        const pinTrigger = stageEl
-          ? ScrollTrigger.create({
-              trigger: stageEl,
-              start: "top top",
-              end: () => trigger.end,
-              pin: stageEl,
-              pinSpacing: false,
-              anticipatePin: 1,
-              invalidateOnRefresh: true,
-            })
-          : null;
+        if (stageEl) {
+          ScrollTrigger.create({
+            trigger: stageEl,
+            start: "top top",
+            end: () => trigger.end,
+            pin: stageEl,
+            pinSpacing: false,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          });
+        }
 
         // Mismo sistema que el hero: al redimensionar se conserva el progreso
         // y el ancla del snap se re-deriva sobre la parada más cercana.
@@ -817,6 +815,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
           window.removeEventListener("contact:goto", onContactGoto);
+          stopResizeAnchor();
           clearHandoff();
           resetFinish();
           footerScene?.removeAttribute("inert");
