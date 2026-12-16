@@ -244,10 +244,10 @@ export default function Home() {
               <div className="about-intro__portrait">
                 <Image
                   alt="Retrato de Agustín Sandoval"
-                  height={1254}
+                  height={920}
                   sizes="(max-width: 720px) 78vw, 38vw"
-                  src="/images/profile%202.png"
-                  width={1254}
+                  src="/images/agustin-sandoval/portrait.webp"
+                  width={920}
                 />
               </div>
               <h2 className="about-title" id="about-title">

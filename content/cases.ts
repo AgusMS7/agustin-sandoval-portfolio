@@ -80,7 +80,7 @@ const groasis: CaseStudy = {
   slug: "groasis",
   title: "Groasis",
   tagline: "El sistema operativo del negocio de estética.",
-  image: "/images/groasis/hero.webp",
+  image: "/images/groasis/hero-case.webp",
   imageAlt: "Groasis: imagen de portada del caso",
   repo: "https://github.com/AgusMS7/groasis-gestion-negocio",
   sections: [
@@ -195,7 +195,7 @@ const groasis: CaseStudy = {
             figure({
               caption:
                 "La identidad propia se ve en la jerarquía y en los estados de la tarjeta: recomendada, favorita y foco. Los datos son ficticios.",
-              image: "/images/groasis/tarjeta-negocio.webp",
+              image: "/images/groasis/figure-business-card.webp",
               alt: "Captura de la tarjeta de negocio en la experiencia pública de Groasis",
               width: 658,
               height: 184,
@@ -262,7 +262,7 @@ const groasis: CaseStudy = {
             figure({
               caption:
                 "La búsqueda se resuelve en el servidor; el runtime consulta Neon con un rol sin BYPASSRLS y las migraciones usan un rol administrador.",
-              image: "/images/groasis/c4-contenedores.svg",
+              image: "/images/groasis/diagram-c4-containers.svg",
               alt: "C4 de contenedores: el cliente y el profesional llegan a la app Next.js; Auth.js gestiona la sesión; la app consulta Neon a través de withTenant, que fija el tenant.",
               width: 1200,
               height: 720,
@@ -383,7 +383,7 @@ const vestoria: CaseStudy = {
   slug: "vestoria",
   title: "Vestoria",
   tagline: "Una biblioteca propia de recuerdos elegidos.",
-  image: "/images/vestoria/home.webp",
+  image: "/images/vestoria/hero-home.webp",
   imageAlt: "Biblioteca de Vestoria con estantes por categoría, álbumes y portadas",
   demo: "https://vestoria-demo.vercel.app",
   repo: "https://github.com/AgusMS7/vestoria-biblioteca-digital",
@@ -402,7 +402,7 @@ const vestoria: CaseStudy = {
         figure({
           caption:
             "Los estantes por categoría convierten las carpetas de Drive en una biblioteca: cada álbum muestra su portada y cuántos medios tiene. Los datos son ficticios.",
-          image: "/images/vestoria/home.webp",
+          image: "/images/vestoria/hero-home.webp",
           alt: "Biblioteca de Vestoria con estantes por categoría, álbumes y portadas",
           width: 1440,
           height: 900,
@@ -462,7 +462,7 @@ const vestoria: CaseStudy = {
             figure({
               caption:
                 "El álbum agrupa por mes y año y ordena por fecha: el nombre del archivo manda y el EXIF entra como respaldo. Los datos son ficticios.",
-              image: "/images/vestoria/album.webp",
+              image: "/images/vestoria/figure-album.webp",
               alt: "Álbum de Vestoria con polaroids agrupadas por mes y año",
               width: 1440,
               height: 900,
@@ -587,7 +587,7 @@ const vestoria: CaseStudy = {
             figure({
               caption:
                 "El visor a pantalla completa funciona con zoom, rotación y teclado; el mismo producto se mira en computadora, celular y televisión. Los datos son ficticios.",
-              image: "/images/vestoria/viewer.webp",
+              image: "/images/vestoria/figure-viewer.webp",
               alt: "Visor de Vestoria a pantalla completa con una foto y controles de zoom y rotación",
               width: 1440,
               height: 900,
@@ -632,7 +632,7 @@ const symphoniac: CaseStudy = {
   slug: "symphoniac",
   title: "Symphoniac",
   tagline: "De un proyecto universitario a una demo funcional.",
-  image: "/images/symphoniac/productos.webp",
+  image: "/images/symphoniac/hero-products.webp",
   imageAlt:
     "Catálogo de Symphoniac con filtros, búsqueda y grilla de instrumentos musicales",
   repo: "https://github.com/AgusMS7/symphoniac",
@@ -716,7 +716,7 @@ const symphoniac: CaseStudy = {
             figure({
               caption:
                 "El carrito calcula subtotal y envío, pero frena la compra: el límite de la demo está a la vista y no se disimula.",
-              image: "/images/symphoniac/carrito.webp",
+              image: "/images/symphoniac/figure-cart.webp",
               alt: "Carrito de Symphoniac con el resumen de compra y el aviso de que el checkout no está disponible en la demo",
               width: 1440,
               height: 900,
@@ -798,7 +798,7 @@ const symphoniac: CaseStudy = {
             figure({
               caption:
                 "Nginx resuelve la SPA y proxya la API y las imágenes; el backend consulta PostgreSQL. Los tres servicios corren en Docker y se publican por separado.",
-              image: "/images/symphoniac/c4-contenedores.svg",
+              image: "/images/symphoniac/diagram-c4-containers.svg",
               alt: "C4 de contenedores: el navegador entra por Nginx, que sirve la SPA y proxya la API y las imágenes al backend Spring Boot; el backend consulta PostgreSQL por JPA. En producción: Vercel, Render y Neon.",
               width: 1200,
               height: 720,
@@ -904,7 +904,7 @@ const sabroso: CaseStudy = {
   slug: "sabroso",
   title: "Sabroso",
   tagline: "La operación del restaurante sobre un solo modelo de datos.",
-  image: "/images/sabroso/catalog.png",
+  image: "/images/sabroso/hero-catalog.webp",
   imageAlt:
     "Catálogo público de Sabroso con productos elaborados e insumos, y filtros por tipo, categoría y precio",
   repo: "https://github.com/AgusMS7/sabroso",
@@ -923,7 +923,7 @@ const sabroso: CaseStudy = {
         figure({
           caption:
             "El catálogo público reúne productos elaborados e insumos; los filtros acotan por tipo, categoría y precio. Es la entrada del cliente a la misma operación que después ven caja, cocina y administración.",
-          image: "/images/sabroso/catalog.png",
+          image: "/images/sabroso/hero-catalog.webp",
           alt: "Catálogo público de Sabroso con productos elaborados e insumos, y filtros por tipo, categoría y precio",
           width: 1440,
           height: 900,
@@ -1010,10 +1010,10 @@ const sabroso: CaseStudy = {
             figure({
               caption:
                 "La gestión de pedidos muestra cliente, fecha, forma de pago, total y estado. Las acciones cambian según las reglas del pedido; el flujo no permite saltos que el negocio no admite.",
-              image: "/images/sabroso/admin-orders.png",
+              image: "/images/sabroso/figure-admin-orders.webp",
               alt: "Gestión de pedidos en Sabroso con cliente, fecha, forma de pago, total y estado",
-              width: 1600,
-              height: 900,
+              width: 1440,
+              height: 810,
             }),
           ],
         },
@@ -1028,7 +1028,7 @@ const sabroso: CaseStudy = {
             figure({
               caption:
                 "Los productos eliminados se conservan y se pueden restaurar. El registro no se pierde: sale de la vista habitual y queda disponible para volver.",
-              image: "/images/sabroso/admin-deleted-products.png",
+              image: "/images/sabroso/figure-admin-deleted-products.webp",
               alt: "Productos eliminados en Sabroso, conservados con la opción de restaurarlos",
               width: 1440,
               height: 900,
@@ -1051,7 +1051,7 @@ const sabroso: CaseStudy = {
         figure({
           caption:
             "La cocina ve la cola de pedidos en preparación y los productos a elaborar. Caja y cocina trabajan con su propia vista sobre el mismo pedido; el cliente ve el catálogo, arma el carrito y sigue sus pedidos.",
-          image: "/images/sabroso/kitchen.png",
+          image: "/images/sabroso/figure-kitchen.webp",
           alt: "Pantalla de cocina en Sabroso con la cola de pedidos en preparación y los productos a elaborar",
           width: 1440,
           height: 900,
