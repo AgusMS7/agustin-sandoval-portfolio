@@ -196,7 +196,7 @@ export function HeroScroll({
         // Una pantalla = alto del stage (100svh). Es la unidad del pin:
         // 1 unidad de timeline = 1 pantalla de scroll, así cada vista de
         // pantalla completa dura exactamente una pantalla.
-        const screen = () => Math.max(1, stage.clientHeight);
+        const screen = () => Math.max(1, window.innerHeight);
         const travel = () =>
           Math.max(1, distance() * 0.9 + window.innerHeight * 0.5);
         const travelScreens = () => travel() / screen();
@@ -236,7 +236,7 @@ export function HeroScroll({
           span: number;
         }[] = [];
         const revealLen = () =>
-          Math.max(0, Math.round(stage.clientHeight) - headerHeight());
+          Math.max(0, Math.round(window.innerHeight) - headerHeight());
         const computeRevealDuration = () => revealLen() / screen();
         function syncRevealDuration() {
           if (!tl || !revealTweens.length) return;
@@ -495,11 +495,15 @@ export function HeroScroll({
               scrollProgress = self.progress;
               if (self.progress <= 0.001) setIntroVisible(false);
             },
+            onRefreshInit: () => {
+              // Antes de que ScrollTrigger recalcule `end`: el pin usa la
+              // duración del reveal, y recomputarla en onRefresh llegaba
+              // tarde (el pin quedaba una vuelta atrás, ±9px tras un resize).
+              syncRevealDuration();
+            },
             onRefresh: (self) => {
               // El refresh termina con el scroll real restaurado: se
-              // reafirma el driver según el progreso verdadero. Primero se
-              // recompone el tramo de revelación con las medidas nuevas.
-              syncRevealDuration();
+              // reafirma el driver según el progreso verdadero.
               cachedTrackWidth = trackWidth();
               applyRevealDriver(self.progress);
               // Los targets cambian con el viewport: si no se re-deriva el
