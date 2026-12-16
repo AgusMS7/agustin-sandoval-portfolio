@@ -6,7 +6,6 @@ export type Project = {
   status: ProjectStatus;
   statusLabel: string;
   description: string;
-  context: string;
   year: string;
   stack: string[];
   image?: string;
@@ -41,7 +40,6 @@ export const site = {
   github: "https://github.com/AgusMS7",
   linkedin: "https://www.linkedin.com/in/agustin-sandoval7/",
   location: "Mendoza, Argentina",
-  availability: "Disponible full-time. Remoto o Mendoza, Argentina. Inglés B2.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://agustinsandoval.is-a.dev",
 } as const;
 
@@ -53,7 +51,6 @@ export const projects: Project[] = [
     statusLabel: "En desarrollo",
     description:
       "Mi producto estrella. Groasis es una plataforma integral para negocios de estética que combina una agenda inteligente, automatización de reservas y herramientas de gestión con un marketplace donde los clientes pueden descubrir profesionales y encontrar servicios. Un proyecto propio en el que diseño y desarrollo una solución para simplificar la operación de los negocios y mejorar la experiencia de sus clientes.",
-    context: "Producto propio",
     year: "2026",
     stack: ["Next.js", "Prisma", "PostgreSQL", "Auth.js"],
     image: "/images/groasis/groasis-hero.jpg",
@@ -73,7 +70,6 @@ export const projects: Project[] = [
     statusLabel: "Demo",
     description:
       "Una biblioteca propia de recuerdos elegidos. Nació como una solución a medida para una clienta y hoy cada cliente recibe su deploy, su carpeta de Drive y su nombre en la biblioteca. Convierte fotos y videos de Google Drive en álbumes organizados por fecha, con una experiencia cálida e intuitiva que se recorre desde la computadora, el celular o la televisión.",
-    context: "Cliente",
     year: "2026",
     stack: ["Next.js", "Drive API", "Vercel"],
     image: "/images/vestoria/home.webp",
@@ -88,7 +84,6 @@ export const projects: Project[] = [
     statusLabel: "Demo",
     description:
       "Lo que comenzó como un proyecto universitario se convirtió en una demo funcional de una tienda de instrumentos musicales. Rediseñé la experiencia desde cero, incorporé búsqueda, filtros y un panel de administración, y construí un backend propio con una base de datos relacional. También integré Docker y publiqué todo con servicios gratuitos para que cualquiera pueda explorar el catálogo y probar sus funcionalidades. Un proyecto individual que refleja mi evolución como desarrollador full-stack, con especial foco en backend y calidad de código.",
-    context: "Académico",
     year: "2025–2026",
     stack: ["React", "Spring Boot", "PostgreSQL", "Docker"],
     image: "/images/symphoniac/home.webp",
@@ -103,7 +98,6 @@ export const projects: Project[] = [
     statusLabel: "Cerrado",
     description:
       "Un sistema de gestión pensado para operar un restaurante de punta a punta, no solo para mostrar sus productos. Sabroso conecta la gestión de sucursales, pedidos, cocina, caja, delivery y stock con un marketplace propio, donde los clientes pueden comprar y pagar online mediante Mercado Pago. El mayor desafío fue diseñar la lógica de negocio que hace posible que todas estas áreas trabajen en conjunto, respetando las reglas y necesidades de cada sucursal. Un proyecto desarrollado en equipo que aborda la complejidad de llevar la operación de un restaurante a un mismo sistema.",
-    context: "Proyecto final",
     year: "2025",
     stack: ["NestJS", "React", "PostgreSQL", "Auth0"],
     image: "/images/sabroso/home.png",
@@ -118,7 +112,6 @@ export const projects: Project[] = [
     statusLabel: "En producción",
     description:
       "Pasantía frontend: landing y turnero operativo. Último mes con dos personas a cargo.",
-    context: "Pasantía",
     year: "2025–26",
     stack: ["Next.js", "NextAuth", "Redux"],
     href: hospitalMilitarUrl,

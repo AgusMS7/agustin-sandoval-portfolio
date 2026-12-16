@@ -151,8 +151,6 @@ export const CROSSHAIR_SCHEMES = {
   },
 } as const satisfies Record<string, CrosshairScheme>;
 
-export type CrosshairSchemeName = keyof typeof CROSSHAIR_SCHEMES;
-
 /** Valores vigentes. Cambiar el sistema = cambiar acá. */
 export const DEFAULT_CROSSHAIR_CONFIG: CrosshairConfig = {
   scheme: CROSSHAIR_SCHEMES.mixto,

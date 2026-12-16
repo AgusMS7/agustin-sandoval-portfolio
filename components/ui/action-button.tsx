@@ -61,7 +61,7 @@ export function ActionButton({
         {label}
         {hint ? <span className={styles.hint}>{" "}{hint}</span> : null}
       </span>
-      <span className={styles.icon} data-action-icon aria-hidden="true">
+      <span className={styles.icon} aria-hidden="true">
         {icon}
       </span>
       {children}

@@ -1488,17 +1488,16 @@ export function HeroScroll({
 
   return (
     <div className="hero-stage" data-state="hero" ref={stageRef}>
-      <div className="hero-scene hero-scene--hero" data-scene="hero">
+      <div className="hero-scene hero-scene--hero">
         {hero}
       </div>
 
-      <div className="hero-scene hero-scene--next" data-scene="intro">
+      <div className="hero-scene hero-scene--next">
         {intro}
       </div>
 
       <div
         className="hero-scene hero-scene--projects"
-        data-scene="projects"
         id="proyectos"
       >
         <div className="projects-viewport">
@@ -1607,7 +1606,6 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--history"
-        data-scene="history"
         aria-labelledby="history-title"
       >
         {historyIntro}
@@ -1615,7 +1613,6 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--timeline"
-        data-scene="timeline"
         id="experiencia"
         aria-label="Experiencia y formación"
       >
@@ -1624,7 +1621,6 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--about"
-        data-scene="about"
         aria-labelledby="about-title"
       >
         {aboutIntro}

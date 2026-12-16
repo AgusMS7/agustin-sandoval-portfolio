@@ -361,13 +361,11 @@ export function ParticleShip({
       className={[styles.root, className].filter(Boolean).join(" ")}
       style={rootStyle}
       aria-hidden="true"
-      data-particle-ship=""
       data-active={running ? "true" : "false"}
     >
       <canvas ref={canvasRef} className={styles.canvas} />
       <span
         className={styles.ship}
-        data-ship=""
         data-active={running ? "true" : "false"}
       >
         <span className={styles.backdrop}>

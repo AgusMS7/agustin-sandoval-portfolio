@@ -423,7 +423,7 @@ export function ScrollReveal({
 
   if (!split) {
     return (
-      <div ref={divRef} className={rootClassName} data-scroll-reveal>
+      <div ref={divRef} className={rootClassName}>
         {content}
       </div>
     );
@@ -433,7 +433,6 @@ export function ScrollReveal({
     <span
       ref={spanRef}
       className={rootClassName}
-      data-scroll-reveal
       data-rotated={rotation ? "" : undefined}
     >
       {content}
