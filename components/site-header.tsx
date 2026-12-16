@@ -87,7 +87,7 @@ export function SiteHeader() {
               height={28}
               aria-hidden="true"
             />
-            <span className="brand-name" data-header-name>
+            <span className="brand-name">
               {site.name}
             </span>
           </Link>

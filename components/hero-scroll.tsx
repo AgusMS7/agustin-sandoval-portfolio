@@ -1527,7 +1527,6 @@ export function HeroScroll({
                     <div
                       className="project-panel__media"
                       aria-hidden="true"
-                      data-project-media={project.index}
                       style={{ backgroundImage: `url("${project.image}")` }}
                     />
                     <span className="project-panel__image-label mono-label">

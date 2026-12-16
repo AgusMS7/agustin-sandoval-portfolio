@@ -151,7 +151,7 @@ export default function Home() {
           }
           intro={
             <div className="wrap intro-copy">
-              <h2 className="intro-heading" data-next-text>
+              <h2 className="intro-heading">
                 <IntroHeading />
               </h2>
               <ProofStats items={proof} />

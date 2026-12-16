@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -17,7 +16,7 @@ type ProofItem = {
   label: string;
 };
 
-type ProofBandProps = {
+type ProofStatsProps = {
   items: ProofItem[];
 };
 
@@ -108,106 +107,7 @@ export function Marquee({
   );
 }
 
-export function ProofBand({ items }: ProofBandProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<number | null>(null);
-  const lastVisibleRef = useRef<boolean | null>(null);
-  const observedOnceRef = useRef(false);
-  const lastTriggerRef = useRef(0);
-  const [display, setDisplay] = useState(() => items.map((item) => item.value));
-
-  const parsedItems = useMemo(
-    () => items.map((item) => parseValue(item.value)),
-    [items],
-  );
-
-  const countUp = useCallback(() => {
-    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
-      setDisplay(items.map((item) => item.value));
-      return;
-    }
-
-    if (frameRef.current) cancelAnimationFrame(frameRef.current);
-
-    const start = performance.now();
-    const duration = 1200;
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-
-      setDisplay(
-        parsedItems.map((parsed) => formatValue(parsed, eased)),
-      );
-
-      if (progress < 1) {
-        frameRef.current = requestAnimationFrame(tick);
-      }
-    };
-
-    frameRef.current = requestAnimationFrame(tick);
-  }, [items, parsedItems]);
-
-  const triggerCount = useCallback(() => {
-    const now = Date.now();
-    if (now - lastTriggerRef.current < 200) return;
-    lastTriggerRef.current = now;
-    countUp();
-  }, [countUp]);
-
-  useEffect(() => {
-    const onVisibilityChange = () => triggerCount();
-    window.addEventListener("intro:visibility", onVisibilityChange);
-
-    const container = containerRef.current;
-    const observer =
-      container && "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (!observedOnceRef.current) {
-                observedOnceRef.current = true;
-                lastVisibleRef.current = entry.isIntersecting;
-                return;
-              }
-
-              if (entry.isIntersecting === lastVisibleRef.current) return;
-              lastVisibleRef.current = entry.isIntersecting;
-              triggerCount();
-            },
-            { threshold: 0.15 },
-          )
-        : null;
-
-    if (container && observer) observer.observe(container);
-
-    return () => {
-      window.removeEventListener("intro:visibility", onVisibilityChange);
-      observer?.disconnect();
-      if (frameRef.current) cancelAnimationFrame(frameRef.current);
-    };
-  }, [triggerCount]);
-
-  return (
-    <Marquee
-      label="Pruebas verificadas"
-      containerRef={containerRef}
-      renderGroup={(index) =>
-        items.map((item, itemIndex) => (
-          <span
-            className="proof-band__item"
-            key={item.label}
-            data-next-text={index === 0 ? true : undefined}
-          >
-            <b className="proof-band__value">{display[itemIndex]}</b>
-            <span className="proof-band__label">{item.label}</span>
-          </span>
-        ))
-      }
-    />
-  );
-}
-
-export function ProofStats({ items }: ProofBandProps) {
+export function ProofStats({ items }: ProofStatsProps) {
   const [display, setDisplay] = useState(() =>
     items.map((item) => formatValue(parseValue(item.value), 0)),
   );

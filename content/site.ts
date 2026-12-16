@@ -13,7 +13,6 @@ export type Project = {
   imageSide?: "left" | "right";
   linkLabel?: string;
   evidence?: { value: string; label: string }[];
-  evidenceNote?: string;
   href: string;
   external: boolean;
 };
@@ -33,12 +32,6 @@ export type TimelineMilestone = {
   id: string;
   width: number;
   items: TimelineItem[];
-};
-
-export type Principle = {
-  index: string;
-  title: string;
-  description: string;
 };
 
 export const site = {
@@ -70,7 +63,6 @@ export const projects: Project[] = [
       { value: "13", label: "tablas con RLS" },
       { value: "291", label: "tests" },
     ],
-    evidenceNote: "verificado 2026-12",
     href: "/proyectos/groasis",
     external: false,
   },
@@ -131,44 +123,6 @@ export const projects: Project[] = [
     stack: ["Next.js", "NextAuth", "Redux"],
     href: hospitalMilitarUrl,
     external: true,
-  },
-];
-
-export const timeline: TimelineItem[] = [
-  {
-    year: "2026",
-    title: "RST · Frontend",
-    description:
-      "Landing y turnero para el Hospital Militar. Último mes a cargo de la landing con dos personas.",
-    meta: "Next.js · NextAuth · Redux",
-  },
-  {
-    year: "2026",
-    title: "Groasis · Producto propio",
-    description:
-      "Gestión para negocios de estética. 19 modelos, RLS en 13 tablas y 23 archivos de test.",
-    meta: "Next.js · Prisma · PostgreSQL",
-  },
-  {
-    year: "2025",
-    title: "TUP · UTN Mendoza",
-    description:
-      "Egreso de la Tecnicatura Universitaria en Programación. Antes, primer año de Ingeniería en Sistemas.",
-    meta: "Formación",
-  },
-  {
-    year: "2025",
-    title: "Sabroso · Proyecto final",
-    description:
-      "Gestión de restaurantes en equipo de 3. Modelo de negocio, sucursales, promociones y ajustes de base.",
-    meta: "NestJS · React · PostgreSQL",
-  },
-  {
-    year: "2022",
-    title: "Bonafide · Atención al público",
-    description:
-      "Mozo, barista y caja. Cuenta diaria con Maxirest. Seis meses de trato directo con clientes.",
-    meta: "Trabajo · Operaciones",
   },
 ];
 
@@ -309,7 +263,6 @@ export type AboutToolGroup = {
 
 export type AboutBlock = {
   id: string;
-  eyebrow: string;
   title: string;
   intro: string[];
   closing?: string;
@@ -322,7 +275,6 @@ export type AboutBlock = {
 export const aboutBlocks: AboutBlock[] = [
   {
     id: "quien-soy",
-    eyebrow: "1. Quién soy",
     title: "Quién soy",
     intro: [
       "¡Hola! Soy Agustín Sandoval, desarrollador full-stack con criterio de negocio.",
@@ -344,7 +296,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "mi-recorrido",
-    eyebrow: "2. Mi recorrido",
     title: "Mi recorrido",
     intro: [
       "Mi relación con la tecnología empezó mucho antes de trabajar como desarrollador. Desde chico me interesó entender cómo funcionaban las cosas, tanto el software como el hardware. Mi primera computadora llegó cuando tenía 8 años y, con el tiempo, esa curiosidad se convirtió en una forma de aprender y resolver problemas.",
@@ -393,7 +344,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "como-trabajo",
-    eyebrow: "3. Cómo trabajo",
     title: "Cómo trabajo",
     intro: [
       "Me gusta involucrarme en el problema antes que en la tecnología. Intento comprender qué necesita cada persona, cómo se realizan las tareas y qué condiciones tiene que cumplir la solución. A partir de ahí organizo el trabajo y tomo decisiones que tengan sentido para el producto y sus usuarios.",
@@ -433,7 +383,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "herramientas",
-    eyebrow: "4. Mis herramientas y habilidades",
     title: "Mis herramientas y habilidades",
     intro: [
       "Empecé a programar a los 13 años, durante la secundaria. Esa formación me permitió desarrollar el pensamiento lógico, comprender cómo funcionan las computadoras y los sistemas, y adquirir técnicas de estudio que hoy utilizo para aprender nuevas tecnologías. Con el tiempo, la universidad y mis proyectos me ayudaron a convertir esas bases en habilidades prácticas. Me gusta investigar, comprender los fundamentos y encontrar la manera de incorporar nuevas herramientas según las necesidades de cada proyecto.",
@@ -475,7 +424,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "ultima-experiencia",
-    eyebrow: "5. Última experiencia y lo que viene",
     title: "Última experiencia y lo que viene",
     intro: [
       "Mi experiencia más reciente fue en RST (Red de Salud Tecnológica), donde participé en el desarrollo de sistemas para un entorno real y trabajé junto a un equipo de siete personas.",
@@ -524,26 +472,5 @@ export const aboutBlocks: AboutBlock[] = [
         ],
       },
     ],
-  },
-];
-
-export const principles: Principle[] = [
-  {
-    index: "01",
-    title: "Producto primero",
-    description:
-      "Entiendo el negocio, los roles y el flujo antes de elegir la tecnología. La pantalla es la última consecuencia.",
-  },
-  {
-    index: "02",
-    title: "Datos con criterio",
-    description:
-      "Modelo relaciones, permisos y reglas. Un backend ordenado no es un detalle: es lo que hace que el producto aguante.",
-  },
-  {
-    index: "03",
-    title: "De punta a punta",
-    description:
-      "UI, API, base de datos y deploy. Puedo moverme en toda la capa y hablar el idioma de cada parte.",
   },
 ];
