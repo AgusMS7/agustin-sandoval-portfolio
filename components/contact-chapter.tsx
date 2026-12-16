@@ -7,6 +7,7 @@ import type { StrokeTextHandle } from "@/components/ui/stroke-text";
 import { MOTION_QUERY, SNAP_DELAY, SNAP_DURATION, SNAP_EASE, SNAP_EPS, headerHeight } from "@/components/motion-config";
 import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
 import { createDebugPainter } from "@/components/debug-paint";
+import { scrollToY } from "@/lib/scroll";
 
 type ContactChapterProps = {
   children: ReactNode;
@@ -718,11 +719,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           settled = progress;
           skipSnapAt = progress;
           const y = trigger.start + (trigger.end - trigger.start) * progress;
-          const html = document.documentElement;
-          const previousBehavior = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto";
-          window.scrollTo(0, y);
-          html.style.scrollBehavior = previousBehavior;
+          scrollToY(y, { instant: true });
           ScrollTrigger.update();
           event.preventDefault();
         };

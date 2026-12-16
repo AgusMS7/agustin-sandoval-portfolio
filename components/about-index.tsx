@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import styles from "./about-index.module.css";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { beginInstantScroll } from "@/lib/scroll";
 
 export type AboutIndexItem = {
   id: string;
@@ -103,11 +104,9 @@ export function AboutIndex({ items }: AboutIndexProps) {
     const distance = end - start;
     if (Math.abs(distance) < 2) return;
 
-    const html = document.documentElement;
-    const previousBehavior = html.style.scrollBehavior;
-    // Event handler, no render: manipula el scroll del documento.
-    // eslint-disable-next-line react-hooks/immutability
-    html.style.scrollBehavior = "auto";
+    // El recorrido mueve la vista frame a frame: el comportamiento
+    // instantáneo se sostiene hasta el fin o la cancelación del loop.
+    const restoreBehavior = beginInstantScroll();
     const duration = Math.min(1100, Math.max(420, Math.abs(distance) * 0.55));
     // El tiempo inicial sale del primer timestamp de rAF (puro), no de
     // performance.now().
@@ -124,7 +123,7 @@ export function AboutIndex({ items }: AboutIndexProps) {
 
     const step = (now: number) => {
       if (cancelled) {
-        html.style.scrollBehavior = previousBehavior;
+        restoreBehavior();
         return;
       }
       const started = startTime ?? now;
@@ -134,7 +133,7 @@ export function AboutIndex({ items }: AboutIndexProps) {
       if (p < 1) {
         requestAnimationFrame(step);
       } else {
-        html.style.scrollBehavior = previousBehavior;
+        restoreBehavior();
         history.replaceState(null, "", `#about-${items[position].id}`);
       }
     };

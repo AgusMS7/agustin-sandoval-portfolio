@@ -1,4 +1,5 @@
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { scrollToY } from "@/lib/scroll";
 
 /**
  * Conserva el progreso de una región pinneada cuando cambia el viewport.
@@ -66,11 +67,7 @@ export function keepProgressOnResize(
       const target =
         current.start + progress * (current.end - current.start);
       if (Math.abs(window.scrollY - target) < 2) return;
-      const html = document.documentElement;
-      const previousBehavior = html.style.scrollBehavior;
-      html.style.scrollBehavior = "auto";
-      window.scrollTo(0, target);
-      html.style.scrollBehavior = previousBehavior;
+      scrollToY(target, { instant: true });
       onRestore(progress);
       ScrollTrigger.update();
     }, 250);

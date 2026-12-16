@@ -10,6 +10,7 @@ import {
 import type { CaseSection } from "@/content/cases";
 import styles from "./case-index.module.css";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { beginInstantScroll } from "@/lib/scroll";
 
 const anchorId = (id: string) => `caso-${id}`;
 
@@ -125,13 +126,9 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
   window.addEventListener("touchstart", cancel, { passive: true, once: true });
 
   // `html { scroll-behavior: smooth }` animaría cada paso del rAF: se anula
-  // durante el recorrido y se restaura al terminar.
-  const html = document.documentElement;
-  const previousBehavior = html.style.scrollBehavior;
-  if (!scroller) html.style.scrollBehavior = "auto";
-  const restore = () => {
-    html.style.scrollBehavior = previousBehavior;
-  };
+  // durante el recorrido y se restaura al terminar. Con contenedor propio
+  // (overlay) el scroll no pasa por el documento y no hay nada que anular.
+  const restore = scroller ? () => {} : beginInstantScroll();
 
   let startTime: number | null = null;
   const step = (now: number) => {

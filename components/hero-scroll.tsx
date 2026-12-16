@@ -21,6 +21,7 @@ import { Marquee } from "@/components/proof-band";
 import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
 import { createDebugPainter } from "@/components/debug-paint";
 import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
+import { scrollToY } from "@/lib/scroll";
 
 type HeroScrollProps = {
   hero: ReactNode;
@@ -822,11 +823,7 @@ export function HeroScroll({
           const y = start + (end - start) * progress;
           settledProgress = progress;
           skipSnapAt = progress;
-          const html = document.documentElement;
-          const previousBehavior = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto";
-          window.scrollTo(0, y);
-          html.style.scrollBehavior = previousBehavior;
+          scrollToY(y, { instant: true });
           ScrollTrigger.update();
         };
 
@@ -1444,11 +1441,7 @@ export function HeroScroll({
           // 0). El ancla y el skip se fijan después, sobre el estado final.
           trigger.enable(false);
           ScrollTrigger.update();
-          const html = document.documentElement;
-          const previousBehavior = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto";
-          window.scrollTo(0, caseScrollY);
-          html.style.scrollBehavior = previousBehavior;
+          scrollToY(caseScrollY, { instant: true });
           const restored = Math.min(
             1,
             Math.max(

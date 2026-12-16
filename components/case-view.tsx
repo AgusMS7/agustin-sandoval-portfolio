@@ -11,6 +11,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import type { CaseBlock, CaseStudy } from "@/content/cases";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { scrollToY } from "@/lib/scroll";
 import "./case.css";
 
 type CaseViewProps = {
@@ -291,10 +292,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       body.style.paddingRight = previousPadding;
       // El sitio usa scroll-behavior: smooth: se restaura la posición sin
       // animación para que el snap del ScrollTrigger no la intercepte.
-      const previousBehavior = html.style.scrollBehavior;
-      html.style.scrollBehavior = "auto";
-      window.scrollTo(0, savedY);
-      html.style.scrollBehavior = previousBehavior;
+      scrollToY(savedY, { instant: true });
       window.dispatchEvent(new CustomEvent("case:close"));
       skipLink?.setAttribute("href", previousSkipHref);
       lastFocus?.focus({ preventScroll: true });
