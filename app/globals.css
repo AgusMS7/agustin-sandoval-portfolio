@@ -125,6 +125,7 @@ button:not(:disabled) {
   --z-nav: 100;
   --z-overlay: 200;
   --z-curtain: 220;
+  --z-crosshair: 900;
   --z-grain: 1000;
   --z-skip: 2000;
 }
@@ -171,6 +172,24 @@ body::before {
   content: "";
   opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+/* Crosshair de plano (components/crosshair-cursor.tsx): canvas fijo sobre
+   el viewport, bajo el grano (900 < 1000) y bajo el skip link (2000). La
+   clase hidden solo existe con puntero fino; sobre campos de texto el
+   canvas dibuja la barra de inserción. Nunca afecta teclado. */
+.crosshair-canvas {
+  position: fixed;
+  z-index: var(--z-crosshair);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.crosshair-cursor-hidden,
+.crosshair-cursor-hidden * {
+  cursor: none !important;
 }
 
 ::selection {

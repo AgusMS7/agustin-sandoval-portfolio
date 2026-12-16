@@ -1,7 +1,7 @@
 # Sistema de diseño Q — Plano nocturno grotesk
 
-**Versión:** 0.2 · 2026-12-15  
-**Estado:** contrato vigente. La home, los casos, Sobre mí y Contacto son la implementación; este documento manda sobre el código.
+**Versión:** 0.3 · 2026-12-15  
+**Estado:** contrato vigente. La home, los casos, Sobre mí y Contacto son la implementación; este documento manda sobre el código. El Crosshair (cursor de plano, §5) suma el esquema `mixto` sin colores nuevos.
 
 ## Fuente de verdad
 
@@ -42,6 +42,7 @@
 - El pulso de `live` usa `box-shadow` como animación de estado, no como elevación.
 - Gradientes funcionales permitidos: fades de legibilidad sobre imagen (hero del caso y borde del panel de proyectos), masks de recorte (acid squares, marquee y logo del footer). Un gradiente decorativo sigue prohibido.
 - Las marcas de terceros conservan su color propio (LinkedIn `#0a66c2`) y se declaran como excepción en el componente.
+- El Crosshair dibuja en un canvas fijo de viewport: el gradiente lineal de las guías es solo un fade hacia los bordes (funcional, no decorativo) y el pulso de click es un marco cuadrado, no un círculo. Su esquema vigente (`mixto`) reutiliza `--muted`, `--accent` y `--paper`; no agrega colores.
 
 ## 3. Tipografía
 
@@ -172,6 +173,44 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - La flecha cambia a accent en hover.
 - No usar cards con sombra ni imágenes en la home.
 
+### Crosshair — cursor de plano
+
+- Canvas fijo a pantalla completa (`--z-crosshair: 900`, bajo el grano y
+  bajo el skip link), `aria-hidden` y `pointer-events: none`. No es
+  enfocable y no cambia el orden de tabulación.
+- Solo se activa con puntero fino (`hover:hover` + `pointer:fine`). En
+  touch el cursor nativo queda intacto. Con `prefers-reduced-motion`
+  el seguimiento es instantáneo y no hay pulse.
+- Esquema vigente **`mixto`** (colores por rol, definidos en
+  `components/crosshair-config.ts`): guías en `--muted` apagadas
+  (alpha 0.07 en los bordes → 0.34 junto al cursor, 1px, gap 14px);
+  dot central `--accent` de 3px con respaldo `--paper` de 5px para
+  leerse sobre botones sólidos; brackets de lock, pulse cuadrado y
+  barra de inserción en `--accent`. El cyan sigue siendo señal:
+  nunca tiñe las guías.
+- Al pasar sobre `a`, `button` o `[data-crosshair-target]`, el lock
+  muestra brackets de esquina de 1px (brazo 14px, padding 6px). El
+  pulse es cuadrado: radio 0, también en canvas.
+- El crosshair no dibuja números: ni coordenadas en las guías ni
+  dimensiones en el lock.
+- Sobre campos de texto (inputs tipo texto/email/búsqueda/teléfono,
+  `textarea`, `contenteditable`) las guías y el lock se retiran y el
+  dot morpha (0.12s) a una barra de inserción de plano: stem de 1px
+  × 16px con topes de 7px, en el rol `text` del esquema y con
+  respaldo `--paper`. Su posición es la del puntero **sin suavizar**
+  (sobre texto no se admite lag de aiming) mientras el puntero está
+  sobre el campo; el caret de teclado —el bloque de la terminal de
+  contacto— sigue siendo el indicador de inserción al escribir.
+- El cursor nativo se oculta (`.crosshair-cursor-hidden`) en modo
+  crosshair y en modo texto. Sobre campos no-texto (`select`,
+  checkbox, radio) el crosshair se retira y manda el cursor nativo.
+  El resto del diseño por teclado no cambia.
+- Variantes accesibles sin tocar el componente: `CROSSHAIR_SCHEMES`
+  (`mixto`, `tinta`, `cyan`, `ambar`, `verde`) y overrides por prop
+  (`<CrosshairCursor config={...} />`). Cambiar de esquema es cambiar
+  la config; cualquier esquema fuera de `mixto` requiere decisión
+  explícita y registro acá.
+
 ### Timeline — `.timeline`
 
 - Línea vertical de 1px; puntos de 7px con borde accent.
@@ -202,6 +241,7 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - Reveal: `opacity 0 → 1`, `translateY(14px) → 0`, `600ms ease`.
 - Hover: `200ms`.
 - Pulso live: `2.4s`.
+- Crosshair: seguimiento con suavizado `0.3` independiente del frame rate (exponencial por `dt`), entrada/salida de presencia `0.12s`/`0.25s` y snap de lock `0.085s`. La barra de inserción morpha en `fadeSeconds` (0.12s) pero su posición nunca se suaviza. Con `prefers-reduced-motion`: instantáneo y sin pulse.
 - `prefers-reduced-motion`: desactivar animaciones y transiciones; los reveals deben quedar visibles.
 - El scrollytelling del home usa pin y snap sobre scroll nativo. Es un recorrido narrativo, no scroll hijacking: no se interceptan la rueda ni el touch, y el snap solo asienta paradas dentro del tramo pinneado.
 - Sin parallax decorativo ni animaciones de entrada fuera de las escenas del stage.
@@ -317,6 +357,7 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Contacto | `components/contact-chapter.tsx`, `contact-terminal.tsx` |
 | Caso | `components/case-view.tsx`, `case-index.tsx` |
 | Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
+| Crosshair | `components/crosshair-cursor.tsx` + `components/crosshair-config.ts` + `.crosshair-canvas` | Esquema `mixto`; variantes en la config, nunca en el componente. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
 | Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
 

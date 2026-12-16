@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { CrosshairCursor } from "@/components/crosshair-cursor";
 import { site } from "@/content/site";
 import "./globals.css";
 
@@ -109,6 +110,7 @@ export default function RootLayout({
         </noscript>
         {children}
         {modal}
+        <CrosshairCursor />
       </body>
     </html>
   );
