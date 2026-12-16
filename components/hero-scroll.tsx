@@ -19,6 +19,7 @@ import {
 } from "@/components/motion-config";
 import { Marquee } from "@/components/proof-band";
 import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
+import { createDebugPainter } from "@/components/debug-paint";
 import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
 
 type HeroScrollProps = {
@@ -124,12 +125,15 @@ export function HeroScroll({
           debugEl.setAttribute("aria-hidden", "true");
           document.body.appendChild(debugEl);
         }
-        let lastDebugPaint = 0;
-        function paintDebug(extra?: string) {
-          if (!debug || !debugEl || !tl) return;
-          const now = performance.now();
-          if (!extra && now - lastDebugPaint < 100) return;
-          lastDebugPaint = now;
+        // Throttle con borde de salida compartido con la región B: sin él,
+        // el último paint tras un asentamiento podía perderse y la caja
+        // quedaba con el progreso anterior. `extra` fuerza la escritura
+        // inmediata y se agrega como línea final de la caja.
+        let pendingDebugExtra: string | undefined;
+        const debugPainter = createDebugPainter(() => {
+          if (!debugEl || !tl) return;
+          const extra = pendingDebugExtra;
+          pendingDebugExtra = undefined;
           const total = tl.duration() || 1;
           const labels = Object.entries(tl.labels)
             .sort((a, b) => a[1] - b[1])
@@ -140,6 +144,11 @@ export function HeroScroll({
             `A · pin ${st ? Math.round(st.end - st.start) : 0}px · progress ${(st?.progress ?? 0).toFixed(3)} · state ${stage?.dataset.state ?? "hero"} · settled ${settledProgress.toFixed(3)}` +
             `\n${labels}` +
             (extra ? `\n${extra}` : "");
+        });
+        function paintDebug(extra?: string) {
+          if (!debug || !debugEl || !tl) return;
+          pendingDebugExtra = extra;
+          debugPainter.paint(Boolean(extra));
         }
 
         let proofVisible = false;
@@ -1479,6 +1488,7 @@ export function HeroScroll({
           window.dispatchEvent(
             new CustomEvent("hero:visibility", { detail: { visible: true } }),
           );
+          debugPainter.dispose();
           debugEl?.remove();
         };
       },

@@ -6,6 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { StrokeTextHandle } from "@/components/ui/stroke-text";
 import { MOTION_QUERY, SNAP_DELAY, SNAP_DURATION, SNAP_EASE, SNAP_EPS, headerHeight } from "@/components/motion-config";
 import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
+import { createDebugPainter } from "@/components/debug-paint";
 
 type ContactChapterProps = {
   children: ReactNode;
@@ -211,29 +212,17 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           debugEl.setAttribute("aria-hidden", "true");
           document.body.appendChild(debugEl);
         }
-        let lastDebugPaint = 0;
-        let debugTimer: ReturnType<typeof setTimeout> | undefined;
         // `trigger` se declara después: la caja recién pinta cuando existe.
         let triggerReady = false;
+        // Throttle con borde de salida compartido con la región A: sin él,
+        // la caja quedaba con el progreso anterior al asentamiento del snap.
+        const debugPainter = createDebugPainter(() => {
+          if (!debugEl || !triggerReady) return;
+          debugEl.textContent = `B · pin ${Math.round(trigger.end - trigger.start)}px · progress ${trigger.progress.toFixed(3)} · settled ${settled === null ? "null" : settled.toFixed(3)} · preview ${previewAt().toFixed(3)} · stage ${stageAt.toFixed(3)}`;
+        });
         const paintDebug = () => {
           if (!debug || !debugEl || !triggerReady) return;
-          const now = performance.now();
-          const remaining = 100 - (now - lastDebugPaint);
-          if (remaining > 0) {
-            // Borde de salida del throttle: sin él, el último paint de un
-            // tween de snap que cae dentro de los 100ms del anterior se
-            // pierde y, como en reposo nadie vuelve a pintar, la caja queda
-            // con el progreso de hasta 100ms antes del asentamiento
-            // (progress ≠ settled y el start derivado, falso). El timer
-            // repinta una sola vez con los valores ya asentados.
-            debugTimer ??= setTimeout(() => {
-              debugTimer = undefined;
-              paintDebug();
-            }, remaining);
-            return;
-          }
-          lastDebugPaint = now;
-          debugEl.textContent = `B · pin ${Math.round(trigger.end - trigger.start)}px · progress ${trigger.progress.toFixed(3)} · settled ${settled === null ? "null" : settled.toFixed(3)} · preview ${previewAt().toFixed(3)} · stage ${stageAt.toFixed(3)}`;
+          debugPainter.paint();
         };
         // Ventana de asentamiento al tocar un acordeón: su alto cambia, el
         // refresh recalcula las paradas y GSAP reinicia su snap aunque no haya
@@ -827,7 +816,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
 
         return () => {
           if (refreshTimer) clearTimeout(refreshTimer);
-          if (debugTimer) clearTimeout(debugTimer);
+          debugPainter.dispose();
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
           window.removeEventListener("contact:goto", onContactGoto);
