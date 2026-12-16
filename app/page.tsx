@@ -225,7 +225,7 @@ export default function Home() {
                               className="timeline-milestone__link"
                               href={milestone.href}
                               target="_blank"
-                              rel="noreferrer"
+                              rel="noreferrer noopener"
                             >
                               {milestone.linkLabel ?? "Ver más"}
                               <ArrowUpRight size={14} aria-hidden="true" />
