@@ -30,9 +30,8 @@
 | `--accent` | `#7ee7ff` | Énfasis, foco, links y detalles de sistema |
 | `--live` | `#8ef0b0` | Estado operativo / en producción |
 | `--wip` | `#ffb86b` | En construcción / trabajo en curso |
-| `--closed` | `#8f949c` | Cerrado / inactivo |
-| `--demo` | `var(--accent)` | Demo pública; nunca implica producción |
-| `--radius` | `0px` | Cajas, botones e imágenes. Los puntos de estado son círculos |
+
+El radio es siempre `0` (cajas, botones e imágenes); no hay token de radio.
 
 **Prohibido:** agregar colores nuevos, sombras, gradientes o radios sin una razón semántica y actualización de este documento.
 
@@ -158,10 +157,9 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - En el panel de proyecto: punto cuadrado de 6px en accent más el label en
   mono (`En producción`, `Demo`, `En desarrollo`, `Cerrado`). El estado
   nunca se comunica solo por color (§7).
-- Los tokens `--live`, `--wip`, `--closed` y `--demo` quedan definidos en
-  `:root` (§2): `--live` y `--wip` se usan en la terminal de contacto, el
-  debug del scrollytelling y el tono `wip` de `ActionButton`; `--closed` y
-  `--demo` no tienen uso en CSS hoy.
+- Los tokens de estado `--live` y `--wip` quedan definidos en `:root` (§2)
+  y se usan en la terminal de contacto, el debug del scrollytelling y el
+  tono `wip` de `ActionButton`.
 
 ### Crosshair — cursor de plano
 

@@ -97,8 +97,6 @@ button:not(:disabled) {
   --accent: #7ee7ff;
   --live: #8ef0b0;
   --wip: #ffb86b;
-  --closed: #8f949c;
-  --radius: 0px;
   --fs-nav: 0.6875rem;
   --fs-meta: 0.6875rem;
   --fs-button: 0.75rem;
