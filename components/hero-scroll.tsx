@@ -324,17 +324,12 @@ export function HeroScroll({
         const travelDistance = () =>
           nodePositions.length
             ? nodePositions[nodePositions.length - 1] + trailingGap
-            : stage.getBoundingClientRect().width * 0.45;
-        const trackWidth = () => {
-          const stageRect = stage.getBoundingClientRect();
-          return (
-            stageRect.right -
-            (stageRect.left + stageRect.width / 2) +
-            travelDistance() +
-            trailingGap +
-            48
-          );
-        };
+            : stage.offsetWidth * 0.45;
+        const trackWidth = () =>
+          stage.offsetWidth / 2 +
+          travelDistance() +
+          trailingGap +
+          48;
 
         const hitoProgress = (id: string) => {
           const index = timelineNodes.findIndex(
@@ -983,6 +978,25 @@ export function HeroScroll({
         tl.addLabel("outro", `painted+=${exitDuration}`);
         tl.addLabel("cleared", `outro+=${clearDuration}`);
 
+        // Posición de layout dentro del stage, solo con offset*: los rects
+        // oscilan durante el refresh del resize (pin revertido contra
+        // aplicado: el wrap medía 76px en un estado y 136px en el otro) y
+        // el valor-función del dock quedaba registrado con el transitorio
+        // (el título corría hasta 60px tras un resize). La cadena de
+        // offset* hasta el stage es invariante en ambos estados.
+        const layoutOffsetWithinStage = (
+          el: HTMLElement,
+          axis: "offsetLeft" | "offsetTop",
+        ) => {
+          let sum = 0;
+          let node: HTMLElement | null = el;
+          while (node && node !== stage) {
+            sum += node[axis];
+            node = node.offsetParent as HTMLElement | null;
+          }
+          return sum;
+        };
+
         if (historyTitle) {
           gsap.set(historyTitle, { transformOrigin: "center center" });
           tl.to(
@@ -990,30 +1004,19 @@ export function HeroScroll({
             {
               x: () => {
                 const wrap = historyTitle.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
+                if (!wrap) return 0;
                 return (
-                  wrapRect.left +
+                  layoutOffsetWithinStage(wrap, "offsetLeft") +
                   (historyTitle.offsetWidth * TITLE_FINAL_SCALE) / 2 -
-                  (wrapRect.left +
-                    historyTitle.offsetLeft +
+                  (layoutOffsetWithinStage(historyTitle, "offsetLeft") +
                     historyTitle.offsetWidth / 2)
                 );
               },
-              y: () => {
-                const wrap = historyTitle.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.top +
-                  HEADER_OFFSET +
-                  (historyTitle.offsetHeight * TITLE_FINAL_SCALE) / 2 -
-                  (wrapRect.top +
-                    historyTitle.offsetTop +
-                    historyTitle.offsetHeight / 2)
-                );
-              },
+              y: () =>
+                HEADER_OFFSET +
+                (historyTitle.offsetHeight * TITLE_FINAL_SCALE) / 2 -
+                (layoutOffsetWithinStage(historyTitle, "offsetTop") +
+                  historyTitle.offsetHeight / 2),
               scale: TITLE_FINAL_SCALE,
               duration: transitionDuration,
               ease: "none",
@@ -1038,32 +1041,14 @@ export function HeroScroll({
             historyArrow,
             {
               scale: SHIP_FINAL_SCALE,
-              x: () => {
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.left +
-                  stageRect.width / 2 -
-                  (wrapRect.left +
-                    historyArrow.offsetLeft +
-                    historyArrow.offsetWidth / 2)
-                );
-              },
-              y: () => {
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.top +
-                  stageRect.height * 0.78 -
-                  (wrapRect.top +
-                    historyArrow.offsetTop +
-                    historyArrow.offsetHeight / 2)
-                );
-              },
+              x: () =>
+                stage.offsetWidth / 2 -
+                (layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2),
+              y: () =>
+                stage.offsetHeight * 0.78 -
+                (layoutOffsetWithinStage(historyArrow, "offsetTop") +
+                  historyArrow.offsetHeight / 2),
               duration: transitionDuration,
               ease: "none",
             },
@@ -1073,14 +1058,11 @@ export function HeroScroll({
 
         if (timelineTrack) {
           const timelineWrap = timelineScene?.querySelector<HTMLElement>(".wrap");
-          const shipCenterX = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return stageRect.left + stageRect.width / 2;
-          };
-          const shipCenterY = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return stageRect.top + stageRect.height * 0.78;
-          };
+          // Centros de la nave en coordenadas de layout del stage (ver
+          // layoutOffsetWithinStage): sin rects, el origen no depende del
+          // estado del pin durante el refresh.
+          const shipCenterX = () => stage.offsetWidth / 2;
+          const shipCenterY = () => stage.offsetHeight * 0.78;
           // `nodePositions`, `travelDistance`, `trailingGap` y `trackWidth`
           // viven en el scope del motor: el onUpdate y el refresh los reusan
           // sin volver a medir.
@@ -1088,16 +1070,16 @@ export function HeroScroll({
           tl.set(
             timelineTrack,
             {
-              left: () => {
-                const wrapRect = timelineWrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return shipCenterX() - wrapRect.left;
-              },
-              top: () => {
-                const wrapRect = timelineWrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return shipCenterY() - wrapRect.top;
-              },
+              left: () =>
+                timelineWrap
+                  ? shipCenterX() -
+                    layoutOffsetWithinStage(timelineWrap, "offsetLeft")
+                  : 0,
+              top: () =>
+                timelineWrap
+                  ? shipCenterY() -
+                    layoutOffsetWithinStage(timelineWrap, "offsetTop")
+                  : 0,
               width: trackWidth,
             },
             "depart",
@@ -1152,19 +1134,11 @@ export function HeroScroll({
           tl.to(
             historyArrow,
             {
-              x: () => {
-                const stageRect = stage.getBoundingClientRect();
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.right +
-                  200 -
-                  (wrapRect.left +
-                    historyArrow.offsetLeft +
-                    historyArrow.offsetWidth / 2)
-                );
-              },
+              x: () =>
+                stage.offsetWidth +
+                200 -
+                (layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2),
               duration: exitDuration,
               ease: "none",
             },
