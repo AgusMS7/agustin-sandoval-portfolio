@@ -167,6 +167,10 @@ export function HeroScroll({
         let heroVisible = true;
         // Medidas cacheadas en refresh: el onUpdate no lee layout (P10).
         let cachedTrackWidth = 0;
+        // Centro de la nave en layout menos el centro del stage: en el
+        // dock vale el opuesto del x de la nave, y en la salida crece con
+        // él. Ver el cálculo de `--painted` en syncIntroState.
+        let cachedShipLead = 0;
         let lastPainted = -1;
         let activePanelIndex = -2;
         let headsTransparent = false;
@@ -303,6 +307,25 @@ export function HeroScroll({
               ? target
               : best,
           );
+        };
+
+        // Posición de layout dentro del stage, solo con offset*: los rects
+        // oscilan durante el refresh del resize (pin revertido contra
+        // aplicado: el wrap medía 76px en un estado y 136px en el otro) y
+        // el valor-función del dock quedaba registrado con el transitorio
+        // (el título corría hasta 60px tras un resize). La cadena de
+        // offset* hasta el stage es invariante en ambos estados.
+        const layoutOffsetWithinStage = (
+          el: HTMLElement,
+          axis: "offsetLeft" | "offsetTop",
+        ) => {
+          let sum = 0;
+          let node: HTMLElement | null = el;
+          while (node && node !== stage) {
+            sum += node[axis];
+            node = node.offsetParent as HTMLElement | null;
+          }
+          return sum;
         };
 
         const nodeStep = (node: HTMLElement) =>
@@ -509,6 +532,11 @@ export function HeroScroll({
               // El refresh termina con el scroll real restaurado: se
               // reafirma el driver según el progreso verdadero.
               cachedTrackWidth = trackWidth();
+              cachedShipLead = historyArrow
+                ? layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2 -
+                  stage.offsetWidth / 2
+                : 0;
               applyRevealDriver(self.progress);
               // Los targets cambian con el viewport: si no se re-deriva el
               // ancla, el primer gesto después de un resize puede saltar
@@ -705,16 +733,29 @@ export function HeroScroll({
             );
           }
 
-          // Medidas cacheadas: el x del track es la única lectura por frame.
+          // Medidas cacheadas: los x del track y de la nave son las únicas
+          // lecturas por frame (son transforms, sin layout).
           const rawX = timelineTrack ? gsap.getProperty(timelineTrack, "x") : 0;
           const trackX =
             typeof rawX === "number"
               ? rawX
               : Number.parseFloat(String(rawX)) || 0;
           if (timelineTrack) {
+            // El extremo pintado sigue a la nave, no al track: con la nave
+            // dockeada al centro ambos coinciden, pero en la salida la nave
+            // se despega hacia el borde y la línea debe seguir pintándose
+            // con ella hasta el fin del track. Antes esta cuenta salía del
+            // rect de la nave por frame; ahora sale de su x cacheado.
+            const rawShipX = historyArrow
+              ? gsap.getProperty(historyArrow, "x")
+              : 0;
+            const shipX =
+              typeof rawShipX === "number"
+                ? rawShipX
+                : Number.parseFloat(String(rawShipX)) || 0;
             const painted = Math.min(
               cachedTrackWidth,
-              Math.max(0, -trackX),
+              Math.max(0, cachedShipLead + shipX - trackX),
             );
             if (Math.abs(painted - lastPainted) > 0.5) {
               lastPainted = painted;
@@ -977,25 +1018,6 @@ export function HeroScroll({
         tl.addLabel("painted", `timeline+=${travelScreens()}`);
         tl.addLabel("outro", `painted+=${exitDuration}`);
         tl.addLabel("cleared", `outro+=${clearDuration}`);
-
-        // Posición de layout dentro del stage, solo con offset*: los rects
-        // oscilan durante el refresh del resize (pin revertido contra
-        // aplicado: el wrap medía 76px en un estado y 136px en el otro) y
-        // el valor-función del dock quedaba registrado con el transitorio
-        // (el título corría hasta 60px tras un resize). La cadena de
-        // offset* hasta el stage es invariante en ambos estados.
-        const layoutOffsetWithinStage = (
-          el: HTMLElement,
-          axis: "offsetLeft" | "offsetTop",
-        ) => {
-          let sum = 0;
-          let node: HTMLElement | null = el;
-          while (node && node !== stage) {
-            sum += node[axis];
-            node = node.offsetParent as HTMLElement | null;
-          }
-          return sum;
-        };
 
         if (historyTitle) {
           gsap.set(historyTitle, { transformOrigin: "center center" });
