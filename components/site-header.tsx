@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/icon";
 import { useActiveSection } from "@/components/use-active-section";
 import { sections } from "@/content/navigation";
@@ -10,6 +10,7 @@ import { site } from "@/content/site";
 
 export function SiteHeader() {
   const active = useActiveSection();
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(false);
 
@@ -42,7 +43,10 @@ export function SiteHeader() {
     if (!open) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
     };
 
     window.addEventListener("keydown", onKeyDown);
@@ -129,6 +133,7 @@ export function SiteHeader() {
           </Link>
 
           <button
+            ref={toggleRef}
             className={`nav-toggle${open ? " is-open" : ""}`}
             data-header-toggle
             type="button"
