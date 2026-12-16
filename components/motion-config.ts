@@ -17,7 +17,7 @@ export const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
 // Alto del header: se lee del token `--header-h` y solo cae al valor del
 // diseño si el token no está disponible (SSR o CSS sin cargar).
-export const HEADER_HEIGHT_FALLBACK = 76;
+const HEADER_HEIGHT_FALLBACK = 76;
 
 export function headerHeight() {
   if (typeof window === "undefined") return HEADER_HEIGHT_FALLBACK;

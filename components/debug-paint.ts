@@ -9,7 +9,7 @@
  * de `settled` y el start derivado, falso). `paint(true)` fuerza la escritura
  * inmediata y cancela el repintado pendiente. `dispose` limpia el timer.
  */
-export type DebugPainter = {
+type DebugPainter = {
   paint: (force?: boolean) => void;
   dispose: () => void;
 };

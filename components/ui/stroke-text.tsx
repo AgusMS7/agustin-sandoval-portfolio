@@ -18,9 +18,9 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-export type StrokeTextBox = { x: number; y: number; width: number; height: number };
+type StrokeTextBox = { x: number; y: number; width: number; height: number };
 
-export type StrokeTextProps = {
+type StrokeTextProps = {
   /** Texto a dibujar. Se separa en caracteres. */
   text?: string;
   /** Color del trazo (acepta tokens CSS: var(--accent)). */

@@ -5,7 +5,7 @@ import styles from "./about-index.module.css";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import { beginInstantScroll } from "@/lib/scroll";
 
-export type AboutIndexItem = {
+type AboutIndexItem = {
   id: string;
   title: string;
 };

@@ -10,7 +10,7 @@ import { scrollToY } from "@/lib/scroll";
  * restaura cuando el resize se asienta. Mientras dura el re-mapeo se suprime
  * el snap para que no pelee con la restauración.
  */
-export type ResizeAnchor = {
+type ResizeAnchor = {
   suppressUntil: number;
   pending: number | null;
 };

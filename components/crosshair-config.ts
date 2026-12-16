@@ -14,9 +14,9 @@
  */
 
 /** Tripleta RGB sin espacios, lista para `rgba(${c}, a)`. */
-export type RgbTriplet = string;
+type RgbTriplet = string;
 
-export interface CrosshairScheme {
+interface CrosshairScheme {
   /** Guías a pantalla completa. */
   line: RgbTriplet;
   /** Alpha de la guía en los bordes (fade). */
@@ -34,10 +34,10 @@ export interface CrosshairScheme {
   blendMode: "normal" | "difference";
 }
 
-export type CrosshairLineStyle = "solid" | "dashed" | "dotted";
+type CrosshairLineStyle = "solid" | "dashed" | "dotted";
 
 /** `lock`: brackets sobre el interactivo. `none`: sin lock. */
-export type CrosshairTargetEffect = "lock" | "none";
+type CrosshairTargetEffect = "lock" | "none";
 
 /**
  * Cursor sobre campos de texto: barra de inserción de plano que
@@ -46,7 +46,7 @@ export type CrosshairTargetEffect = "lock" | "none";
  * I-beam nativo). La posición es siempre la del puntero sin
  * suavizado: sobre texto no se admite lag de aiming.
  */
-export interface CrosshairTextCursorConfig {
+interface CrosshairTextCursorConfig {
   /** Alto total de la barra en px. */
   height: number;
   /** Ancho de los topes horizontales en px. */

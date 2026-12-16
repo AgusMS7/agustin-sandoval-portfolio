@@ -10,7 +10,7 @@ import {
 import styles from "./particle-ship.module.css";
 import { MOTION_QUERY, REDUCED_MOTION_QUERY } from "./motion-config";
 
-export type ParticleShipProps = {
+type ParticleShipProps = {
   size?: number | string;
   angle?: number;
   outlineColor?: string;

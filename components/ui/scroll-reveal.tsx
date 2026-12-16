@@ -14,7 +14,7 @@ import {
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import styles from "./scroll-reveal.module.css";
 
-export type ScrollRevealProps = {
+type ScrollRevealProps = {
   children: ReactNode;
   /** Clase extra para el contenedor (tipografía, color, ancho). */
   className?: string;

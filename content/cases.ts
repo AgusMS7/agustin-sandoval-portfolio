@@ -4,7 +4,7 @@
  * desincronizarse del copy.
  */
 
-export type CaseFigure = {
+type CaseFigure = {
   /** Referencia corta del recurso. Opcional: el epígrafe va solo en caption. */
   label?: string;
   caption: string;
@@ -15,7 +15,7 @@ export type CaseFigure = {
   height?: number;
 };
 
-export type CaseListItem = {
+type CaseListItem = {
   label: string;
   value: string;
 };
@@ -34,7 +34,7 @@ export type CaseBlock =
   | { type: "list"; items: CaseListItem[] }
   | { type: "video"; src: string; title: string; caption?: string };
 
-export type CaseSubsection = {
+type CaseSubsection = {
   id: string;
   number: string;
   title: string;
@@ -70,7 +70,7 @@ export const caseSlugs = [
   "rst-hospital-militar",
 ] as const;
 
-export type CaseSlug = (typeof caseSlugs)[number];
+type CaseSlug = (typeof caseSlugs)[number];
 
 const p = (text: string): CaseBlock => ({ type: "paragraph", text });
 

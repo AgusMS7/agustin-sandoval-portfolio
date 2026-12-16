@@ -1,6 +1,6 @@
-export type ProjectStatus = "live" | "demo" | "wip" | "closed";
+type ProjectStatus = "live" | "demo" | "wip" | "closed";
 
-export type Project = {
+type Project = {
   index: string;
   title: string;
   status: ProjectStatus;
@@ -16,7 +16,7 @@ export type Project = {
   external: boolean;
 };
 
-export type TimelineItem = {
+type TimelineItem = {
   year: string;
   title: string;
   description: string;
@@ -27,7 +27,7 @@ export type TimelineItem = {
 
 const hospitalMilitarUrl = "https://hospital-militar.fullsalud.com.ar/";
 
-export type TimelineMilestone = {
+type TimelineMilestone = {
   id: string;
   width: number;
   items: TimelineItem[];
@@ -243,13 +243,13 @@ export type AboutLink = {
     | { type: "external"; href: string };
 };
 
-export type AboutQuestion = {
+type AboutQuestion = {
   question: string;
   answer: string;
   links?: AboutLink[];
 };
 
-export type AboutToolGroup = {
+type AboutToolGroup = {
   title: string;
   items: string[];
 };
