@@ -38,8 +38,6 @@
 
 **Excepciones documentadas:**
 
-- Los indicadores de estado y los nodos del timeline son círculos (`border-radius: 50%`); no es un radio de caja.
-- El pulso de `live` usa `box-shadow` como animación de estado, no como elevación.
 - Gradientes funcionales permitidos: fades de legibilidad sobre imagen (hero del caso y borde del panel de proyectos), masks de recorte (acid squares, marquee y logo del footer). Un gradiente decorativo sigue prohibido.
 - Las marcas de terceros conservan su color propio (LinkedIn `#0a66c2`) y se declaran como excepción en el componente.
 - El Crosshair dibuja en un canvas fijo de viewport: el gradiente lineal de las guías es solo un fade hacia los bordes (funcional, no decorativo) y el pulso de click es un marco cuadrado, no un círculo. Su esquema vigente (`mixto`) reutiliza `--muted`, `--accent` y `--paper`; no agrega colores.
@@ -145,33 +143,25 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - No usar “Inicio” ni “Hero” en el nav: el logo vuelve al inicio y el hero es
   contenido, no un destino de navegación.
 
-### Botones — `.btn`
+### Botones — `.cta-wipe` y `ActionButton`
 
-- Mono 10px, uppercase, borde 1px, padding `13px 18px`.
-- Primario: fondo ink, texto paper; hover accent.
-- Ghost: borde ink, fondo transparente; hover paper-2.
-- Sin radios. Sin íconos externos: usar flechas tipográficas (`↓`, `↗`).
+- `.cta-wipe`: mono uppercase, borde 1px ink, sin radios. En hover/focus un
+  relleno accent barre el botón y el texto pasa a paper. Lo usan el CTA del
+  hero («Mis proyectos») y Contacto en el nav.
+- `ActionButton` (`components/ui/action-button.tsx` + módulo): 150×40px o
+  `fullWidth`; label mono a la izquierda e ícono como bloque de color
+  (`--tone`) a la derecha, que en hover/focus se expande a todo el botón.
+  Tonos: `accent`, `ink`, `brand`, `wip`, `muted`. Sin radios.
 
-### Estados — `.status`
+### Estados — punto + texto
 
-- `live`: punto `--live` con pulso de 2.4s.
-- `wip`: punto `--wip`.
-- `closed`: punto `--closed`.
-- `demo`: punto `--demo` (cyan de sistema). Texto "Demo"; nunca implica producción.
-- Texto mono, uppercase. No usar estos colores para decoración.
-
-### Section heading — `.section-head`
-
-- Índice + eyebrow + H2 + descripción.
-- Borde inferior de 1px; descripción a la derecha en desktop, debajo en mobile.
-- El índice siempre es numérico (`01`, `02`, `03`).
-
-### Project row — `.project`
-
-- 5 columnas: índice, título/descripción, contexto/año, stack, flecha.
-- Borde inferior de 1px; hover con fondo paper-2 y desplazamiento leve.
-- La flecha cambia a accent en hover.
-- No usar cards con sombra ni imágenes en la home.
+- En el panel de proyecto: punto cuadrado de 6px en accent más el label en
+  mono (`En producción`, `Demo`, `En desarrollo`, `Cerrado`). El estado
+  nunca se comunica solo por color (§7).
+- Los tokens `--live`, `--wip`, `--closed` y `--demo` quedan definidos en
+  `:root` (§2): `--live` y `--wip` se usan en la terminal de contacto, el
+  debug del scrollytelling y el tono `wip` de `ActionButton`; `--closed` y
+  `--demo` no tienen uso en CSS hoy.
 
 ### Crosshair — cursor de plano
 
@@ -211,29 +201,13 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   la config; cualquier esquema fuera de `mixto` requiere decisión
   explícita y registro acá.
 
-### Timeline — `.timeline`
+### Footer — `site-footer` (módulo)
 
-- Línea vertical de 1px; puntos de 7px con borde accent.
-- Año en mono accent; título H3; descripción muted; meta mono.
-- Mobile: una columna, año arriba.
-
-### Blueprint — `.blueprint`
-
-- Marco de 1px ink; esquinas accent de 9px.
-- Fondo con grilla de 28px; capas con borde superior.
-- Capas: Producto, UI, API, Datos, Infra.
-- Es un diagrama, no una captura. No reemplazar por imagen.
-
-### Contacto — `.contact`
-
-- H2 grande con la última frase en accent.
-- Email con borde inferior; hover accent.
-- Columna lateral con disponibilidad, GitHub y LinkedIn.
-- Mobile: una columna; borde superior en la columna lateral.
-
-### Footer — `.footer`
-
-- Borde superior; mono 10px; dos columnas en desktop, una en mobile.
+- Borde superior de 1px; identidad (nombre, rol y meta en mono) a la
+  izquierda, con la marca recortada de fondo, y acciones en grilla
+  `repeat(2, 150px)` a la derecha.
+- El botón CV se parte en dos banderas (ES/EN) al hover o al recibir foco.
+- Mobile: una columna; las acciones ocupan todo el ancho.
 - Sin redes sociales decorativas; solo links reales.
 
 ## 6. Movimiento
@@ -355,7 +329,8 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
 | Sobre mí | `components/about-story.tsx`, `about-content.tsx`, `about-index.tsx` |
 | Contacto | `components/contact-chapter.tsx`, `contact-terminal.tsx` |
-| Caso | `components/case-view.tsx`, `case-index.tsx` |
+| Caso | `components/case-view.tsx`, `case-index.tsx`, `case.css` (hoja global del caso) |
+| Scroll instantáneo | `lib/scroll.ts` (único escritor de `scroll-behavior`) |
 | Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
 | Crosshair | `components/crosshair-cursor.tsx` + `components/crosshair-config.ts` + `.crosshair-canvas` | Esquema `mixto`; variantes en la config, nunca en el componente. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |

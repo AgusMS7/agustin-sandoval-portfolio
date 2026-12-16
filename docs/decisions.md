@@ -16,11 +16,19 @@ Registro corto de decisiones con contexto y consecuencias. No es un changelog.
 
 ## 2026-11-29 — Stack del portfolio
 
-**Estado:** aceptada  
+**Estado:** aceptada en parte — reemplazada el 2026-12-15 (sin Tailwind, ver entrada siguiente)  
 **Contexto:** el portfolio necesita páginas estáticas, buen SEO, deploy simple y margen para casos de estudio.  
 **Decisión:** Next.js 16 App Router, React 19, TypeScript, Tailwind v4, npm y Vercel.  
 **Alternativas:** Astro (menos ecosistema React para el perfil full-stack), Vite SPA (peor SEO), WordPress (innecesario).  
 **Consecuencias:** build estático, App Router, CI con Node 22.13+, deploy en Vercel.
+
+## 2026-12-15 — Fuera Tailwind: reset propio
+
+**Estado:** aceptada  
+**Contexto:** el sitio usa tokens y CSS propio; el loader de Tailwind no aportaba y el reset de Preflight duplicaba el del sistema.  
+**Decisión:** retirar Tailwind. El reset vive en `app/globals.css` y el build no usa ningún framework utilitario.  
+**Alternativas:** mantener Tailwind solo como reset (dependencia sin uso real).  
+**Consecuencias:** una dependencia menos; cualquier clase utilitaria nueva requiere token o patrón en `DESIGN.md`.
 
 ## 2026-11-29 — Sistema de diseño Q
 
