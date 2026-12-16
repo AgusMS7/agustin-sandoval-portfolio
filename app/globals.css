@@ -1729,16 +1729,6 @@ body::before {
   color: var(--muted);
 }
 
-.proof-band__value {
-  color: var(--accent);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-
-.proof-band__label {
-  color: var(--muted);
-}
-
 @keyframes proof-band-marquee {
   from {
     transform: translateX(0);
