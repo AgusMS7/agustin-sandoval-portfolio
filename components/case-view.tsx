@@ -11,6 +11,7 @@ import { ActionButton } from "@/components/ui/action-button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import type { CaseBlock, CaseStudy } from "@/content/cases";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import "./case.css";
 
 type CaseViewProps = {
   study: CaseStudy;
