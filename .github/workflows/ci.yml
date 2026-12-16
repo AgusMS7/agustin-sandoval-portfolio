@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   quality:
-    name: Lint, types and build
+    name: Lint, types, build and tests
     runs-on: ubuntu-latest
     env:
       NEXT_TELEMETRY_DISABLED: "1"
@@ -40,3 +40,12 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Unit tests
+        run: npm run test
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: E2E + axe gate
+        run: npm run test:e2e
