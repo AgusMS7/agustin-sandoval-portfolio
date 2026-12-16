@@ -15,6 +15,7 @@ const FALLBACK_SIZE = 88;
 const TRACKING_EM = -0.06;
 const LINE_HEIGHT = 0.94;
 const ICON_GAP = 24;
+const TITLE_LINES = ["Contame qué tenés", "en mente."] as const;
 
 // ── Valores del formado / wipe ─────────────────────────────────────────────
 // El timeline de StrokeText es: dibujo del outline → wipe del relleno →
@@ -97,39 +98,70 @@ export function ContactPreviewTitle() {
         parent = parent.parentElement;
       }
       if (!parent) return;
-      // Medidas de layout (offset*), no del rect transformado: el dock del H2
-      // mueve y escala el título con GSAP y el seed no debe seguirlo (saltaba
-      // al terminar el snap).
-      const titleParent = title.offsetParent as HTMLElement | null;
-      const parentRect = parent.getBoundingClientRect();
-      const titleParentRect = (titleParent ?? parent).getBoundingClientRect();
-      const baseLeft =
-        titleParentRect.left - parentRect.left + title.offsetLeft;
-      const baseTop = titleParentRect.top - parentRect.top + title.offsetTop;
+      // Medidas de layout (offset*), no de rects: el dock del H2 mueve y
+      // escala el título con GSAP y el seed no debe seguirlo (saltaba al
+      // terminar el snap), y los rects oscilan durante el refresh del
+      // resize (pin del stage revertido contra aplicado), lo que dejaba
+      // el seed con la posición del viewport anterior.
+      const offsetWithin = (
+        el: HTMLElement,
+        axis: "offsetLeft" | "offsetTop",
+      ) => {
+        let sum = 0;
+        let node: HTMLElement | null = el;
+        while (node && node !== parent) {
+          sum += node[axis];
+          node = node.offsetParent as HTMLElement | null;
+        }
+        return sum;
+      };
+      const baseLeft = offsetWithin(title, "offsetLeft");
+      const baseTop = offsetWithin(title, "offsetTop");
       const iconHeight = icon.offsetHeight || 72;
       const iconWidth = icon.offsetWidth || 72;
-      // A la derecha del bloque de texto, centrado a su altura. Si no entra,
-      // no se muestra: acercarlo lo superpondría al H2 (y ensanchaba el
-      // documento en mobile).
-      const desiredLeft = baseLeft + title.offsetWidth + ICON_GAP;
-      const fits = desiredLeft + iconWidth <= parentRect.width;
+      // A la derecha del bloque de texto, centrado a su altura. Si la caja
+      // no entra pero el texto real sí (la caja llega a 920px siempre; la
+      // línea más larga mide ~760px a 88px), el seed va tras el texto en
+      // vez de ocultarse. Si tampoco entra, no se muestra: acercarlo lo
+      // superpondría al H2 (y ensanchaba el documento en mobile).
+      const fitsAt = (left: number) =>
+        left + iconWidth <= parent.offsetWidth;
+      let desiredLeft = baseLeft + title.offsetWidth + ICON_GAP;
+      if (!fitsAt(desiredLeft)) {
+        const ctx = document.createElement("canvas").getContext("2d");
+        if (ctx) {
+          const cs = getComputedStyle(title);
+          ctx.font = `${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`;
+          ctx.letterSpacing = `${fontSize * TRACKING_EM}px`;
+          const textWidth = Math.max(
+            ...TITLE_LINES.map((line) => ctx.measureText(line).width),
+          );
+          desiredLeft = baseLeft + textWidth + ICON_GAP;
+        }
+      }
+      const fits = fitsAt(desiredLeft);
       icon.style.display = fits ? "" : "none";
       if (!fits) return;
       icon.style.left = `${desiredLeft}px`;
       icon.style.top = `${baseTop + title.offsetHeight / 2 - iconHeight / 2}px`;
     };
 
-    place();
-    const observer =
-      typeof ResizeObserver === "undefined" ? null : new ResizeObserver(place);
-    observer?.observe(title);
-    // El resize dispara el refresh del pin: se reubica cuando el layout ya se
-    // asentó, no en medio del re-mapeo (quedaba oculto o corrido).
+    // Toda reubicación pasa por el mismo debounce: el ResizeObserver y el
+    // resize miden en medio del refresh del pin (con el ancho anterior del
+    // stage) y el seed quedaba corrido u oculto. El timer corre desde el
+    // último evento, ya con el layout asentado.
     let placeTimer: ReturnType<typeof setTimeout> | undefined;
     const schedulePlace = () => {
       clearTimeout(placeTimer);
       placeTimer = setTimeout(place, 400);
     };
+
+    place();
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(schedulePlace);
+    observer?.observe(title);
     window.addEventListener("resize", schedulePlace);
     // Las fuentes cambian el alto/ancho natural del bloque: se reubica al
     // terminar de cargar (no por scroll: las medidas de layout no cambian).
@@ -170,7 +202,7 @@ export function ContactPreviewTitle() {
           progress={driven ? 0 : 1}
           strokeColor="var(--accent)"
           strokeWidth={1}
-          text={"Contame qué tenés\nen mente."}
+          text={TITLE_LINES.join("\n")}
           wipeFrom="left"
         />
       </h2>
