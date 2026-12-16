@@ -51,7 +51,7 @@
   letter-spacing: 0.08em;
   line-height: 1;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) ease;
 }
 
 .link::after {
@@ -61,8 +61,8 @@
   background: currentColor;
   opacity: 0.4;
   transition:
-    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease;
+    width var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) ease;
 }
 
 .link:hover,
@@ -102,7 +102,7 @@
   letter-spacing: 0.08em;
   line-height: 1;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) ease;
 }
 
 .subLink:hover,
@@ -130,7 +130,7 @@
   text-align: center;
   text-transform: uppercase;
   opacity: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity var(--dur-fast) ease;
 }
 
 /* El título del bloque aparece solo al pasar por el índice. */

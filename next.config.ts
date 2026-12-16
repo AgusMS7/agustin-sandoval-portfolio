@@ -6,14 +6,6 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["192.168.100.2", "portfolio.test"],
   poweredByHeader: false,
   reactStrictMode: true,
-  turbopack: {
-    rules: {
-      "*.css": {
-        loaders: ["@tailwindcss/turbopack"],
-        as: "*.css",
-      },
-    },
-  },
 };
 
 export default nextConfig;

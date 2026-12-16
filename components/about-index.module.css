@@ -1,6 +1,6 @@
 .index {
   position: sticky;
-  top: 76px;
+  top: var(--header-h);
   justify-self: center;
   align-self: start;
   display: flex;
@@ -55,7 +55,7 @@
   letter-spacing: 0.08em;
   line-height: 1;
   text-decoration: none;
-  transition: color 0.2s ease;
+  transition: color var(--dur-fast) ease;
 }
 
 .link::after {
@@ -65,8 +65,8 @@
   background: currentColor;
   opacity: 0.4;
   transition:
-    width 0.3s cubic-bezier(0.16, 1, 0.3, 1),
-    opacity 0.3s ease;
+    width var(--dur-base) var(--ease-out),
+    opacity var(--dur-base) ease;
 }
 
 .link:hover,

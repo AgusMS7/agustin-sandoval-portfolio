@@ -46,7 +46,7 @@ const proof = [
 
 export default function Home() {
   return (
-    <div className="page-shell min-h-screen bg-paper text-ink">
+    <div className="page-shell">
       <SiteHeader />
 
       <main id="contenido" className="page-main">
