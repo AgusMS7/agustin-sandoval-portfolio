@@ -641,8 +641,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
                 settled = 0;
                 return 0;
               }
-              const anchor = settled;
-              settled = targets.find((target) => target > anchor + SNAP_EPS) ?? 1;
+              settled = targets.find((target) => target > current + SNAP_EPS) ?? 1;
               return settled;
             },
             duration: SNAP_DURATION,
@@ -797,6 +796,10 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           refreshTimer = setTimeout(runRefresh, 220);
         };
         const onStoryResize = () => {
+          // El handoff fija el alto de la story: ese cambio no es contenido
+          // nuevo y no debe programar un refresh (el refresh medía con el
+          // layout congelado y movía el start del pin en cada ciclo).
+          if (handoffApplied) return;
           const height = aboutStory?.offsetHeight ?? 0;
           if (height === lastHeight) return;
           lastHeight = height;

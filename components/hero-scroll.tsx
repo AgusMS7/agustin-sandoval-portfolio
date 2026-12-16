@@ -463,14 +463,10 @@ export function HeroScroll({
 
                 const next =
                   direction > 0
-                    ? targets.find(
-                        (target) => target > settledProgress + SNAP_EPS,
-                      )
+                    ? targets.find((target) => target > value + SNAP_EPS)
                     : [...targets]
                         .reverse()
-                        .find(
-                          (target) => target < settledProgress - SNAP_EPS,
-                        );
+                        .find((target) => target < value - SNAP_EPS);
                 const target =
                   next ??
                   (direction > 0
