@@ -2,14 +2,15 @@
 
 Portfolio personal de desarrollo full-stack. Reúne sistemas en producción, producto propio, demos y trabajo en equipo, con el foco en cómo se piensa y se construye cada solución.
 
-**Estado:** en desarrollo. La base visual y la home inicial están listas; los casos de estudio, `/sobre-mi` y `/cv` están en el roadmap.
+**Estado:** en desarrollo. La home con scrollytelling, los casos de estudio y la terminal de contacto están implementados; falta la pasada visual fina y el cierre de publicación.
 
 ## Stack
 
 - Next.js 16 (App Router)
 - React 19
 - TypeScript
-- Tailwind CSS v4
+- GSAP + ScrollTrigger
+- CSS propio con tokens (sin framework utilitario; ver `DESIGN.md`)
 - npm
 - Vercel
 

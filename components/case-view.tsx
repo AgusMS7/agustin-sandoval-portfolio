@@ -10,6 +10,9 @@ import { GithubLogo } from "@/components/footer-icons";
 import { ActionButton } from "@/components/ui/action-button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import type { CaseBlock, CaseStudy } from "@/content/cases";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { scrollToY } from "@/lib/scroll";
+import "./case.css";
 
 type CaseViewProps = {
   study: CaseStudy;
@@ -270,6 +273,11 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     const previousOverflow = html.style.overflow;
     const previousPadding = body.style.paddingRight;
     const lastFocus = document.activeElement as HTMLElement | null;
+    // El skip link del layout apunta a #contenido, que con el overlay abierto
+    // queda tapado: mientras el caso está encima, apunta al propio overlay.
+    const skipLink = document.querySelector<HTMLAnchorElement>(".skip-link");
+    const previousSkipHref = skipLink?.getAttribute("href") ?? "#contenido";
+    skipLink?.setAttribute("href", "#case-overlay");
 
     html.style.overflow = "hidden";
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
@@ -284,11 +292,9 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       body.style.paddingRight = previousPadding;
       // El sitio usa scroll-behavior: smooth: se restaura la posición sin
       // animación para que el snap del ScrollTrigger no la intercepte.
-      const previousBehavior = html.style.scrollBehavior;
-      html.style.scrollBehavior = "auto";
-      window.scrollTo(0, savedY);
-      html.style.scrollBehavior = previousBehavior;
+      scrollToY(savedY, { instant: true });
       window.dispatchEvent(new CustomEvent("case:close"));
+      skipLink?.setAttribute("href", previousSkipHref);
       lastFocus?.focus({ preventScroll: true });
     };
   }, [overlay]);
@@ -297,7 +303,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   // pantalla) pinte sin transición y recién ahí barra desde la izquierda.
   useEffect(() => {
     if (!overlay) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       // Un frame para no actualizar estado en el cuerpo del efecto.
       const reduced = requestAnimationFrame(() => setPhase("done"));
       return () => cancelAnimationFrame(reduced);
@@ -368,7 +374,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   const close = useCallback(() => {
     if (!overlay || closingRef.current) return;
     closingRef.current = true;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       goBack();
       return;
     }
@@ -464,7 +470,8 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   return (
     <article
       ref={rootRef}
-      id={overlay ? undefined : "contenido"}
+      id={overlay ? "case-overlay" : "contenido"}
+      tabIndex={overlay ? -1 : undefined}
       className={className}
       aria-labelledby="case-title"
       aria-busy={overlay ? !loaded : undefined}

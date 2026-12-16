@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 type RevealProps = {
   children: ReactNode;
@@ -17,7 +18,7 @@ export function Reveal({ children, className = "" }: RevealProps) {
     const reveal = () => element.classList.add("in");
 
     if (
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia(REDUCED_MOTION_QUERY).matches ||
       !("IntersectionObserver" in window)
     ) {
       reveal();

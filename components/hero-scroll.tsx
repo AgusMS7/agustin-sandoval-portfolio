@@ -7,8 +7,21 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { projects } from "@/content/site";
 import { Icon } from "@/components/icon";
+import {
+  MOTION_QUERY,
+  REDUCED_MOTION_QUERY,
+  SCROLL_SCRUB,
+  SNAP_DELAY,
+  SNAP_DURATION,
+  SNAP_EASE,
+  SNAP_EPS,
+  headerHeight,
+} from "@/components/motion-config";
 import { Marquee } from "@/components/proof-band";
+import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
+import { createDebugPainter } from "@/components/debug-paint";
 import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
+import { scrollToY } from "@/lib/scroll";
 
 type HeroScrollProps = {
   hero: ReactNode;
@@ -22,7 +35,6 @@ const displayProjects = projects.slice(0, 4);
 
 const MILESTONE_GAP = 24;
 const DEFAULT_NODE_WIDTH = 360;
-const HEADER_HEIGHT = 76;
 const HEADER_OFFSET = 108;
 const TITLE_FINAL_SCALE = 0.62;
 const SHIP_FINAL_SCALE = 0.6;
@@ -36,36 +48,6 @@ export function HeroScroll({
 }: HeroScrollProps) {
   const stageRef = useRef<HTMLDivElement>(null);
 
-  // Los anclas internas (#sección) actualizan el hash sin crear una entrada de
-  // historial: una entrada de ancla tiene state null y el router de Next no
-  // puede restaurar el slot del modal al volver, dejando el caso montado
-  // sobre la home.
-  useEffect(() => {
-    const onClick = (event: MouseEvent) => {
-      if (event.defaultPrevented || event.button !== 0) return;
-      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
-        return;
-      }
-      const anchor = (event.target as HTMLElement | null)?.closest("a");
-      const href = anchor?.getAttribute("href");
-      if (!href || !href.startsWith("#") || href === "#") return;
-      const target = document.getElementById(href.slice(1));
-      if (!target) return;
-      event.preventDefault();
-      target.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)")
-          .matches
-          ? "auto"
-          : "smooth",
-      });
-      window.history.replaceState(window.history.state, "", href);
-    };
-    // Fase de burbuja: los anclas con data-target (scroll guionado del pin) ya
-    // se manejan en captura y llegan acá con preventDefault.
-    document.addEventListener("click", onClick);
-    return () => document.removeEventListener("click", onClick);
-  }, []);
-
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -73,9 +55,7 @@ export function HeroScroll({
     gsap.registerPlugin(ScrollTrigger);
     const mm = gsap.matchMedia();
 
-    mm.add(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-      () => {
+    mm.add(MOTION_QUERY, () => {
         const acid = stage.querySelector<HTMLElement>(".hero-acid");
         const heroTexts = stage.querySelectorAll<HTMLElement>("[data-hero-text]");
         const heroCta = stage.querySelector<HTMLElement>("[data-hero-cta]");
@@ -113,6 +93,9 @@ export function HeroScroll({
         const timelineNodes = Array.from(
           stage.querySelectorAll<HTMLElement>("[data-timeline-node]"),
         );
+        const timelineStatus = stage.ownerDocument.querySelector<HTMLElement>(
+          "[data-timeline-status]",
+        );
         const timelineTrack = stage.querySelector<HTMLElement>(
           "[data-timeline-track]",
         );
@@ -132,17 +115,77 @@ export function HeroScroll({
         // eslint-disable-next-line prefer-const
         let tl!: gsap.core.Timeline;
 
+        // Modo debug (?debug=1): markers de ScrollTrigger y una caja con
+        // progreso, estado, settled, largo del pin y tabla de labels.
+        const debug =
+          new URLSearchParams(window.location.search).get("debug") === "1";
+        let debugEl: HTMLElement | null = null;
+        if (debug) {
+          debugEl = document.createElement("div");
+          debugEl.className = "scroll-debug";
+          debugEl.setAttribute("aria-hidden", "true");
+          document.body.appendChild(debugEl);
+        }
+        // Throttle con borde de salida compartido con la región B: sin él,
+        // el último paint tras un asentamiento podía perderse y la caja
+        // quedaba con el progreso anterior. `extra` fuerza la escritura
+        // inmediata y se agrega como línea final de la caja.
+        let pendingDebugExtra: string | undefined;
+        const debugPainter = createDebugPainter(() => {
+          if (!debugEl || !tl) return;
+          const extra = pendingDebugExtra;
+          pendingDebugExtra = undefined;
+          const total = tl.duration() || 1;
+          const labels = Object.entries(tl.labels)
+            .sort((a, b) => a[1] - b[1])
+            .map(([name, time]) => `${name} ${(time / total).toFixed(3)}`)
+            .join(" · ");
+          const st = tl.scrollTrigger;
+          debugEl.textContent =
+            `A · pin ${st ? Math.round(st.end - st.start) : 0}px · progress ${(st?.progress ?? 0).toFixed(3)} · state ${stage?.dataset.state ?? "hero"} · settled ${settledProgress.toFixed(3)}` +
+            `\n${labels}` +
+            (extra ? `\n${extra}` : "");
+        });
+        function paintDebug(extra?: string) {
+          if (!debug || !debugEl || !tl) return;
+          pendingDebugExtra = extra;
+          debugPainter.paint(Boolean(extra));
+        }
+
         let proofVisible = false;
         let lastPlayhead = 0;
         let scrollProgress = 0;
+        // Última parada asentada. Vive acá (controller), no en la closure del
+        // snap: las ramas especiales y el refresh lo leen y lo corrigen.
         let settledProgress = 0;
-        let skipSnapOnce = false;
+        // Skip del próximo snap (navegación programática o vuelta de un caso).
+        // Es un token con posición: se consume una sola vez y solo si el gesto
+        // evaluado sigue cerca de la posición que lo pidió (P16).
+        let skipSnapAt: number | null = null;
+        // Conserva el progreso al redimensionar (ver resize-anchor.ts).
+        const resizeAnchor = createResizeAnchor();
         let particlesActive = false;
+        let heroVisible = true;
+        // Medidas cacheadas en refresh: el onUpdate no lee layout (P10).
+        let cachedTrackWidth = 0;
+        // Centro de la nave en layout menos el centro del stage: en el
+        // dock vale el opuesto del x de la nave, y en la salida crece con
+        // él. Ver el cálculo de `--painted` en syncIntroState.
+        let cachedShipLead = 0;
+        let lastPainted = -1;
+        let activePanelIndex = -2;
         let headsTransparent = false;
+        let ctaInert = false;
         let storyLocked = false;
         let casePaused = false;
         let motionTimer: ReturnType<typeof setTimeout> | undefined;
         const milestoneStates = timelineNodes.map(() => false);
+        // Arrancan fuera del árbol: solo el hito activo se expone (P30).
+        timelineNodes.forEach((node) => {
+          node
+            .querySelector<HTMLElement>(".timeline-milestones")
+            ?.toggleAttribute("inert", true);
+        });
 
         const setParticles = (visible: boolean) => {
           if (visible === particlesActive) return;
@@ -164,54 +207,153 @@ export function HeroScroll({
 
         const distance = () =>
           track ? Math.max(0, track.scrollWidth - stage.clientWidth) : 0;
+        // Una pantalla = alto del stage (100svh). Es la unidad del pin:
+        // 1 unidad de timeline = 1 pantalla de scroll, así cada vista de
+        // pantalla completa dura exactamente una pantalla.
+        const screen = () => Math.max(1, window.innerHeight);
         const travel = () =>
           Math.max(1, distance() * 0.9 + window.innerHeight * 0.5);
-        const trackDuration = 6;
-        const historyDuration = 1.4;
-        const holdDuration = 0.45;
-        const transitionDuration = 1.25;
-        const travelDuration = 5.0;
-        const exitDuration = 0.8;
-        const clearDuration = 0.3;
-        const baseDuration = 4 + trackDuration + historyDuration;
+        const travelScreens = () => travel() / screen();
+        // Una pantalla por vista: hero 1, intro 1, un proyecto por pantalla
+        // (trackDuration = paneles - 1) y recorrido 1.
+        const trackDuration = Math.max(1, panels.length - 1);
+        const historyDuration = 1;
+        const holdDuration = 0.25;
+        const transitionDuration = 0.75;
+        const exitDuration = 0.5;
+        const clearDuration = 0.2;
+        // Choreografía interna de cada vista, en fracciones de pantalla. Las
+        // duraciones se pensaron como proporción de la vista, no como px
+        // absolutos: con 1 unidad = 1 pantalla, cada valor es una fracción.
+        const panelInDuration = 0.4;
+        const panelContentDuration = 0.25;
+        const panelStagger = 0.025;
+        const historyCrossfadeDuration = 0.5;
+        // Entrada del copy de intro: empieza esta fracción antes de su label
+        // y el typewriter/proof arranca con ella (la vista “entra” ahí).
+        const introInDuration = 0.45;
+        // Hero + intro = 2 pantallas antes de la primera parada de proyectos.
+        const baseDuration = 2 + trackDuration + historyDuration;
         // Duración del timeline hasta la preview (sin la revelación). Se
         // fija al construir el segmento final y la usa el `end` del trigger
         // para que el pin mida siempre: hasta la preview + el recorrido de
         // revelación, en cualquier tamaño de pantalla (ver `end` abajo).
         let previewDuration = baseDuration;
+        // Tramo de revelación (preview → 1). Su duración se recalcula en cada
+        // refresh para que mida exactamente `stageH − header` en px, en
+        // cualquier viewport y después de un resize (P33). Los tweens quedan
+        // registrados para reescalarse in place.
+        let revealDuration = 0;
+        const revealTweens: {
+          tween: gsap.core.Tween;
+          at: number;
+          span: number;
+        }[] = [];
+        const revealLen = () =>
+          Math.max(0, Math.round(window.innerHeight) - headerHeight());
+        const computeRevealDuration = () => revealLen() / screen();
+        function syncRevealDuration() {
+          if (!tl || !revealTweens.length) return;
+          const next = computeRevealDuration();
+          // Se reaplica siempre: la invalidación del refresh devuelve los
+          // tweens a su duración de construcción y hay que recomponerlos.
+          const previewTime = tl.labels.preview ?? 0;
+          revealTweens.forEach(({ tween, at, span }) => {
+            tween.startTime(previewTime + at * next);
+            tween.duration(span * next);
+          });
+          revealDuration = next;
+        }
         const step =
           panels.length > 1 ? trackDuration / (panels.length - 1) : trackDuration;
 
-        const sceneNames: (string | number)[] = [
+        const sceneNames = (): (string | number)[] => [
           0,
           "intro",
-          "project-0",
-          "project-1",
-          "project-2",
-          "project-3",
+          ...panels.map((_, index) => `project-${index}`),
           "history",
           "timeline",
           "painted",
-          "cleared",
           "preview",
           1,
         ];
 
+        const lastPanelLabel = () => `project-${panels.length - 1}`;
+
         const snapTargets = () => {
           const total = tl.duration() || 1;
-          const values = sceneNames
+          const values = sceneNames()
             .map((name) =>
               typeof name === "number"
                 ? name
                 : (tl.labels[name] ?? 0) / total,
             )
-            .map((value) => Math.round(value * 1000) / 1000)
-            .filter((value) => value >= 0 && value <= 1);
-          return [...new Set(values)].sort((a, b) => a - b);
+            .filter((value) => value >= 0 && value <= 1)
+            .sort((a, b) => a - b);
+          // Sin redondeo: cada target es la posición exacta del label (un
+          // redondeo a milésimas dejaba la vista hasta 6px antes de la
+          // parada). Solo se deduplican los labels que coinciden.
+          return values.filter(
+            (value, index) => index === 0 || value - values[index - 1] > SNAP_EPS,
+          );
+        };
+
+        // Parada más cercana al progreso dado: se usa para re-derivar el
+        // ancla después de un refresh (los targets cambian con el viewport).
+        const nearestTarget = (progress: number) => {
+          const targets = snapTargets();
+          if (!targets.length) return progress;
+          return targets.reduce((best, target) =>
+            Math.abs(target - progress) < Math.abs(best - progress)
+              ? target
+              : best,
+          );
+        };
+
+        // Posición de layout dentro del stage, solo con offset*: los rects
+        // oscilan durante el refresh del resize (pin revertido contra
+        // aplicado: el wrap medía 76px en un estado y 136px en el otro) y
+        // el valor-función del dock quedaba registrado con el transitorio
+        // (el título corría hasta 60px tras un resize). La cadena de
+        // offset* hasta el stage es invariante en ambos estados.
+        const layoutOffsetWithinStage = (
+          el: HTMLElement,
+          axis: "offsetLeft" | "offsetTop",
+        ) => {
+          let sum = 0;
+          let node: HTMLElement | null = el;
+          while (node && node !== stage) {
+            sum += node[axis];
+            node = node.offsetParent as HTMLElement | null;
+          }
+          return sum;
         };
 
         const nodeStep = (node: HTMLElement) =>
           (Number(node.dataset.width) || DEFAULT_NODE_WIDTH) + MILESTONE_GAP;
+
+        // Posiciones de los nodos en el track: dependen solo de los anchos de
+        // los datos, así que se calculan una vez y no se leen por frame.
+        const nodePositions = (() => {
+          let cursor = timelineNodes[0] ? nodeStep(timelineNodes[0]) : 384;
+          return timelineNodes.map((node) => {
+            const position = cursor;
+            cursor += nodeStep(node);
+            return position;
+          });
+        })();
+        const trailingGap = timelineNodes[timelineNodes.length - 1]
+          ? nodeStep(timelineNodes[timelineNodes.length - 1])
+          : 384;
+        const travelDistance = () =>
+          nodePositions.length
+            ? nodePositions[nodePositions.length - 1] + trailingGap
+            : stage.offsetWidth * 0.45;
+        const trackWidth = () =>
+          stage.offsetWidth / 2 +
+          travelDistance() +
+          trailingGap +
+          48;
 
         const hitoProgress = (id: string) => {
           const index = timelineNodes.findIndex(
@@ -227,7 +369,7 @@ export function HeroScroll({
             nodeStep(timelineNodes[timelineNodes.length - 1]);
           const time =
             (tl.labels.timeline ?? 0) +
-            travelDuration * (positions[index] / nodeTravel);
+            travelScreens() * (positions[index] / nodeTravel);
           return time / (tl.duration() || 1);
         };
 
@@ -240,25 +382,15 @@ export function HeroScroll({
           if (!tl) return;
           const duration = tl.duration() || 1;
           const previewAt = (tl.labels.preview ?? duration) / duration;
-          // El intro (H2 + retrato) se desvanece en paralelo a la revelación
-          // de la info. Se acota el driver por la opacidad que le queda al
-          // título para que ambas animaciones terminen juntas: sin eso, al
-          // final del pin la info se asienta de golpe (saltito) mientras el
-          // intro todavía se está yendo. Al volver, hace lo mismo al revés.
-          const introLeft = aboutTitle
-            ? Number(aboutTitle.style.opacity)
-            : 0;
-          // Sin umbral: la fórmula es continua (en 0 el tope ya es 1). Un
-          // umbral acá producía un escalón del driver al final del pin.
-          const cap = 1 - introLeft;
-          const driver = Math.min(
+          // Sin umbral: la fórmula es continua (en 0 el tope ya es 1). El fade
+          // del intro dura 0.8 del tramo (ver sus tweens), así el driver no
+          // necesita acotarse leyendo la opacidad del título por frame (P11).
+          const driver =
             playhead >= 1
               ? 1
               : playhead <= previewAt
                 ? 0
-                : (playhead - previewAt) / Math.max(0.0001, 1 - previewAt),
-            cap,
-          );
+                : (playhead - previewAt) / Math.max(0.0001, 1 - previewAt);
           setRevealLineDriver(driver >= 1 ? null : driver);
         };
 
@@ -266,66 +398,103 @@ export function HeroScroll({
           scrollTrigger: {
             trigger: stage,
             start: "top top",
-            // Pin = recorrido hasta la preview + recorrido de revelación
-            // (alto del stage menos el header), recalculado en cada refresh:
-            // así el final del pin y la liberación del sticky coinciden en
-            // cualquier tamaño, también tras redimensionar.
+            // Pin = duración total del timeline (en pantallas) × una
+            // pantalla: 1 unidad = 1 pantalla. La revelación se recalcula en
+            // refresh para que su tramo mida `stageH − header` exactos (P33).
             end: () =>
-              `+=${Math.round(
-                travel() * 1.2 * (previewDuration / baseDuration) +
-                  Math.max(0, stage.clientHeight - HEADER_HEIGHT),
-              )}`,
+              `+=${Math.round((previewDuration + revealDuration) * screen())}`,
             pin: stage,
             pinSpacing: true,
-            scrub: 0.35,
+            scrub: SCROLL_SCRUB,
             anticipatePin: 1,
             invalidateOnRefresh: true,
+            markers: debug,
             snap: {
               snapTo: (value, self) => {
                 if (!tl) return value;
-                if (skipSnapOnce) {
-                  skipSnapOnce = false;
-                  return value;
+                if (isResizeSuppressed(resizeAnchor)) return value;
+                // Fuera del tramo del trigger no hay snap: un refresh estando
+                // más abajo (Sobre mí, Contacto) no debe arrastrar la vista al
+                // final del pin.
+                const st = tl.scrollTrigger;
+                if (st && (window.scrollY < st.start - 1 || window.scrollY > st.end + 1)) return value;
+                // Sin desplazamiento desde el ancla no hay snap: el refresh
+                // inicial y la animación del propio snap vuelven a evaluar el
+                // callback y empujaban a la parada siguiente (la home
+                // arrancaba en intro y el preview se saltaba a veces). Se
+                // devuelve el ancla exacta, no el valor, para no dejar un
+                // resto de hasta SNAP_EPS entre progress y settled.
+                if (Math.abs(value - settledProgress) <= SNAP_EPS) {
+                  return settledProgress;
+                }
+                if (skipSnapAt !== null) {
+                  const at = skipSnapAt;
+                  skipSnapAt = null;
+                  // Si el gesto se alejó de la posición programática, el skip
+                  // quedó viejo: se descarta y el snap normal decide.
+                  if (Math.abs(value - at) <= 0.05) return value;
                 }
                 const targets = snapTargets();
                 if (!targets.length) return value;
+                // Parado exactamente sobre una parada no hay a dónde ir: un
+                // refresh (p. ej. al re-habilitar el trigger al cerrar un
+                // caso) puede dejar el ancla atrás y el gesto siguiente
+                // empujaba a la parada siguiente o a la anterior.
+                const parked = targets.find(
+                  (target) => Math.abs(target - value) <= SNAP_EPS,
+                );
+                if (parked !== undefined) {
+                  settledProgress = parked;
+                  return parked;
+                }
                 const total = tl.duration() || 1;
                 const timelineAt = (tl.labels.timeline ?? 0) / total;
                 const paintedAt = (tl.labels.painted ?? 0) / total;
                 const previewAt = (tl.labels.preview ?? total) / total;
                 const direction = self?.direction ?? 1;
 
-                if (value >= timelineAt - 0.001 && value < paintedAt - 0.001) {
-                  return value;
-                }
-                // Retroceso desde la información: primera detención en la
+                // Regreso desde la información: primera detención en la
                 // preview y, en la siguiente vuelta, en el anclaje posterior
-                // al último hito (timeline completo, título visible).
-                if (direction < 0 && value > previewAt) {
+                // al último hito (timeline completa, título visible).
+                if (direction < 0 && value > previewAt + SNAP_EPS) {
                   settledProgress = previewAt;
                   return previewAt;
                 }
-                if (direction < 0 && value > paintedAt) {
+                if (direction < 0 && value > paintedAt + SNAP_EPS) {
                   settledProgress = paintedAt;
                   return paintedAt;
                 }
                 // Avance: dos paradas seguidas — primero la preview y, con el
                 // siguiente empuje, la información revelada.
-                if (direction > 0 && value >= previewAt - 0.001) {
+                if (direction > 0 && value >= previewAt - SNAP_EPS) {
                   settledProgress = 1;
                   return 1;
                 }
-                if (direction > 0 && value >= paintedAt - 0.001) {
+                if (direction > 0 && value >= paintedAt - SNAP_EPS) {
                   settledProgress = previewAt;
                   return previewAt;
                 }
 
+                // Zona libre del viaje horizontal: no snapea en ninguna
+                // dirección. El ancla se fija al borde por el que se va a
+                // salir para que el gesto siguiente caiga en la parada
+                // contigua (timeline bajando hacia ella, painted subiendo) y
+                // nunca salte a project-3.
+                if (
+                  value >= timelineAt - SNAP_EPS &&
+                  value <= paintedAt + SNAP_EPS
+                ) {
+                  settledProgress =
+                    direction > 0 ? timelineAt : paintedAt;
+                  return value;
+                }
+
                 const next =
                   direction > 0
-                    ? targets.find((target) => target > settledProgress + 0.002)
+                    ? targets.find((target) => target > value + SNAP_EPS)
                     : [...targets]
                         .reverse()
-                        .find((target) => target < settledProgress - 0.002);
+                        .find((target) => target < value - SNAP_EPS);
                 const target =
                   next ??
                   (direction > 0
@@ -334,48 +503,84 @@ export function HeroScroll({
                 settledProgress = target;
                 return target;
               },
-              duration: { min: 0.2, max: 0.35 },
-              delay: 0.1,
-              ease: "power1.inOut",
+              duration: SNAP_DURATION,
+              delay: SNAP_DELAY,
+              ease: SNAP_EASE,
               directional: false,
               inertia: false,
             },
-            onSnapComplete: (self) => {
-              settledProgress = self.progress;
+            onSnapComplete: () => {
+              // `settledProgress` lo administra snapTo: onSnapComplete también
+              // corre cuando no hubo animación (zona libre) y pisarlo dejaba el
+              // ancla en un valor que no era parada.
               const index = Math.round(
-                projectProgress(self.progress) * (panels.length - 1),
+                projectProgress(tl.progress()) * (panels.length - 1),
               );
               renderLabel(index);
             },
             onUpdate: (self) => {
               if (!tl) return;
               scrollProgress = self.progress;
-              const duration = tl.duration() || 1;
-              const projectsAt = (tl.labels.projects ?? 0) / duration;
-
-              if (
-                self.progress <= 0.001 ||
-                self.progress >= projectsAt - 0.001
-              ) {
-                setIntroVisible(false);
-              }
-
-              syncIntroState();
+              if (self.progress <= 0.001) setIntroVisible(false);
+            },
+            onRefreshInit: () => {
+              // Antes de que ScrollTrigger recalcule `end`: el pin usa la
+              // duración del reveal, y recomputarla en onRefresh llegaba
+              // tarde (el pin quedaba una vuelta atrás, ±9px tras un resize).
+              syncRevealDuration();
             },
             onRefresh: (self) => {
               // El refresh termina con el scroll real restaurado: se
               // reafirma el driver según el progreso verdadero.
+              cachedTrackWidth = trackWidth();
+              cachedShipLead = historyArrow
+                ? layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2 -
+                  stage.offsetWidth / 2
+                : 0;
               applyRevealDriver(self.progress);
+              // Los targets cambian con el viewport: si no se re-deriva el
+              // ancla, el primer gesto después de un resize puede saltar
+              // paradas (P8).
+              if (!tl) return;
+              const total = tl.duration() || 1;
+              const timelineAt = (tl.labels.timeline ?? 0) / total;
+              const paintedAt = (tl.labels.painted ?? 0) / total;
+              const previewAt = (tl.labels.preview ?? total) / total;
+              if (self.progress >= previewAt) {
+                settledProgress = self.progress >= 0.999 ? 1 : previewAt;
+              } else if (
+                self.progress >= timelineAt &&
+                self.progress <= paintedAt
+              ) {
+                settledProgress =
+                  self.direction > 0 ? timelineAt : paintedAt;
+              } else {
+                settledProgress = nearestTarget(self.progress);
+              }
+              paintDebug();
             },
             onLeaveBack: () => setRevealLineDriver(null),
           },
         });
 
+        // Al cambiar el viewport el mismo scroll cae en otra escena: el helper
+        // compartido con contacto conserva el progreso y re-deriva el ancla.
+        const stopResizeAnchor = keepProgressOnResize(
+          resizeAnchor,
+          () => tl.scrollTrigger,
+          (progress) => {
+            settledProgress = nearestTarget(progress);
+            skipSnapAt = progress;
+          },
+        );
+
         const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
+        const labelProgress = (name: string) =>
+          (tl.labels[name] ?? 0) / (tl.duration() || 1);
         const projectProgress = (progress: number) => {
-          const duration = tl.duration() || 1;
-          const startAt = (tl.labels["project-0"] ?? 0) / duration;
-          const endAt = (tl.labels["project-3"] ?? 1) / duration;
+          const startAt = labelProgress("project-0");
+          const endAt = labelProgress(lastPanelLabel());
           return clamp01((progress - startAt) / (endAt - startAt || 1));
         };
         const setFill = fill ? gsap.quickSetter(fill, "scaleX") : null;
@@ -392,10 +597,13 @@ export function HeroScroll({
           const playhead = tl.progress();
           const duration = tl.duration() || 1;
           const introTime = tl.labels.intro ?? 0;
-          const ready = (introTime - 0.001) / duration;
+          // La ventana sigue a la entrada del copy (introInDuration antes del
+          // label): con el margen de 0.001 el typewriter no arrancaba si la
+          // vista se asentaba justo en la parada.
+          const ready = (introTime - introInDuration) / duration;
           const gone = (tl.labels.hero ?? 0) / duration;
-          const out = (introTime + 0.75) / duration;
-          const projectsAt = (tl.labels.projects ?? 4) / duration;
+          const out = (introTime + 0.8) / duration;
+          const projectsAt = labelProgress("projects");
           const down = playhead >= lastPlayhead;
 
           if (scrollProgress <= 0.001 || scrollProgress >= projectsAt - 0.001) {
@@ -420,6 +628,9 @@ export function HeroScroll({
         tl.eventCallback("onUpdate", () => {
           const playhead = tl.progress();
           const duration = tl.duration() || 1;
+          const refreshing = (
+            ScrollTrigger as unknown as { isRefreshing?: boolean }
+          ).isRefreshing;
 
           // La transición de cortinas pinta la info con el mismo sistema de
           // reveal: la línea barre desde arriba hasta su posición final a
@@ -427,11 +638,11 @@ export function HeroScroll({
           // exactamente con el pintado posicional de la lectura. Durante un
           // refresh no se escribe: GSAP tiene el scroll en 0 y el playhead no
           // refleja la posición real (se reafirma en onRefresh).
-          if (
-            !(ScrollTrigger as unknown as { isRefreshing?: boolean })
-              .isRefreshing
-          ) {
+          if (!refreshing) {
             applyRevealDriver(playhead);
+            // El typewriter y los números siguen al playhead real: el scrub
+            // termina de moverse en el ticker, cuando ya no hay scroll events.
+            syncIntroState();
           }
 
           // Mientras dura la transición el fondo de los títulos no se ve; al
@@ -449,11 +660,12 @@ export function HeroScroll({
 
           // Mientras dura el pin, la sección está detrás del stage: si
           // intercepta el mouse no se puede seleccionar la escena abierta.
+          // `inert` cubre mouse, foco y teclado a la vez.
           const lockedStory = playhead < 1;
           const storyLock = aboutStory?.parentElement ?? null;
           if (lockedStory !== storyLocked && storyLock) {
             storyLocked = lockedStory;
-            storyLock.style.pointerEvents = lockedStory ? "none" : "";
+            storyLock.toggleAttribute("inert", lockedStory);
           }
           const historyProgress = (tl.labels.history ?? duration) / duration;
           const timelineProgress = (tl.labels.timeline ?? duration) / duration;
@@ -480,25 +692,9 @@ export function HeroScroll({
           const paintedProgress = (tl.labels.painted ?? duration) / duration;
           const clearedProgress = (tl.labels.cleared ?? duration) / duration;
 
-          const activeClasses: string[] = [];
-          if (playhead >= introProgress - 0.001) activeClasses.push("is-next");
-          if (playhead >= projectsProgress - 0.001) activeClasses.push("is-projects");
-          if (nextHistoryActive) activeClasses.push("is-history");
-          if (nextTimelineActive) activeClasses.push("is-timeline");
-          if (playhead >= paintedProgress - 0.001) activeClasses.push("is-outro");
-          if (playhead >= clearedProgress - 0.001) activeClasses.push("is-about");
-          if (playhead >= 0.999) activeClasses.push("is-revealed");
-          stage.classList.remove(
-            "is-next",
-            "is-projects",
-            "is-history",
-            "is-timeline",
-            "is-outro",
-            "is-about",
-            "is-revealed",
-          );
-          stage.classList.add(...activeClasses);
-          stage.dataset.state =
+          // Estado único del stage: el CSS y `useActiveSection` derivan de
+          // acá, sin clases `is-*` paralelas.
+          const nextState =
             playhead < introProgress - 0.001
               ? "hero"
               : playhead < projectsProgress - 0.001
@@ -509,40 +705,105 @@ export function HeroScroll({
                     ? "history"
                     : playhead < paintedProgress - 0.001
                       ? "timeline"
-                      : "outro";
+                      : playhead < clearedProgress - 0.001
+                        ? "outro"
+                        : playhead < 0.999
+                          ? "about"
+                          : "revealed";
+          if (stage.dataset.state !== nextState) {
+            stage.dataset.state = nextState;
+          }
 
-          if (timelineTrack) {
-            const trackRect = timelineTrack.getBoundingClientRect();
-            const shipRect = historyArrow?.getBoundingClientRect();
-            const rawX = gsap.getProperty(timelineTrack, "x");
-            const trackX =
-              typeof rawX === "number" ? rawX : Number.parseFloat(rawX) || 0;
-            const shipCenterX = shipRect
-              ? shipRect.left + shipRect.width / 2
-              : -trackX;
-            timelineTrack.style.setProperty(
-              "--painted",
-              `${Math.min(
-                trackRect.width,
-                Math.max(0, shipCenterX - trackRect.left),
-              )}px`,
+          // El CTA del hero se desvanece al salir de A0: si sigue focusable
+          // queda un link invisible en el orden de tabulación (P26).
+          const nextCtaInert = nextState !== "hero";
+          if (nextCtaInert !== ctaInert) {
+            ctaInert = nextCtaInert;
+            heroCta?.toggleAttribute("inert", nextCtaInert);
+          }
+
+          // A0 es la única escena donde el WebGL del hero está a la vista:
+          // fuera de ella se pausa el render del canvas (P27).
+          const nextHeroVisible = nextState === "hero";
+          if (nextHeroVisible !== heroVisible) {
+            heroVisible = nextHeroVisible;
+            window.dispatchEvent(
+              new CustomEvent("hero:visibility", {
+                detail: { visible: nextHeroVisible },
+              }),
             );
           }
 
-          const stageRect = stage.getBoundingClientRect();
-          const shipCenterX = stageRect.left + stageRect.width / 2;
+          // Medidas cacheadas: los x del track y de la nave son las únicas
+          // lecturas por frame (son transforms, sin layout).
+          const rawX = timelineTrack ? gsap.getProperty(timelineTrack, "x") : 0;
+          const trackX =
+            typeof rawX === "number"
+              ? rawX
+              : Number.parseFloat(String(rawX)) || 0;
+          if (timelineTrack) {
+            // El extremo pintado sigue a la nave, no al track: con la nave
+            // dockeada al centro ambos coinciden, pero en la salida la nave
+            // se despega hacia el borde y la línea debe seguir pintándose
+            // con ella hasta el fin del track. Antes esta cuenta salía del
+            // rect de la nave por frame; ahora sale de su x cacheado.
+            const rawShipX = historyArrow
+              ? gsap.getProperty(historyArrow, "x")
+              : 0;
+            const shipX =
+              typeof rawShipX === "number"
+                ? rawShipX
+                : Number.parseFloat(String(rawShipX)) || 0;
+            const painted = Math.min(
+              cachedTrackWidth,
+              Math.max(0, cachedShipLead + shipX - trackX),
+            );
+            if (Math.abs(painted - lastPainted) > 0.5) {
+              lastPainted = painted;
+              timelineTrack.style.setProperty("--painted", `${painted}px`);
+            }
+          }
           timelineNodes.forEach((node, index) => {
-            const nodeRect = node.getBoundingClientRect();
+            // Pasado `painted` la escena sale: sus hitos dejan de ser
+            // focusables aunque el último nodo siga marcado como activo.
             const nextMilestoneActive =
-              nodeRect.left + nodeRect.width / 2 <= shipCenterX;
+              playhead < paintedProgress &&
+              nodePositions[index] + trackX <= -0.5;
             if (nextMilestoneActive !== milestoneStates[index]) {
               milestoneStates[index] = nextMilestoneActive;
               node.classList.toggle("is-active", nextMilestoneActive);
+              // Solo el hito activo queda en el árbol de accesibilidad y en
+              // el orden de tabulación (P30).
+              node
+                .querySelector<HTMLElement>(".timeline-milestones")
+                ?.toggleAttribute("inert", !nextMilestoneActive);
+              if (nextMilestoneActive && timelineStatus) {
+                const title = node
+                  .querySelector(".timeline-milestone__title")
+                  ?.textContent?.trim();
+                if (title && timelineStatus.textContent !== title) {
+                  timelineStatus.textContent = title;
+                }
+              }
             }
           });
+
+          // Solo el panel al frente recibe foco: los demás siguen en el DOM
+          // apilados pero no son alcanzables por teclado (P26).
+          const nextPanelIndex =
+            nextState === "projects"
+              ? Math.round(projectProgress(playhead) * (panels.length - 1))
+              : -1;
+          if (nextPanelIndex !== activePanelIndex) {
+            activePanelIndex = nextPanelIndex;
+            panels.forEach((panel, index) => {
+              panel.toggleAttribute("inert", index !== nextPanelIndex);
+            });
+          }
           const progress = projectProgress(playhead);
           if (setFill) setFill(progress);
           renderLabel(Math.round(progress * (panels.length - 1)));
+          paintDebug();
         });
         renderLabel(0);
         requestAnimationFrame(syncIntroState);
@@ -561,35 +822,31 @@ export function HeroScroll({
           const end = Number.isFinite(trigger.end) ? trigger.end : fallbackEnd;
           const y = start + (end - start) * progress;
           settledProgress = progress;
-          skipSnapOnce = true;
-          const html = document.documentElement;
-          const previousBehavior = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto";
-          window.scrollTo(0, y);
-          html.style.scrollBehavior = previousBehavior;
+          skipSnapAt = progress;
+          scrollToY(y, { instant: true });
           ScrollTrigger.update();
         };
 
         tl.addLabel("hero")
           .to(
             heroTexts,
-            { x: -96, opacity: 0, ease: "none", duration: 0.55 },
-            "hero+=0.05",
+            { x: -96, opacity: 0, ease: "none", duration: 0.3 },
+            "hero+=0.03",
           )
           .to(
             heroCta,
-            { y: 120, scaleX: 1.12, opacity: 0, ease: "none", duration: 0.6 },
-            "hero+=0.15",
+            { y: 120, scaleX: 1.12, opacity: 0, ease: "none", duration: 0.32 },
+            "hero+=0.08",
           )
           .to(
             acid,
-            { opacity: 0, scale: 1.06, ease: "none", duration: 0.75 },
+            { opacity: 0, scale: 1.06, ease: "none", duration: 0.3 },
             "hero",
           )
           .to(
             headerInfo,
-            { x: -18, opacity: 0, ease: "none", duration: 0.3 },
-            "hero+=0.1",
+            { x: -18, opacity: 0, ease: "none", duration: 0.16 },
+            "hero+=0.05",
           )
           .fromTo(
             headerLinks,
@@ -605,12 +862,12 @@ export function HeroScroll({
               visibility: "visible",
               pointerEvents: "auto",
               ease: "none",
-              duration: 0.35,
+              duration: 0.2,
             },
-            "hero+=0.3",
+            "hero+=0.15",
           )
-          .addLabel("intro", "hero+=2")
-          .set(nextScene, { opacity: 1 }, "hero+=1.4")
+          .addLabel("intro", "hero+=1")
+          .set(nextScene, { opacity: 1 }, `intro-=${introInDuration}`)
           .fromTo(
             introCopy,
             { y: 40, opacity: 0 },
@@ -618,9 +875,9 @@ export function HeroScroll({
               y: 0,
               opacity: 1,
               ease: "none",
-              duration: 0.6,
+              duration: introInDuration,
             },
-            "hero+=1.4",
+            `intro-=${introInDuration}`,
           )
           .to(
             introCopy,
@@ -629,17 +886,17 @@ export function HeroScroll({
               y: -60,
               scale: 0.92,
               ease: "none",
-              duration: 0.35,
+              duration: 0.2,
             },
-            "intro+=0.2",
+            "intro+=0.8",
           )
           .fromTo(
             projectsScene,
             { opacity: 0 },
-            { opacity: 1, ease: "none", duration: 0.4 },
-            "intro+=0.35",
+            { opacity: 1, ease: "none", duration: 0.2 },
+            "intro+=0.8",
           )
-          .addLabel("projects", "hero+=4")
+          .addLabel("projects", "hero+=2")
           .addLabel("project-0", "projects")
           .to(
             track,
@@ -654,11 +911,21 @@ export function HeroScroll({
         const panelMedia = (panel: HTMLElement) =>
           panel.querySelector<HTMLElement>(".project-panel__media");
 
+        // Misma regla que los demás paneles: la entrada termina en la parada,
+        // no empieza ahí. Antes, en project-0 el contenido y la media recién
+        // arrancaban y la parada se veía vacía.
+        const firstPanelAt = `projects-=${panelInDuration}`;
         tl.fromTo(
           panelContent(panels[0]),
           { y: 20, opacity: 0 },
-          { y: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "none" },
-          "projects-=0.8",
+          {
+            y: 0,
+            opacity: 1,
+            stagger: panelStagger,
+            duration: panelContentDuration,
+            ease: "none",
+          },
+          firstPanelAt,
         );
 
         const firstMedia = panelMedia(panels[0]);
@@ -666,32 +933,38 @@ export function HeroScroll({
           tl.fromTo(
             firstMedia,
             { scale: 1.06, opacity: 0 },
-            { scale: 1, opacity: 1, duration: 0.8, ease: "none" },
-            "projects-=0.8",
+            { scale: 1, opacity: 1, duration: panelInDuration, ease: "none" },
+            firstPanelAt,
           );
         }
 
         panels.forEach((panel, index) => {
           if (index === 0) return;
           const at = `projects+=${step * index}`;
-          const transitionAt = `projects+=${step * index - 0.8}`;
+          const transitionAt = `projects+=${step * index - panelInDuration}`;
 
           tl.addLabel(`project-${index}`, at)
             .fromTo(
               panel,
               { scale: 0.92, x: 48 },
-              { scale: 1, x: 0, ease: "none", duration: 0.8 },
+              { scale: 1, x: 0, ease: "none", duration: panelInDuration },
               transitionAt,
             )
             .to(
               panels[index - 1],
-              { scale: 0.96, x: -32, ease: "none", duration: 0.8 },
+              { scale: 0.96, x: -32, ease: "none", duration: panelInDuration },
               transitionAt,
             )
             .fromTo(
               panelContent(panel),
               { y: 20, opacity: 0 },
-              { y: 0, opacity: 1, stagger: 0.05, duration: 0.5, ease: "none" },
+              {
+                y: 0,
+                opacity: 1,
+                stagger: panelStagger,
+                duration: panelContentDuration,
+                ease: "none",
+              },
               transitionAt,
             );
 
@@ -700,7 +973,7 @@ export function HeroScroll({
             tl.fromTo(
               media,
               { scale: 1.06, opacity: 0 },
-              { scale: 1, opacity: 1, duration: 0.8, ease: "none" },
+              { scale: 1, opacity: 1, duration: panelInDuration, ease: "none" },
               transitionAt,
             );
           }
@@ -708,7 +981,12 @@ export function HeroScroll({
           if (previousMedia) {
             tl.to(
               previousMedia,
-              { scale: 1.04, opacity: 0.4, duration: 0.8, ease: "none" },
+              {
+                scale: 1.04,
+                opacity: 0.4,
+                duration: panelInDuration,
+                ease: "none",
+              },
               transitionAt,
             );
           }
@@ -721,18 +999,20 @@ export function HeroScroll({
           .fromTo(
             historyScene,
             { opacity: 0, y: 60 },
-            { opacity: 1, y: 0, duration: 1.2, ease: "none" },
-            "history-=1.2",
+            { opacity: 1, y: 0, duration: historyCrossfadeDuration, ease: "none" },
+            // Crossfade en la última media pantalla del proyecto 4, no
+            // durante toda su vista.
+            `history-=${historyCrossfadeDuration}`,
           )
           .to(
             projectsScene,
-            { opacity: 0, duration: 1, ease: "none" },
-            "history-=1",
+            { opacity: 0, duration: historyCrossfadeDuration, ease: "none" },
+            `history-=${historyCrossfadeDuration}`,
           );
 
         tl.addLabel("depart", `history+=${holdDuration}`);
         tl.addLabel("timeline", `depart+=${transitionDuration}`);
-        tl.addLabel("painted", `timeline+=${travelDuration}`);
+        tl.addLabel("painted", `timeline+=${travelScreens()}`);
         tl.addLabel("outro", `painted+=${exitDuration}`);
         tl.addLabel("cleared", `outro+=${clearDuration}`);
 
@@ -743,30 +1023,19 @@ export function HeroScroll({
             {
               x: () => {
                 const wrap = historyTitle.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
+                if (!wrap) return 0;
                 return (
-                  wrapRect.left +
+                  layoutOffsetWithinStage(wrap, "offsetLeft") +
                   (historyTitle.offsetWidth * TITLE_FINAL_SCALE) / 2 -
-                  (wrapRect.left +
-                    historyTitle.offsetLeft +
+                  (layoutOffsetWithinStage(historyTitle, "offsetLeft") +
                     historyTitle.offsetWidth / 2)
                 );
               },
-              y: () => {
-                const wrap = historyTitle.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.top +
-                  HEADER_OFFSET +
-                  (historyTitle.offsetHeight * TITLE_FINAL_SCALE) / 2 -
-                  (wrapRect.top +
-                    historyTitle.offsetTop +
-                    historyTitle.offsetHeight / 2)
-                );
-              },
+              y: () =>
+                HEADER_OFFSET +
+                (historyTitle.offsetHeight * TITLE_FINAL_SCALE) / 2 -
+                (layoutOffsetWithinStage(historyTitle, "offsetTop") +
+                  historyTitle.offsetHeight / 2),
               scale: TITLE_FINAL_SCALE,
               duration: transitionDuration,
               ease: "none",
@@ -791,32 +1060,14 @@ export function HeroScroll({
             historyArrow,
             {
               scale: SHIP_FINAL_SCALE,
-              x: () => {
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.left +
-                  stageRect.width / 2 -
-                  (wrapRect.left +
-                    historyArrow.offsetLeft +
-                    historyArrow.offsetWidth / 2)
-                );
-              },
-              y: () => {
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                const stageRect = stage.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.top +
-                  stageRect.height * 0.78 -
-                  (wrapRect.top +
-                    historyArrow.offsetTop +
-                    historyArrow.offsetHeight / 2)
-                );
-              },
+              x: () =>
+                stage.offsetWidth / 2 -
+                (layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2),
+              y: () =>
+                stage.offsetHeight * 0.78 -
+                (layoutOffsetWithinStage(historyArrow, "offsetTop") +
+                  historyArrow.offsetHeight / 2),
               duration: transitionDuration,
               ease: "none",
             },
@@ -826,54 +1077,28 @@ export function HeroScroll({
 
         if (timelineTrack) {
           const timelineWrap = timelineScene?.querySelector<HTMLElement>(".wrap");
-          const shipCenterX = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return stageRect.left + stageRect.width / 2;
-          };
-          const shipCenterY = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return stageRect.top + stageRect.height * 0.78;
-          };
-          const nodePositions = (() => {
-            let cursor = timelineNodes[0] ? nodeStep(timelineNodes[0]) : 384;
-            return timelineNodes.map((node) => {
-              const position = cursor;
-              cursor += nodeStep(node);
-              return position;
-            });
-          })();
-          const trailingGap = timelineNodes[timelineNodes.length - 1]
-            ? nodeStep(timelineNodes[timelineNodes.length - 1])
-            : 384;
-          const travelDistance = () =>
-            nodePositions.length
-              ? nodePositions[nodePositions.length - 1] + trailingGap
-              : stage.getBoundingClientRect().width * 0.45;
-          const exitPaintDistance = trailingGap;
-          const trackWidth = () => {
-            const stageRect = stage.getBoundingClientRect();
-            return (
-              stageRect.right -
-              shipCenterX() +
-              travelDistance() +
-              exitPaintDistance +
-              48
-            );
-          };
+          // Centros de la nave en coordenadas de layout del stage (ver
+          // layoutOffsetWithinStage): sin rects, el origen no depende del
+          // estado del pin durante el refresh.
+          const shipCenterX = () => stage.offsetWidth / 2;
+          const shipCenterY = () => stage.offsetHeight * 0.78;
+          // `nodePositions`, `travelDistance`, `trailingGap` y `trackWidth`
+          // viven en el scope del motor: el onUpdate y el refresh los reusan
+          // sin volver a medir.
 
           tl.set(
             timelineTrack,
             {
-              left: () => {
-                const wrapRect = timelineWrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return shipCenterX() - wrapRect.left;
-              },
-              top: () => {
-                const wrapRect = timelineWrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return shipCenterY() - wrapRect.top;
-              },
+              left: () =>
+                timelineWrap
+                  ? shipCenterX() -
+                    layoutOffsetWithinStage(timelineWrap, "offsetLeft")
+                  : 0,
+              top: () =>
+                timelineWrap
+                  ? shipCenterY() -
+                    layoutOffsetWithinStage(timelineWrap, "offsetTop")
+                  : 0,
               width: trackWidth,
             },
             "depart",
@@ -888,7 +1113,7 @@ export function HeroScroll({
             { x: 0 },
             {
               x: () => -travelDistance(),
-              duration: travelDuration,
+              duration: travelScreens(),
               ease: "none",
             },
             "timeline",
@@ -928,19 +1153,11 @@ export function HeroScroll({
           tl.to(
             historyArrow,
             {
-              x: () => {
-                const stageRect = stage.getBoundingClientRect();
-                const wrap = historyArrow.closest<HTMLElement>(".wrap");
-                const wrapRect = wrap?.getBoundingClientRect();
-                if (!wrapRect) return 0;
-                return (
-                  stageRect.right +
-                  200 -
-                  (wrapRect.left +
-                    historyArrow.offsetLeft +
-                    historyArrow.offsetWidth / 2)
-                );
-              },
+              x: () =>
+                stage.offsetWidth +
+                200 -
+                (layoutOffsetWithinStage(historyArrow, "offsetLeft") +
+                  historyArrow.offsetWidth / 2),
               duration: exitDuration,
               ease: "none",
             },
@@ -1002,10 +1219,7 @@ export function HeroScroll({
         // bloques entre sí. La duración se calcula para que la extensión del
         // pin (proporcional a la duración total, ver la config del trigger)
         // sea ese recorrido.
-        const revealLen = () =>
-          Math.max(0, Math.round(stage.clientHeight) - HEADER_HEIGHT);
-        const revealDuration =
-          (revealLen() * baseDuration) / Math.max(1, travel() * 1.2);
+        revealDuration = computeRevealDuration();
         const curtainShift = () => Math.round(stage.clientWidth * 0.2);
         const aboutRail =
           aboutStory?.querySelector<HTMLElement>("[data-about-rail]") ?? null;
@@ -1018,10 +1232,15 @@ export function HeroScroll({
               x: curtainShift,
               opacity: 0,
               ease: "none",
-              duration: revealDuration,
+              duration: revealDuration * 0.8,
             },
             "preview",
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0,
+            span: 0.8,
+          });
         }
         if (aboutPortrait) {
           tl.to(
@@ -1030,10 +1249,15 @@ export function HeroScroll({
               x: () => -curtainShift(),
               opacity: 0,
               ease: "none",
-              duration: revealDuration,
+              duration: revealDuration * 0.8,
             },
             "preview",
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0,
+            span: 0.8,
+          });
         }
         if (aboutRail) {
           tl.fromTo(
@@ -1042,7 +1266,17 @@ export function HeroScroll({
             { opacity: 1, ease: "none", duration: revealDuration * 0.4 },
             `preview+=${revealDuration * 0.6}`,
           );
+          revealTweens.push({
+            tween: tl.recent() as gsap.core.Tween,
+            at: 0.6,
+            span: 0.4,
+          });
         }
+
+        // El tramo final ya tiene sus duraciones: se recalcula el pin con la
+        // fórmula completa (la primera evaluación del trigger fue parcial,
+        // antes de construir la revelación).
+        tl.scrollTrigger?.refresh();
 
         // El fondo opaco de los títulos queda transparente durante toda la
         // transición (se veía como barras negras sobre el retrato) y vuelve al
@@ -1093,9 +1327,49 @@ export function HeroScroll({
           goToProgress((tl.labels.projects ?? 0) / (tl.duration() || 1));
         };
 
+        // Único handler de anclas del sitio (fase de captura): mapea los
+        // destinos del header a paradas del pin, delega Contacto a su región
+        // y deja el scroll nativo como fallback.
         const onInternalLink = (event: Event) => {
+          if (event.defaultPrevented) return;
+          if (event instanceof MouseEvent) {
+            if (event.button !== 0) return;
+            if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+              return;
+            }
+          }
           const anchor = (event.target as HTMLElement | null)?.closest("a");
           if (!anchor) return;
+          // Los anclas del caso navegan su propio scroller: no se tocan.
+          if (anchor.closest(".case")) return;
+
+          const section = anchor.dataset.targetSection;
+          if (section === "contact") {
+            // Contacto aterriza en el H2 formado (preview de B). La región
+            // de contacto cancela el evento si está activa; si no (mobile o
+            // reduced motion), cae al ancla nativa.
+            const request = new CustomEvent("contact:goto", {
+              detail: { stop: "preview" },
+              cancelable: true,
+            });
+            if (!window.dispatchEvent(request) || request.defaultPrevented) {
+              event.preventDefault();
+            }
+            return;
+          }
+          const sectionLabel =
+            section === "projects"
+              ? "projects"
+              : section === "experience"
+                ? "timeline"
+                : section === "about"
+                  ? "preview"
+                  : null;
+          if (sectionLabel && tl.labels[sectionLabel] !== undefined) {
+            event.preventDefault();
+            goToProgress(tl.labels[sectionLabel] / (tl.duration() || 1));
+            return;
+          }
 
           // "Sobre mí" aterriza en la preview (última escena del stage), no
           // directo en la sección de información: así entra por la misma
@@ -1127,6 +1401,21 @@ export function HeroScroll({
             }
             return;
           }
+
+          // Anclas internas restantes: scroll suave sin crear entrada de
+          // historial (una entrada de ancla deja el slot del modal sin
+          // restaurar y el caso queda montado sobre la home).
+          const href = anchor.getAttribute("href");
+          if (!href || !href.startsWith("#") || href === "#") return;
+          const target = document.getElementById(href.slice(1));
+          if (!target) return;
+          event.preventDefault();
+          target.scrollIntoView({
+            behavior: window.matchMedia(REDUCED_MOTION_QUERY).matches
+              ? "auto"
+              : "smooth",
+          });
+          window.history.replaceState(window.history.state, "", href);
         };
 
         // Mientras el caso de estudio está abierto como overlay, el pin queda
@@ -1137,6 +1426,9 @@ export function HeroScroll({
         let caseScrollY = 0;
         const onCaseOpen = () => {
           casePaused = true;
+          // Un skip pendiente de antes de abrir no debe comerse el gesto
+          // posterior a la vuelta.
+          skipSnapAt = null;
           caseScrollY = window.scrollY;
           tl.scrollTrigger?.disable(false);
         };
@@ -1144,15 +1436,22 @@ export function HeroScroll({
           casePaused = false;
           const trigger = tl.scrollTrigger;
           if (!trigger) return;
-          const html = document.documentElement;
-          const previousBehavior = html.style.scrollBehavior;
-          html.style.scrollBehavior = "auto";
-          window.scrollTo(0, caseScrollY);
-          html.style.scrollBehavior = previousBehavior;
-          skipSnapOnce = true;
+          // Primero se re-habilita el trigger: su refresh interno re-deriva el
+          // ancla desde el progreso (y puede hacerlo con el scroll temporal en
+          // 0). El ancla y el skip se fijan después, sobre el estado final.
           trigger.enable(false);
           ScrollTrigger.update();
-          settledProgress = trigger.progress;
+          scrollToY(caseScrollY, { instant: true });
+          const restored = Math.min(
+            1,
+            Math.max(
+              0,
+              (caseScrollY - trigger.start) /
+                Math.max(1, trigger.end - trigger.start),
+            ),
+          );
+          settledProgress = restored;
+          skipSnapAt = restored;
         };
 
         window.addEventListener("keydown", onKeyDown);
@@ -1162,18 +1461,24 @@ export function HeroScroll({
         ctaLink?.addEventListener("click", goToProjects);
         return () => {
           if (motionTimer) clearTimeout(motionTimer);
+          stopResizeAnchor();
           window.removeEventListener("keydown", onKeyDown);
           window.removeEventListener("case:open", onCaseOpen);
           window.removeEventListener("case:close", onCaseClose);
           document.removeEventListener("click", onInternalLink, true);
           ctaLink?.removeEventListener("click", goToProjects);
-          if (aboutStory?.parentElement) aboutStory.parentElement.style.pointerEvents = "";
+          aboutStory?.parentElement?.removeAttribute("inert");
           aboutHeads.forEach((head) => {
             head.style.backgroundColor = "";
           });
           setRevealLineDriver(null);
           setIntroVisible(false);
           setParticles(false);
+          window.dispatchEvent(
+            new CustomEvent("hero:visibility", { detail: { visible: true } }),
+          );
+          debugPainter.dispose();
+          debugEl?.remove();
         };
       },
     );
@@ -1182,18 +1487,17 @@ export function HeroScroll({
   }, []);
 
   return (
-    <div className="hero-stage" ref={stageRef}>
-      <div className="hero-scene hero-scene--hero" data-scene="hero">
+    <div className="hero-stage" data-state="hero" ref={stageRef}>
+      <div className="hero-scene hero-scene--hero">
         {hero}
       </div>
 
-      <div className="hero-scene hero-scene--next" data-scene="intro">
+      <div className="hero-scene hero-scene--next">
         {intro}
       </div>
 
       <div
         className="hero-scene hero-scene--projects"
-        data-scene="projects"
         id="proyectos"
       >
         <div className="projects-viewport">
@@ -1215,7 +1519,6 @@ export function HeroScroll({
                     <div
                       className="project-panel__media"
                       aria-hidden="true"
-                      data-project-media={project.index}
                       style={{ backgroundImage: `url("${project.image}")` }}
                     />
                     <span className="project-panel__image-label mono-label">
@@ -1303,7 +1606,6 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--history"
-        data-scene="history"
         aria-labelledby="history-title"
       >
         {historyIntro}
@@ -1311,16 +1613,14 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--timeline"
-        data-scene="timeline"
         id="experiencia"
-        aria-labelledby="history-title"
+        aria-label="Experiencia y formación"
       >
         {timelineIntro}
       </div>
 
       <div
         className="hero-scene hero-scene--about"
-        data-scene="about"
         aria-labelledby="about-title"
       >
         {aboutIntro}

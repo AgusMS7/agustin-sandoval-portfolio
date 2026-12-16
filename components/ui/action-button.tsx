@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import styles from "./action-button.module.css";
 
-export type ActionTone = "accent" | "ink" | "brand" | "wip" | "muted";
+type ActionTone = "accent" | "ink" | "brand" | "wip" | "muted";
 
 const TONE_CLASS: Record<ActionTone, string> = {
   accent: styles.toneAccent,
@@ -61,7 +61,7 @@ export function ActionButton({
         {label}
         {hint ? <span className={styles.hint}>{" "}{hint}</span> : null}
       </span>
-      <span className={styles.icon} data-action-icon aria-hidden="true">
+      <span className={styles.icon} aria-hidden="true">
         {icon}
       </span>
       {children}

@@ -1,24 +1,22 @@
-export type ProjectStatus = "live" | "demo" | "wip" | "closed";
+type ProjectStatus = "live" | "demo" | "wip" | "closed";
 
-export type Project = {
+type Project = {
   index: string;
   title: string;
   status: ProjectStatus;
   statusLabel: string;
   description: string;
-  context: string;
   year: string;
   stack: string[];
   image?: string;
   imageSide?: "left" | "right";
   linkLabel?: string;
   evidence?: { value: string; label: string }[];
-  evidenceNote?: string;
   href: string;
   external: boolean;
 };
 
-export type TimelineItem = {
+type TimelineItem = {
   year: string;
   title: string;
   description: string;
@@ -29,16 +27,10 @@ export type TimelineItem = {
 
 const hospitalMilitarUrl = "https://hospital-militar.fullsalud.com.ar/";
 
-export type TimelineMilestone = {
+type TimelineMilestone = {
   id: string;
   width: number;
   items: TimelineItem[];
-};
-
-export type Principle = {
-  index: string;
-  title: string;
-  description: string;
 };
 
 export const site = {
@@ -48,7 +40,6 @@ export const site = {
   github: "https://github.com/AgusMS7",
   linkedin: "https://www.linkedin.com/in/agustin-sandoval7/",
   location: "Mendoza, Argentina",
-  availability: "Disponible full-time. Remoto o Mendoza, Argentina. Inglés B2.",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://agustinsandoval.is-a.dev",
 } as const;
 
@@ -60,7 +51,6 @@ export const projects: Project[] = [
     statusLabel: "En desarrollo",
     description:
       "Mi producto estrella. Groasis es una plataforma integral para negocios de estética que combina una agenda inteligente, automatización de reservas y herramientas de gestión con un marketplace donde los clientes pueden descubrir profesionales y encontrar servicios. Un proyecto propio en el que diseño y desarrollo una solución para simplificar la operación de los negocios y mejorar la experiencia de sus clientes.",
-    context: "Producto propio",
     year: "2026",
     stack: ["Next.js", "Prisma", "PostgreSQL", "Auth.js"],
     image: "/images/groasis/groasis-hero.jpg",
@@ -70,7 +60,6 @@ export const projects: Project[] = [
       { value: "13", label: "tablas con RLS" },
       { value: "291", label: "tests" },
     ],
-    evidenceNote: "verificado 2026-12",
     href: "/proyectos/groasis",
     external: false,
   },
@@ -81,7 +70,6 @@ export const projects: Project[] = [
     statusLabel: "Demo",
     description:
       "Una biblioteca propia de recuerdos elegidos. Nació como una solución a medida para una clienta y hoy cada cliente recibe su deploy, su carpeta de Drive y su nombre en la biblioteca. Convierte fotos y videos de Google Drive en álbumes organizados por fecha, con una experiencia cálida e intuitiva que se recorre desde la computadora, el celular o la televisión.",
-    context: "Cliente",
     year: "2026",
     stack: ["Next.js", "Drive API", "Vercel"],
     image: "/images/vestoria/home.webp",
@@ -96,7 +84,6 @@ export const projects: Project[] = [
     statusLabel: "Demo",
     description:
       "Lo que comenzó como un proyecto universitario se convirtió en una demo funcional de una tienda de instrumentos musicales. Rediseñé la experiencia desde cero, incorporé búsqueda, filtros y un panel de administración, y construí un backend propio con una base de datos relacional. También integré Docker y publiqué todo con servicios gratuitos para que cualquiera pueda explorar el catálogo y probar sus funcionalidades. Un proyecto individual que refleja mi evolución como desarrollador full-stack, con especial foco en backend y calidad de código.",
-    context: "Académico",
     year: "2025–2026",
     stack: ["React", "Spring Boot", "PostgreSQL", "Docker"],
     image: "/images/symphoniac/home.webp",
@@ -111,7 +98,6 @@ export const projects: Project[] = [
     statusLabel: "Cerrado",
     description:
       "Un sistema de gestión pensado para operar un restaurante de punta a punta, no solo para mostrar sus productos. Sabroso conecta la gestión de sucursales, pedidos, cocina, caja, delivery y stock con un marketplace propio, donde los clientes pueden comprar y pagar online mediante Mercado Pago. El mayor desafío fue diseñar la lógica de negocio que hace posible que todas estas áreas trabajen en conjunto, respetando las reglas y necesidades de cada sucursal. Un proyecto desarrollado en equipo que aborda la complejidad de llevar la operación de un restaurante a un mismo sistema.",
-    context: "Proyecto final",
     year: "2025",
     stack: ["NestJS", "React", "PostgreSQL", "Auth0"],
     image: "/images/sabroso/home.png",
@@ -126,49 +112,10 @@ export const projects: Project[] = [
     statusLabel: "En producción",
     description:
       "Pasantía frontend: landing y turnero operativo. Último mes con dos personas a cargo.",
-    context: "Pasantía",
     year: "2025–26",
     stack: ["Next.js", "NextAuth", "Redux"],
     href: hospitalMilitarUrl,
     external: true,
-  },
-];
-
-export const timeline: TimelineItem[] = [
-  {
-    year: "2026",
-    title: "RST · Frontend",
-    description:
-      "Landing y turnero para el Hospital Militar. Último mes a cargo de la landing con dos personas.",
-    meta: "Next.js · NextAuth · Redux",
-  },
-  {
-    year: "2026",
-    title: "Groasis · Producto propio",
-    description:
-      "Gestión para negocios de estética. 19 modelos, RLS en 13 tablas y 23 archivos de test.",
-    meta: "Next.js · Prisma · PostgreSQL",
-  },
-  {
-    year: "2025",
-    title: "TUP · UTN Mendoza",
-    description:
-      "Egreso de la Tecnicatura Universitaria en Programación. Antes, primer año de Ingeniería en Sistemas.",
-    meta: "Formación",
-  },
-  {
-    year: "2025",
-    title: "Sabroso · Proyecto final",
-    description:
-      "Gestión de restaurantes en equipo de 3. Modelo de negocio, sucursales, promociones y ajustes de base.",
-    meta: "NestJS · React · PostgreSQL",
-  },
-  {
-    year: "2022",
-    title: "Bonafide · Atención al público",
-    description:
-      "Mozo, barista y caja. Cuenta diaria con Maxirest. Seis meses de trato directo con clientes.",
-    meta: "Trabajo · Operaciones",
   },
 ];
 
@@ -296,20 +243,19 @@ export type AboutLink = {
     | { type: "external"; href: string };
 };
 
-export type AboutQuestion = {
+type AboutQuestion = {
   question: string;
   answer: string;
   links?: AboutLink[];
 };
 
-export type AboutToolGroup = {
+type AboutToolGroup = {
   title: string;
   items: string[];
 };
 
 export type AboutBlock = {
   id: string;
-  eyebrow: string;
   title: string;
   intro: string[];
   closing?: string;
@@ -322,7 +268,6 @@ export type AboutBlock = {
 export const aboutBlocks: AboutBlock[] = [
   {
     id: "quien-soy",
-    eyebrow: "1. Quién soy",
     title: "Quién soy",
     intro: [
       "¡Hola! Soy Agustín Sandoval, desarrollador full-stack con criterio de negocio.",
@@ -344,7 +289,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "mi-recorrido",
-    eyebrow: "2. Mi recorrido",
     title: "Mi recorrido",
     intro: [
       "Mi relación con la tecnología empezó mucho antes de trabajar como desarrollador. Desde chico me interesó entender cómo funcionaban las cosas, tanto el software como el hardware. Mi primera computadora llegó cuando tenía 8 años y, con el tiempo, esa curiosidad se convirtió en una forma de aprender y resolver problemas.",
@@ -393,7 +337,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "como-trabajo",
-    eyebrow: "3. Cómo trabajo",
     title: "Cómo trabajo",
     intro: [
       "Me gusta involucrarme en el problema antes que en la tecnología. Intento comprender qué necesita cada persona, cómo se realizan las tareas y qué condiciones tiene que cumplir la solución. A partir de ahí organizo el trabajo y tomo decisiones que tengan sentido para el producto y sus usuarios.",
@@ -433,7 +376,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "herramientas",
-    eyebrow: "4. Mis herramientas y habilidades",
     title: "Mis herramientas y habilidades",
     intro: [
       "Empecé a programar a los 13 años, durante la secundaria. Esa formación me permitió desarrollar el pensamiento lógico, comprender cómo funcionan las computadoras y los sistemas, y adquirir técnicas de estudio que hoy utilizo para aprender nuevas tecnologías. Con el tiempo, la universidad y mis proyectos me ayudaron a convertir esas bases en habilidades prácticas. Me gusta investigar, comprender los fundamentos y encontrar la manera de incorporar nuevas herramientas según las necesidades de cada proyecto.",
@@ -475,7 +417,6 @@ export const aboutBlocks: AboutBlock[] = [
   },
   {
     id: "ultima-experiencia",
-    eyebrow: "5. Última experiencia y lo que viene",
     title: "Última experiencia y lo que viene",
     intro: [
       "Mi experiencia más reciente fue en RST (Red de Salud Tecnológica), donde participé en el desarrollo de sistemas para un entorno real y trabajé junto a un equipo de siete personas.",
@@ -524,26 +465,5 @@ export const aboutBlocks: AboutBlock[] = [
         ],
       },
     ],
-  },
-];
-
-export const principles: Principle[] = [
-  {
-    index: "01",
-    title: "Producto primero",
-    description:
-      "Entiendo el negocio, los roles y el flujo antes de elegir la tecnología. La pantalla es la última consecuencia.",
-  },
-  {
-    index: "02",
-    title: "Datos con criterio",
-    description:
-      "Modelo relaciones, permisos y reglas. Un backend ordenado no es un detalle: es lo que hace que el producto aguante.",
-  },
-  {
-    index: "03",
-    title: "De punta a punta",
-    description:
-      "UI, API, base de datos y deploy. Puedo moverme en toda la capa y hablar el idioma de cada parte.",
   },
 ];

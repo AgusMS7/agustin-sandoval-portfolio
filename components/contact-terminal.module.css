@@ -268,18 +268,6 @@
   cursor: default;
 }
 
-.formError {
-  margin: 12px 0 0;
-  color: var(--wip);
-  font-size: 11px;
-}
-
-.formError a {
-  color: var(--ink);
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-}
-
 /* ── Recibo ────────────────────────────────────────────────────────────── */
 
 .receipt {

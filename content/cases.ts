@@ -1,12 +1,10 @@
-import type { ProjectStatus } from "@/content/site";
-
 /**
  * Modelo de un caso de estudio. El contenido es data pura: el índice del caso
  * se deriva de las secciones y subsecciones, sin listas paralelas que puedan
  * desincronizarse del copy.
  */
 
-export type CaseFigure = {
+type CaseFigure = {
   /** Referencia corta del recurso. Opcional: el epígrafe va solo en caption. */
   label?: string;
   caption: string;
@@ -17,7 +15,7 @@ export type CaseFigure = {
   height?: number;
 };
 
-export type CaseListItem = {
+type CaseListItem = {
   label: string;
   value: string;
 };
@@ -36,7 +34,7 @@ export type CaseBlock =
   | { type: "list"; items: CaseListItem[] }
   | { type: "video"; src: string; title: string; caption?: string };
 
-export type CaseSubsection = {
+type CaseSubsection = {
   id: string;
   number: string;
   title: string;
@@ -53,22 +51,12 @@ export type CaseSection = {
 
 export type CaseStudy = {
   slug: string;
-  index: string;
   /** Nombre corto para metadata y navegación. */
   title: string;
-  /** Titular completo del caso (h1). */
-  headline: string;
   /** Resumen corto para metadata. */
   tagline: string;
-  status: ProjectStatus;
-  statusLabel: string;
-  year: string;
-  context: string;
-  /** Rol y alcance, en una línea. */
-  role: string;
   image: string;
   imageAlt: string;
-  heroCaption: CaseFigure;
   repo?: string;
   demo?: string;
   sections: CaseSection[];
@@ -82,7 +70,7 @@ export const caseSlugs = [
   "rst-hospital-militar",
 ] as const;
 
-export type CaseSlug = (typeof caseSlugs)[number];
+type CaseSlug = (typeof caseSlugs)[number];
 
 const p = (text: string): CaseBlock => ({ type: "paragraph", text });
 
@@ -90,21 +78,10 @@ const figure = (figure: CaseFigure): CaseBlock => ({ type: "figure", figure });
 
 const groasis: CaseStudy = {
   slug: "groasis",
-  index: "01",
   title: "Groasis",
-  headline: "Groasis: la operación de un negocio de estética como estado",
   tagline: "El sistema operativo del negocio de estética.",
-  status: "wip",
-  statusLabel: "En desarrollo",
-  year: "2026",
-  context: "Producto propio",
-  role: "Producto propio e individual; producto, diseño y desarrollo full-stack.",
   image: "/images/groasis/hero.webp",
   imageAlt: "Groasis: imagen de portada del caso",
-  heroCaption: {
-    caption:
-      "La experiencia pública convierte la búsqueda en una decisión: el cliente elige servicio, ubicación y horario, y ve los negocios que encajan.",
-  },
   repo: "https://github.com/AgusMS7/groasis-gestion-negocio",
   sections: [
     {
@@ -404,21 +381,10 @@ const groasis: CaseStudy = {
 
 const vestoria: CaseStudy = {
   slug: "vestoria",
-  index: "02",
   title: "Vestoria",
-  headline: "Vestoria: una biblioteca de recuerdos elegidos",
   tagline: "Una biblioteca propia de recuerdos elegidos.",
-  status: "demo",
-  statusLabel: "Demo",
-  year: "2026",
-  context: "Cliente",
-  role: "Trabajo individual; diseño, desarrollo, deploy y relación con la clienta.",
   image: "/images/vestoria/home.webp",
   imageAlt: "Biblioteca de Vestoria con estantes por categoría, álbumes y portadas",
-  heroCaption: {
-    caption:
-      "Los estantes por categoría convierten las carpetas de Drive en una biblioteca: cada álbum muestra su portada y cuántos medios tiene.",
-  },
   demo: "https://vestoria-demo.vercel.app",
   repo: "https://github.com/AgusMS7/vestoria-biblioteca-digital",
   sections: [
@@ -664,22 +630,11 @@ const vestoria: CaseStudy = {
 
 const symphoniac: CaseStudy = {
   slug: "symphoniac",
-  index: "03",
   title: "Symphoniac",
-  headline: "De un proyecto universitario a una demo funcional",
   tagline: "De un proyecto universitario a una demo funcional.",
-  status: "demo",
-  statusLabel: "Demo",
-  year: "2025–2026",
-  context: "Académico",
-  role: "Full-stack individual con foco en backend: frontend, API, base, Docker, tests, CI y publicación.",
   image: "/images/symphoniac/productos.webp",
   imageAlt:
     "Catálogo de Symphoniac con filtros, búsqueda y grilla de instrumentos musicales",
-  heroCaption: {
-    caption:
-      "El catálogo resuelve búsqueda, filtro y paginación en una sola vista; los datos son ficticios.",
-  },
   repo: "https://github.com/AgusMS7/symphoniac",
   demo: "https://symphoniac-demo.vercel.app",
   sections: [
@@ -947,23 +902,11 @@ const symphoniac: CaseStudy = {
 
 const sabroso: CaseStudy = {
   slug: "sabroso",
-  index: "04",
   title: "Sabroso",
-  headline:
-    "Sabroso: la operación del restaurante sobre un solo modelo de datos",
   tagline: "La operación del restaurante sobre un solo modelo de datos.",
-  status: "closed",
-  statusLabel: "Cerrado",
-  year: "2025",
-  context: "Académico · Equipo",
-  role: "Equipo de tres; los tres recorrieron todo el código en algún momento: backend, frontend, modelo de datos, roles, PDFs y pedidos.",
   image: "/images/sabroso/catalog.png",
   imageAlt:
     "Catálogo público de Sabroso con productos elaborados e insumos, y filtros por tipo, categoría y precio",
-  heroCaption: {
-    caption:
-      "El catálogo público reúne productos elaborados e insumos; los filtros acotan por tipo, categoría y precio. Es la entrada del cliente a la misma operación que después ven caja, cocina y administración.",
-  },
   repo: "https://github.com/AgusMS7/sabroso",
   sections: [
     {

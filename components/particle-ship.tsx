@@ -8,8 +8,9 @@ import {
   type CSSProperties,
 } from "react";
 import styles from "./particle-ship.module.css";
+import { MOTION_QUERY, REDUCED_MOTION_QUERY } from "./motion-config";
 
-export type ParticleShipProps = {
+type ParticleShipProps = {
   size?: number | string;
   angle?: number;
   outlineColor?: string;
@@ -96,13 +97,12 @@ export function ParticleShip({
   const running = active ?? sceneActive;
 
   useEffect(() => {
-    const motion = window.matchMedia(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-    );
+    const motion = window.matchMedia(MOTION_QUERY);
     const sync = () => {
-      const inHistory = Boolean(
-        document.querySelector(".hero-stage")?.classList.contains("is-history"),
+      const state = document.querySelector(".hero-stage")?.getAttribute(
+        "data-state",
       );
+      const inHistory = state === "history" || state === "timeline";
       setSceneActive(motion.matches && inHistory);
     };
     const onVisibility = (event: Event) => {
@@ -122,7 +122,7 @@ export function ParticleShip({
   }, []);
 
   useEffect(() => {
-    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const query = window.matchMedia(REDUCED_MOTION_QUERY);
     const sync = () => setReduceMotion(query.matches);
     sync();
     query.addEventListener("change", sync);
@@ -361,13 +361,11 @@ export function ParticleShip({
       className={[styles.root, className].filter(Boolean).join(" ")}
       style={rootStyle}
       aria-hidden="true"
-      data-particle-ship=""
       data-active={running ? "true" : "false"}
     >
       <canvas ref={canvasRef} className={styles.canvas} />
       <span
         className={styles.ship}
-        data-ship=""
         data-active={running ? "true" : "false"}
       >
         <span className={styles.backdrop}>

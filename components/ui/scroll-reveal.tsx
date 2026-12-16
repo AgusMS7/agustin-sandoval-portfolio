@@ -11,9 +11,10 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import styles from "./scroll-reveal.module.css";
 
-export type ScrollRevealProps = {
+type ScrollRevealProps = {
   children: ReactNode;
   /** Clase extra para el contenedor (tipografía, color, ancho). */
   className?: string;
@@ -265,7 +266,7 @@ export function ScrollReveal({
     if (!root) return;
     if (
       typeof window === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      window.matchMedia(REDUCED_MOTION_QUERY).matches
     ) {
       return;
     }
@@ -422,7 +423,7 @@ export function ScrollReveal({
 
   if (!split) {
     return (
-      <div ref={divRef} className={rootClassName} data-scroll-reveal>
+      <div ref={divRef} className={rootClassName}>
         {content}
       </div>
     );
@@ -432,7 +433,6 @@ export function ScrollReveal({
     <span
       ref={spanRef}
       className={rootClassName}
-      data-scroll-reveal
       data-rotated={rotation ? "" : undefined}
     >
       {content}

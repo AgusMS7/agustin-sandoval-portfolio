@@ -4,13 +4,16 @@ import { useEffect, useRef, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import type { StrokeTextHandle } from "@/components/ui/stroke-text";
+import { MOTION_QUERY, SNAP_DELAY, SNAP_DURATION, SNAP_EASE, SNAP_EPS, headerHeight } from "@/components/motion-config";
+import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
+import { createDebugPainter } from "@/components/debug-paint";
+import { scrollToY } from "@/lib/scroll";
 
 type ContactChapterProps = {
   children: ReactNode;
   terminal?: ReactNode;
 };
 
-const HEADER_HEIGHT = 76;
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
 const easeOutCubic = (value: number) => 1 - Math.pow(1 - value, 3);
 const easeInOutCubic = (value: number) =>
@@ -25,9 +28,11 @@ const easeInOutCubic = (value: number) =>
 // ocurren con el scroll y terminan en la parada de 10. La vuelta es la inversa.
 const FORM_PREROLL = 0; // arranca apenas el stage se pega
 const LEAD_START = 0; // desde dónde arranca el formado dentro de q
-const FORM_SPAN = 0.35; // tramo de q que dura el outline + ícono (menor = más rápido)
+const FORM_SPAN = 0.5; // tramo de q que dura el outline + ícono: la mitad del pin, una pantalla por página
 const APPEAR_SPAN = 0.1; // tramo del fade + escala inicial (menor = más rápido)
-const DOCK_AT = 0.7; // desde dónde el H2 se ancla y la terminal se abre
+// La segunda página (dock del H2 + apertura de la terminal) arranca donde
+// termina la formación: media pantalla cada una, sin zona muerta entre las dos.
+const DOCK_AT = FORM_SPAN;
 
 // Animación con tiempo (no atada al scroll): wipe del relleno + retiro del
 // outline. Valores editables.
@@ -82,9 +87,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
     if (!chapter) return;
 
     const mm = gsap.matchMedia();
-    mm.add(
-      "(min-width: 721px) and (prefers-reduced-motion: no-preference)",
-      () => {
+    mm.add(MOTION_QUERY, () => {
         gsap.registerPlugin(ScrollTrigger);
 
         // Limpieza de triggers viejos sobre el capítulo o la sección 09: con
@@ -104,6 +107,10 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         });
 
         const lead = chapter.querySelector<HTMLElement>("[data-preview-lead]");
+        // Stage fijado con pin de GSAP (mismo mecanismo que el hero): el
+        // capítulo ya reserva el recorrido, así que el pin no agrega espaciado.
+        const stageEl =
+          chapter.querySelector<HTMLElement>(".contact-chapter__stage");
         const strokeTexts = lead
           ? Array.from(
               lead.querySelectorAll<HTMLElement & StrokeTextHandle>(
@@ -115,6 +122,8 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         // Terminal de 11 montada en el mismo stage y el ícono de 10 que se
         // dibuja durante el formado (09→10).
         const terminalEl = chapter.querySelector<HTMLElement>("[data-terminal]");
+        const footerScene =
+          chapter.querySelector<HTMLElement>("[data-footer-scene]");
         const terminalContent = terminalEl
           ? Array.from(
               terminalEl.querySelectorAll<HTMLElement>("[data-terminal-content]"),
@@ -163,7 +172,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         const stickyTravel = () =>
           storyWrap && aboutStory
             ? Math.max(0, storyWrap.offsetHeight - aboutStory.offsetHeight)
-            : Math.max(0, window.innerHeight - HEADER_HEIGHT);
+            : Math.max(0, window.innerHeight - headerHeight());
 
         // Parada 05: el bloque 05 justo debajo del header una vez liberado el
         // sticky (la misma posición a la que llega el click en el último item
@@ -179,13 +188,41 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           if (!lastBlock) return layoutTop(chapter);
           const naturalTop =
             layoutTop(lastBlock) - (aboutStory?.offsetTop ?? 0);
-          return naturalTop + stickyTravel() - HEADER_HEIGHT;
+          return naturalTop + stickyTravel() - headerHeight();
         };
 
         // Última parada asentada. `null` = todavía no hubo snap desde que se
         // entró al rango: el primer gesto hacia abajo cae en 05 (gracia ante
         // overshoot) y no salta directo a 10.
         let settled: number | null = null;
+        // Skip del próximo snap para la navegación programática del header:
+        // mismo contrato que la región A (una vez, cerca de la posición).
+        let skipSnapAt: number | null = null;
+        // Conserva el progreso al redimensionar (mismo helper que el hero).
+        const resizeAnchor = createResizeAnchor();
+        // Modo debug (?debug=1): markers y una caja con progreso, settled y
+        // la parada de preview.
+        const debug =
+          new URLSearchParams(window.location.search).get("debug") === "1";
+        let debugEl: HTMLElement | null = null;
+        if (debug) {
+          debugEl = document.createElement("div");
+          debugEl.className = "scroll-debug scroll-debug--b";
+          debugEl.setAttribute("aria-hidden", "true");
+          document.body.appendChild(debugEl);
+        }
+        // `trigger` se declara después: la caja recién pinta cuando existe.
+        let triggerReady = false;
+        // Throttle con borde de salida compartido con la región A: sin él,
+        // la caja quedaba con el progreso anterior al asentamiento del snap.
+        const debugPainter = createDebugPainter(() => {
+          if (!debugEl || !triggerReady) return;
+          debugEl.textContent = `B · pin ${Math.round(trigger.end - trigger.start)}px · progress ${trigger.progress.toFixed(3)} · settled ${settled === null ? "null" : settled.toFixed(3)} · preview ${previewAt().toFixed(3)} · stage ${stageAt.toFixed(3)}`;
+        });
+        const paintDebug = () => {
+          if (!debug || !debugEl || !triggerReady) return;
+          debugPainter.paint();
+        };
         // Ventana de asentamiento al tocar un acordeón: su alto cambia, el
         // refresh recalcula las paradas y GSAP reinicia su snap aunque no haya
         // gesto del usuario. Mientras dura, snapTo devuelve el progreso tal
@@ -281,7 +318,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         const clearHandoff = () => {
           if (!aboutStory) return;
           aboutStory.style.opacity = "";
-          aboutStory.style.pointerEvents = "";
+          aboutStory.removeAttribute("inert");
           clearContentHold();
         };
 
@@ -296,8 +333,9 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             return;
           }
           handoffTouched = true;
-          // Invisible deja de interceptar clicks sobre lo que viene.
-          aboutStory.style.pointerEvents = "none";
+          // Invisible deja de interceptar clicks sobre lo que viene y sale
+          // del orden de foco mientras está tapado.
+          aboutStory.toggleAttribute("inert", true);
           aboutStory.style.opacity = t >= 1 ? "0" : (1 - t).toFixed(3);
           if (t >= 1) return;
           if (!movingDown) {
@@ -346,9 +384,19 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           // `FORM_PREROLL` corre el inicio del formado unos píxeles antes de
           // que el stage termine de pegarse.
           const formBase = Math.max(0, stageAt - FORM_PREROLL);
-          const q = clamp01(
-            (progress - formBase) / Math.max(0.0001, 1 - formBase),
-          );
+          // Si el documento ya no puede scrollear más, la página final está
+          // completa: el end del capítulo puede quedar unos px más allá del
+          // máximo alcanzable (medido: 28px) y el dock nunca llegaría a 1,
+          // dejando la terminal en `inert`.
+          const atDocumentEnd =
+            progress > 0.5 &&
+            window.scrollY >=
+              document.documentElement.scrollHeight - window.innerHeight - 1;
+          const q = atDocumentEnd
+            ? 1
+            : clamp01(
+                (progress - formBase) / Math.max(0.0001, 1 - formBase),
+              );
           const drawQ = clamp01((q - LEAD_START) / FORM_SPAN);
           if (finishMode === "idle") {
             // El scroll dibuja solo el outline; el ícono se completa acá.
@@ -460,9 +508,13 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           // terminal terminó de abrirse.
           if (terminalEl) {
             terminalEl.dataset.ready = dockT >= 0.85 ? "true" : "false";
+            // El footer es parte de 11: mientras está oculto no es
+            // focusable (P18).
+            footerScene?.toggleAttribute("inert", dockT < 0.85);
           }
           lastDock = dockT;
           applyHandoff(progress);
+          paintDebug();
         };
 
         const trigger = ScrollTrigger.create({
@@ -470,10 +522,17 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           start: () => stopAt(),
           end: "bottom bottom",
           invalidateOnRefresh: true,
-          onRefresh: (self) => {
-            // Se suelta el hold del handoff anterior para medir el layout
-            // original (el alto fijado vuelve a su valor natural).
+          markers: debug,
+          // El pin vive en su propio trigger (abajo): acá solo se pinta.
+          // Pinneado desde `stopAt()` el stage quedaba fijo 610px abajo y las
+          // dos páginas de contacto se veían corridas.
+          onRefreshInit: () => {
+            // Se suelta el hold del handoff ANTES de que ScrollTrigger
+            // recalcule start/end: `stopAt()` depende del layout de Sobre mí
+            // y con el alto fijado el pin quedaba desviado.
             clearHandoff();
+          },
+          onRefresh: (self) => {
             const span = Math.max(1, self.end - self.start);
             const top = layoutTop(chapter);
             stageAt = clamp01((top - self.start) / span);
@@ -541,16 +600,40 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               if (refreshing || performance.now() < settleUntil) {
                 return value;
               }
+              if (isResizeSuppressed(resizeAnchor)) return value;
+              // Fuera del tramo del trigger no hay snap (mismo criterio que
+              // el hero): evita que un refresh arrastre la vista a una parada.
+              const st = self ?? null;
+              if (
+                st &&
+                (window.scrollY < st.start - 1 || window.scrollY > st.end + 1)
+              ) {
+                return value;
+              }
               const preview = previewAt();
               const targets = [0, preview, 1];
               const direction = self?.direction ?? 1;
               const current = self?.progress ?? value;
 
+              if (skipSnapAt !== null) {
+                const at = skipSnapAt;
+                skipSnapAt = null;
+                if (Math.abs(current - at) <= 0.05) return value;
+              }
+
+              // Parado en el ancla: el refresh y la animación del snap vuelven
+              // a evaluar el callback; sin este corte empujaban a la parada
+              // siguiente sin gesto del usuario. Se devuelve el ancla exacta
+              // para que progress y settled no queden con un resto.
+              if (settled !== null && Math.abs(current - settled) <= SNAP_EPS) {
+                return settled;
+              }
+
               if (direction < 0) {
                 settled =
                   [...targets]
                     .reverse()
-                    .find((target) => target < current - 0.002) ?? 0;
+                    .find((target) => target < current - SNAP_EPS) ?? 0;
                 return settled;
               }
 
@@ -560,13 +643,12 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
                 settled = 0;
                 return 0;
               }
-              const anchor = settled;
-              settled = targets.find((target) => target > anchor + 0.002) ?? 1;
+              settled = targets.find((target) => target > current + SNAP_EPS) ?? 1;
               return settled;
             },
-            duration: { min: 0.25, max: 0.45 },
-            delay: 0.08,
-            ease: "power1.inOut",
+            duration: SNAP_DURATION,
+            delay: SNAP_DELAY,
+            ease: SNAP_EASE,
             directional: false,
             inertia: false,
           },
@@ -582,6 +664,64 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             );
           },
         });
+
+        // Pin del stage: arranca cuando el stage toca el top y se libera
+        // junto con el final del capítulo (el mismo `end` del paint). Así el
+        // contenido fijo ocupa la pantalla completa y no queda corrido hacia
+        // abajo. Mismo mecanismo que el hero (pin de GSAP), sin pinSpacing
+        // porque el capítulo ya reserva el recorrido.
+        if (stageEl) {
+          ScrollTrigger.create({
+            trigger: stageEl,
+            start: "top top",
+            end: () => trigger.end,
+            pin: stageEl,
+            pinSpacing: false,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+          });
+        }
+
+        // Mismo sistema que el hero: al redimensionar se conserva el progreso
+        // y el ancla del snap se re-deriva sobre la parada más cercana.
+        const stopResizeAnchor = keepProgressOnResize(
+          resizeAnchor,
+          () => trigger,
+          (progress) => {
+            const targets = [0, previewAt(), 1];
+            settled = targets.reduce(
+              (best, target) =>
+                Math.abs(target - progress) < Math.abs(best - progress)
+                  ? target
+                  : best,
+              0,
+            );
+            skipSnapAt = progress;
+          },
+        );
+
+        triggerReady = true;
+        paintDebug();
+
+        // Navegación del header hacia esta región: "Contacto" aterriza en la
+        // parada preview (H2 formado), no en el tope del capítulo.
+        const onContactGoto = (event: Event) => {
+          const detail = (event as CustomEvent<{ stop?: string }>).detail;
+          if (!detail?.stop) return;
+          const progress =
+            detail.stop === "terminal"
+              ? 1
+              : detail.stop === "preview"
+                ? previewAt()
+                : 0;
+          settled = progress;
+          skipSnapAt = progress;
+          const y = trigger.start + (trigger.end - trigger.start) * progress;
+          scrollToY(y, { instant: true });
+          ScrollTrigger.update();
+          event.preventDefault();
+        };
+        window.addEventListener("contact:goto", onContactGoto);
 
         // Un click en el índice no debe ser absorbido por el snap: se llega
         // al bloque elegido y el estado queda neutro.
@@ -654,6 +794,10 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           refreshTimer = setTimeout(runRefresh, 220);
         };
         const onStoryResize = () => {
+          // El handoff fija el alto de la story: ese cambio no es contenido
+          // nuevo y no debe programar un refresh (el refresh medía con el
+          // layout congelado y movía el start del pin en cada ciclo).
+          if (handoffApplied) return;
           const height = aboutStory?.offsetHeight ?? 0;
           if (height === lastHeight) return;
           lastHeight = height;
@@ -667,10 +811,15 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
 
         return () => {
           if (refreshTimer) clearTimeout(refreshTimer);
+          debugPainter.dispose();
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
+          window.removeEventListener("contact:goto", onContactGoto);
+          stopResizeAnchor();
           clearHandoff();
           resetFinish();
+          footerScene?.removeAttribute("inert");
+          debugEl?.remove();
           if (lead) {
             lead.style.opacity = "";
             lead.style.transform = "";

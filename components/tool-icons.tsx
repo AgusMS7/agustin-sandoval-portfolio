@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
  * lucide para lo que no tiene marca y la bandera para el idioma).
  * Generado desde Iconify; no editar a mano.
  */
-export const toolIcons: Record<string, ReactNode> = {
+const toolIcons: Record<string, ReactNode> = {
   "TypeScript": (
     <svg
       className="about-tool-icon"

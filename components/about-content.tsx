@@ -111,7 +111,6 @@ export function AboutContent({
           <article
             className="about-block"
             data-about-block
-            data-about-index={position - 1}
             id={`about-${block.id}`}
             key={block.id}
           >

@@ -10,6 +10,7 @@ import {
 } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 import styles from "./stroke-text.module.css";
 
@@ -17,9 +18,9 @@ if (typeof window !== "undefined") {
   gsap.registerPlugin(ScrollTrigger);
 }
 
-export type StrokeTextBox = { x: number; y: number; width: number; height: number };
+type StrokeTextBox = { x: number; y: number; width: number; height: number };
 
-export type StrokeTextProps = {
+type StrokeTextProps = {
   /** Texto a dibujar. Se separa en caracteres. */
   text?: string;
   /** Color del trazo (acepta tokens CSS: var(--accent)). */
@@ -262,7 +263,7 @@ export function StrokeText({
       if (drop) gsap.set(drop, { attr: fillEnabled ? lifted : grounded });
     };
 
-    const prefersReducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const prefersReducedMotion = window.matchMedia?.(REDUCED_MOTION_QUERY).matches;
     if (prefersReducedMotion) {
       setEnd();
       return () => gsap.killTweensOf(targets);

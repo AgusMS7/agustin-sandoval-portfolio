@@ -1,12 +1,24 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { MOTION_QUERY } from '@/components/motion-config';
 import TextType from './text-type';
 
 export function IntroHeading() {
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
+  // Sin motion (reduced motion o mobile) el título se lee completo y
+  // estático: el typewriter lo maneja el pin del hero, que no existe ahí.
+  const [staticMode, setStaticMode] = useState(false);
   const startedRef = useRef(false);
+
+  useEffect(() => {
+    const query = window.matchMedia(MOTION_QUERY);
+    const sync = () => setStaticMode(!query.matches);
+    sync();
+    query.addEventListener?.('change', sync);
+    return () => query.removeEventListener?.('change', sync);
+  }, []);
 
   useEffect(() => {
     const start = () => {
@@ -31,6 +43,14 @@ export function IntroHeading() {
     return () =>
       window.removeEventListener('intro:visibility', onVisibility);
   }, []);
+
+  if (staticMode) {
+    return (
+      <span className="intro-heading__fallback">
+        Te presento <em>mis proyectos.</em>
+      </span>
+    );
+  }
 
   if (!active) {
     return (

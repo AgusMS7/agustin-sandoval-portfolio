@@ -34,35 +34,28 @@ Cada proyecto debe tener:
 
 ```ts
 type Project = {
-  slug: string;
+  index: string;
   title: string;
-  status: "live" | "wip" | "closed";
+  status: "live" | "demo" | "wip" | "closed";
   statusLabel: string;
-  summary: string;
-  context: string;
+  description: string;
   year: string;
-  role: string;
   stack: string[];
-  links: {
-    demo?: string;
-    repo?: string;
-    publicSite?: string;
-  };
-  caseStudy: {
-    problem: string;
-    constraints: string[];
-    decisions: string[];
-    evidence: string[];
-    outcome: string;
-    next?: string;
-  };
+  image?: string;
+  imageSide?: "left" | "right";
+  linkLabel?: string;
+  evidence?: { value: string; label: string }[];
+  href: string;
+  external: boolean;
 };
 ```
 
+El caso completo vive aparte, en el modelo `CaseStudy` de `content/cases.ts`.
+
 Reglas:
 
-- `summary` no repite el caso completo.
-- `links` solo contiene URLs públicas y permitidas.
+- `description` resume el proyecto; el detalle vive en el caso.
+- `href` solo contiene URLs públicas y permitidas (demo con datos ficticios o sitio público).
 - `evidence` se etiqueta como **verificado**, **inferido** o **por confirmar**.
 - Si no hay link público, el caso se explica igual; no se inventa una demo.
 

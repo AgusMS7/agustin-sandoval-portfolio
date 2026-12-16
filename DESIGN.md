@@ -1,7 +1,7 @@
 # Sistema de diseño Q — Plano nocturno grotesk
 
-**Versión:** 0.2 · 2026-12-15  
-**Estado:** contrato vigente. La home, los casos, Sobre mí y Contacto son la implementación; este documento manda sobre el código.
+**Versión:** 0.3 · 2026-12-15  
+**Estado:** contrato vigente. La home, los casos, Sobre mí y Contacto son la implementación; este documento manda sobre el código. El Crosshair (cursor de plano, §5) suma el esquema `mixto` sin colores nuevos.
 
 ## Fuente de verdad
 
@@ -30,18 +30,16 @@
 | `--accent` | `#7ee7ff` | Énfasis, foco, links y detalles de sistema |
 | `--live` | `#8ef0b0` | Estado operativo / en producción |
 | `--wip` | `#ffb86b` | En construcción / trabajo en curso |
-| `--closed` | `#8f949c` | Cerrado / inactivo |
-| `--demo` | `var(--accent)` | Demo pública; nunca implica producción |
-| `--radius` | `0px` | Cajas, botones e imágenes. Los puntos de estado son círculos |
+
+El radio es siempre `0` (cajas, botones e imágenes); no hay token de radio.
 
 **Prohibido:** agregar colores nuevos, sombras, gradientes o radios sin una razón semántica y actualización de este documento.
 
 **Excepciones documentadas:**
 
-- Los indicadores de estado y los nodos del timeline son círculos (`border-radius: 50%`); no es un radio de caja.
-- El pulso de `live` usa `box-shadow` como animación de estado, no como elevación.
 - Gradientes funcionales permitidos: fades de legibilidad sobre imagen (hero del caso y borde del panel de proyectos), masks de recorte (acid squares, marquee y logo del footer). Un gradiente decorativo sigue prohibido.
 - Las marcas de terceros conservan su color propio (LinkedIn `#0a66c2`) y se declaran como excepción en el componente.
+- El Crosshair dibuja en un canvas fijo de viewport: el gradiente lineal de las guías es solo un fade hacia los bordes (funcional, no decorativo) y el pulso de click es un marco cuadrado, no un círculo. Su esquema vigente (`mixto`) reutiliza `--muted`, `--accent` y `--paper`; no agrega colores.
 
 ## 3. Tipografía
 
@@ -144,57 +142,70 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - No usar “Inicio” ni “Hero” en el nav: el logo vuelve al inicio y el hero es
   contenido, no un destino de navegación.
 
-### Botones — `.btn`
+### Botones — `.cta-wipe` y `ActionButton`
 
-- Mono 10px, uppercase, borde 1px, padding `13px 18px`.
-- Primario: fondo ink, texto paper; hover accent.
-- Ghost: borde ink, fondo transparente; hover paper-2.
-- Sin radios. Sin íconos externos: usar flechas tipográficas (`↓`, `↗`).
+- `.cta-wipe`: mono uppercase, borde 1px ink, sin radios. En hover/focus un
+  relleno accent barre el botón y el texto pasa a paper. Lo usan el CTA del
+  hero («Mis proyectos») y Contacto en el nav.
+- `ActionButton` (`components/ui/action-button.tsx` + módulo): 150×40px o
+  `fullWidth`; label mono a la izquierda e ícono como bloque de color
+  (`--tone`) a la derecha, que en hover/focus se expande a todo el botón.
+  Tonos: `accent`, `ink`, `brand`, `wip`, `muted`. Sin radios.
 
-### Estados — `.status`
+### Estados — punto + texto
 
-- `live`: punto `--live` con pulso de 2.4s.
-- `wip`: punto `--wip`.
-- `closed`: punto `--closed`.
-- `demo`: punto `--demo` (cyan de sistema). Texto "Demo"; nunca implica producción.
-- Texto mono, uppercase. No usar estos colores para decoración.
+- En el panel de proyecto: punto cuadrado de 6px en accent más el label en
+  mono (`En producción`, `Demo`, `En desarrollo`, `Cerrado`). El estado
+  nunca se comunica solo por color (§7).
+- Los tokens de estado `--live` y `--wip` quedan definidos en `:root` (§2)
+  y se usan en la terminal de contacto, el debug del scrollytelling y el
+  tono `wip` de `ActionButton`.
 
-### Section heading — `.section-head`
+### Crosshair — cursor de plano
 
-- Índice + eyebrow + H2 + descripción.
-- Borde inferior de 1px; descripción a la derecha en desktop, debajo en mobile.
-- El índice siempre es numérico (`01`, `02`, `03`).
+- Canvas fijo a pantalla completa (`--z-crosshair: 900`, bajo el grano y
+  bajo el skip link), `aria-hidden` y `pointer-events: none`. No es
+  enfocable y no cambia el orden de tabulación.
+- Solo se activa con puntero fino (`hover:hover` + `pointer:fine`). En
+  touch el cursor nativo queda intacto. Con `prefers-reduced-motion`
+  el seguimiento es instantáneo y no hay pulse.
+- Esquema vigente **`mixto`** (colores por rol, definidos en
+  `components/crosshair-config.ts`): guías en `--muted` apagadas
+  (alpha 0.07 en los bordes → 0.34 junto al cursor, 1px, gap 14px);
+  dot central `--accent` de 3px con respaldo `--paper` de 5px para
+  leerse sobre botones sólidos; brackets de lock, pulse cuadrado y
+  barra de inserción en `--accent`. El cyan sigue siendo señal:
+  nunca tiñe las guías.
+- Al pasar sobre `a`, `button` o `[data-crosshair-target]`, el lock
+  muestra brackets de esquina de 1px (brazo 14px, padding 6px). El
+  pulse es cuadrado: radio 0, también en canvas.
+- El crosshair no dibuja números: ni coordenadas en las guías ni
+  dimensiones en el lock.
+- Sobre campos de texto (inputs tipo texto/email/búsqueda/teléfono,
+  `textarea`, `contenteditable`) las guías y el lock se retiran y el
+  dot morpha (0.12s) a una barra de inserción de plano: stem de 1px
+  × 16px con topes de 7px, en el rol `text` del esquema y con
+  respaldo `--paper`. Su posición es la del puntero **sin suavizar**
+  (sobre texto no se admite lag de aiming) mientras el puntero está
+  sobre el campo; el caret de teclado —el bloque de la terminal de
+  contacto— sigue siendo el indicador de inserción al escribir.
+- El cursor nativo se oculta (`.crosshair-cursor-hidden`) en modo
+  crosshair y en modo texto. Sobre campos no-texto (`select`,
+  checkbox, radio) el crosshair se retira y manda el cursor nativo.
+  El resto del diseño por teclado no cambia.
+- Variantes accesibles sin tocar el componente: `CROSSHAIR_SCHEMES`
+  (`mixto`, `tinta`, `cyan`, `ambar`, `verde`) y overrides por prop
+  (`<CrosshairCursor config={...} />`). Cambiar de esquema es cambiar
+  la config; cualquier esquema fuera de `mixto` requiere decisión
+  explícita y registro acá.
 
-### Project row — `.project`
+### Footer — `site-footer` (módulo)
 
-- 5 columnas: índice, título/descripción, contexto/año, stack, flecha.
-- Borde inferior de 1px; hover con fondo paper-2 y desplazamiento leve.
-- La flecha cambia a accent en hover.
-- No usar cards con sombra ni imágenes en la home.
-
-### Timeline — `.timeline`
-
-- Línea vertical de 1px; puntos de 7px con borde accent.
-- Año en mono accent; título H3; descripción muted; meta mono.
-- Mobile: una columna, año arriba.
-
-### Blueprint — `.blueprint`
-
-- Marco de 1px ink; esquinas accent de 9px.
-- Fondo con grilla de 28px; capas con borde superior.
-- Capas: Producto, UI, API, Datos, Infra.
-- Es un diagrama, no una captura. No reemplazar por imagen.
-
-### Contacto — `.contact`
-
-- H2 grande con la última frase en accent.
-- Email con borde inferior; hover accent.
-- Columna lateral con disponibilidad, GitHub y LinkedIn.
-- Mobile: una columna; borde superior en la columna lateral.
-
-### Footer — `.footer`
-
-- Borde superior; mono 10px; dos columnas en desktop, una en mobile.
+- Borde superior de 1px; identidad (nombre, rol y meta en mono) a la
+  izquierda, con la marca recortada de fondo, y acciones en grilla
+  `repeat(2, 150px)` a la derecha.
+- El botón CV se parte en dos banderas (ES/EN) al hover o al recibir foco.
+- Mobile: una columna; las acciones ocupan todo el ancho.
 - Sin redes sociales decorativas; solo links reales.
 
 ## 6. Movimiento
@@ -202,6 +213,7 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - Reveal: `opacity 0 → 1`, `translateY(14px) → 0`, `600ms ease`.
 - Hover: `200ms`.
 - Pulso live: `2.4s`.
+- Crosshair: seguimiento con suavizado `0.3` independiente del frame rate (exponencial por `dt`), entrada/salida de presencia `0.12s`/`0.25s` y snap de lock `0.085s`. La barra de inserción morpha en `fadeSeconds` (0.12s) pero su posición nunca se suaviza. Con `prefers-reduced-motion`: instantáneo y sin pulse.
 - `prefers-reduced-motion`: desactivar animaciones y transiciones; los reveals deben quedar visibles.
 - El scrollytelling del home usa pin y snap sobre scroll nativo. Es un recorrido narrativo, no scroll hijacking: no se interceptan la rueda ni el touch, y el snap solo asienta paradas dentro del tramo pinneado.
 - Sin parallax decorativo ni animaciones de entrada fuera de las escenas del stage.
@@ -218,6 +230,44 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 | `--ease-snap` | `cubic-bezier(0.2, 0.7, 0.2, 1)` | Subrayados y wipes |
 
 Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS): son parte del timeline, no del estilo.
+
+### Unidad de pantalla
+
+- `--screen`: alto del stage = `100svh` con fallback `100vh`. Aplica a todo el sitio; `dvh` solo en el raíl del caso y el panel del índice móvil.
+- Una unidad del timeline de GSAP equivale a una pantalla: cada vista de pantalla completa dura exactamente una pantalla de scroll.
+- Las queries de motion y los parámetros de snap viven en `motion-config.ts`; las duraciones de la narrativa, en cada timeline.
+
+### Vistas del home
+
+| ID | Vista | Pantallas |
+|---|---|---|
+| A0 | Hero | 1 |
+| A1 | Intro (typewriter y proof) | 1 |
+| A2.1–A2.4 | Un proyecto por panel | 1 cada uno |
+| A3 | Recorrido (título y nave) | 1 |
+| A4–A5 | Timeline | travel medido |
+| A6–A7 | Preview de Sobre mí y reveal | `stageH − header` |
+| B0 | Parada 05 (handoff de Sobre mí) | handoff |
+| B1 | Contacto formado, terminal cerrada | 1 |
+| B2 | Terminal operativa y footer | 1 |
+
+- El pin del hero mide ~13,7 pantallas a 1440×900 y ~14,2 a 1920×1080. **Es intencional** (decisión del usuario, 2026-12-15): es un recorrido narrativo de paradas, no scroll secuestrado, y se documenta como excepción al máximo orientativo de tres viewports por tramo de §2.6.
+- Contacto reserva 300svh: stage (1) más dos páginas (1 cada una). El stage se pinnea cuando toca el top y se libera con el fin del capítulo; el handoff de Sobre mí corre antes.
+- Sobre mí se lee en flujo; el reveal final mide exactamente `stageH − header` y se recalcula en cada refresh, resize incluido.
+- `?debug=1` muestra markers, progreso, estado, settled, largo del pin y tabla de labels.
+
+### Reglas de snap
+
+- Una parada por gesto: `SNAP_DELAY 0.1`, duración `0.25–0.4` interpolada por distancia, `power1.inOut`, tolerancia `0.002`.
+- Sin desplazamiento desde el ancla no hay snap: el refresh inicial y la animación del propio snap no avanzan paradas. Parado exactamente sobre una parada, el snap no mueve.
+- Zona libre del viaje horizontal `[timeline, painted)`: navega libre en ambas direcciones y asienta en el borde por el que se sale.
+- `painted` se absorbe hacia adelante (`absorb: forward`); la vuelta se detiene en `painted` y después en `preview`.
+- Reduced motion y <721px: sin pin ni snap, contenido en flujo con estados finales.
+
+### Contacto
+
+- Dos páginas de una pantalla: B1 con el H2 formado y la terminal cerrada (`inert`, footer oculto); B2 con el H2 anclado arriba a la izquierda, la terminal operativa y el footer visible.
+- `FORM_SPAN = 0.5` y `DOCK_AT = FORM_SPAN`: el formado ocupa la primera mitad del tramo fijo y el dock la segunda, sin zona muerta.
 
 ## 7. Accesibilidad
 
@@ -277,8 +327,10 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
 | Sobre mí | `components/about-story.tsx`, `about-content.tsx`, `about-index.tsx` |
 | Contacto | `components/contact-chapter.tsx`, `contact-terminal.tsx` |
-| Caso | `components/case-view.tsx`, `case-index.tsx` |
+| Caso | `components/case-view.tsx`, `case-index.tsx`, `case.css` (hoja global del caso) |
+| Scroll instantáneo | `lib/scroll.ts` (único escritor de `scroll-behavior`) |
 | Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
+| Crosshair | `components/crosshair-cursor.tsx` + `components/crosshair-config.ts` + `.crosshair-canvas` | Esquema `mixto`; variantes en la config, nunca en el componente. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
 | Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
 

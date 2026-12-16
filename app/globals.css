@@ -12,6 +12,13 @@
 html {
   -webkit-text-size-adjust: 100%;
   line-height: 1.5;
+  scroll-behavior: smooth;
+  color-scheme: dark;
+  /* El scroll de la página lo maneja GSAP (snap y secciones sticky): el
+     scroll anchoring del browser compensa los cambios de alto (acordeones)
+     moviendo la vista y empuja el contenido fuera de pantalla. Se desactiva
+     en todo el documento, no solo en un componente. */
+  overflow-anchor: none;
 }
 
 body,
@@ -90,8 +97,6 @@ button:not(:disabled) {
   --accent: #7ee7ff;
   --live: #8ef0b0;
   --wip: #ffb86b;
-  --closed: #8f949c;
-  --radius: 0px;
   --fs-nav: 0.6875rem;
   --fs-meta: 0.6875rem;
   --fs-button: 0.75rem;
@@ -109,6 +114,10 @@ button:not(:disabled) {
   --gutter: 24px;
   --header-h: 76px;
   --scene-air: 40px;
+  /* Una pantalla: la unidad del scrollytelling (1 unidad = 1 pantalla).
+     Toda vista de pantalla completa mide esto; `dvh` queda para el raíl del
+     caso y el panel móvil. */
+  --screen: 100svh;
 
   /* Movimiento */
   --dur-fast: 0.2s;
@@ -121,6 +130,7 @@ button:not(:disabled) {
   --z-nav: 100;
   --z-overlay: 200;
   --z-curtain: 220;
+  --z-crosshair: 900;
   --z-grain: 1000;
   --z-skip: 2000;
 }
@@ -134,16 +144,6 @@ button:not(:disabled) {
     --fs-brand: 0.875rem;
     --gutter: 16px;
   }
-}
-
-html {
-  scroll-behavior: smooth;
-  color-scheme: dark;
-  /* El scroll de la página lo maneja GSAP (snap y secciones sticky): el
-     scroll anchoring del browser compensa los cambios de alto (acordeones)
-     moviendo la vista y empuja el contenido fuera de pantalla. Se desactiva
-     en todo el documento, no solo en un componente. */
-  overflow-anchor: none;
 }
 
 body {
@@ -167,6 +167,24 @@ body::before {
   content: "";
   opacity: 0.035;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.6'/%3E%3C/svg%3E");
+}
+
+/* Crosshair de plano (components/crosshair-cursor.tsx): canvas fijo sobre
+   el viewport, bajo el grano (900 < 1000) y bajo el skip link (2000). La
+   clase hidden solo existe con puntero fino; sobre campos de texto el
+   canvas dibuja la barra de inserción. Nunca afecta teclado. */
+.crosshair-canvas {
+  position: fixed;
+  z-index: var(--z-crosshair);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.crosshair-cursor-hidden,
+.crosshair-cursor-hidden * {
+  cursor: none !important;
 }
 
 ::selection {
@@ -202,17 +220,12 @@ body::before {
   margin: 0 auto;
 }
 
-.mono,
 .mono-label {
   font-family: var(--font-ibm-plex-mono), ui-monospace, SFMono-Regular, Menlo,
     monospace;
   font-size: var(--fs-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
-}
-
-.mono-label {
-  font-size: var(--fs-mono);
 }
 
 .inline-icon {
@@ -233,6 +246,31 @@ body::before {
   clip: rect(0 0 0 0);
   white-space: nowrap;
   border: 0;
+}
+
+/* Modo debug del scrollytelling (?debug=1): caja mono con progreso, estado,
+   settled, largo del pin y tabla de labels. Solo se crea en ese modo. */
+.scroll-debug {
+  position: fixed;
+  z-index: var(--z-skip);
+  top: 16px;
+  left: 16px;
+  max-width: min(680px, calc(100vw - 32px));
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--accent);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: 10px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+.scroll-debug--b {
+  top: auto;
+  bottom: 16px;
+  color: var(--live);
 }
 
 .muted {
@@ -443,6 +481,7 @@ body::before {
   transition:
     border-color var(--dur-fast),
     color var(--dur-fast);
+  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 .nav-toggle {
@@ -460,6 +499,7 @@ body::before {
   letter-spacing: 0.09em;
   text-transform: uppercase;
   transition: color var(--dur-fast);
+  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 .nav-toggle::after {
@@ -571,14 +611,11 @@ body::before {
 .hero-scene {
   position: relative;
   width: 100%;
+  user-select: none;
 }
 
 .hero-scene--hero {
   z-index: 1;
-}
-
-.hero-stage.is-next .hero-scene--hero {
-  pointer-events: none;
 }
 
 .hero-scene--next {
@@ -592,21 +629,13 @@ body::before {
   pointer-events: none;
 }
 
-.hero-stage.is-projects .hero-scene--projects {
-  pointer-events: auto;
-}
-
 .hero-scene--history {
   z-index: 4;
   padding-top: var(--header-h);
   pointer-events: none;
 }
 
-.hero-stage.is-history .hero-scene--history {
-  pointer-events: auto;
-}
-
-.hero-stage.is-history .projects-progress {
+.hero-stage[data-state="history"] .projects-progress {
   opacity: 0;
   visibility: hidden;
 }
@@ -617,7 +646,7 @@ body::before {
   grid-template-columns: minmax(0, 17fr) minmax(0, 3fr);
   align-items: center;
   gap: 24px;
-  min-height: calc(100svh - var(--header-h) - var(--scene-air));
+  min-height: calc(var(--screen) - var(--header-h));
 }
 
 .history-intro__title {
@@ -645,27 +674,23 @@ body::before {
   opacity: 0;
 }
 
-.hero-stage.is-timeline .hero-scene--timeline {
-  pointer-events: auto;
-}
-
 .hero-scene--about {
   z-index: 4;
   pointer-events: none;
   opacity: 0;
 }
 
-.hero-stage.is-about .hero-scene--about {
+.hero-stage[data-state="about"] .hero-scene--about {
   pointer-events: auto;
 }
 
 /* Con la información revelada el stage ya cumplió su recorrido: que no
    intercepte clicks sobre la sección (la preview no tiene interactivos). */
-.hero-stage.is-revealed {
+.hero-stage[data-state="revealed"] {
   pointer-events: none;
 }
 
-.hero-stage.is-revealed .hero-scene--about {
+.hero-stage[data-state="revealed"] .hero-scene--about {
   pointer-events: none;
   user-select: none;
 }
@@ -742,12 +767,6 @@ body::before {
   display: none;
 }
 
-@media (max-width: 720px) {
-  .about-block {
-    --about-gap: 56px;
-  }
-}
-
 /* Encabezado del bloque: título e índice en la misma línea, con la hairline
    como elemento propio (así también se revela). Se pega al borde inferior del
    nav (76px) y su fondo opaco arranca desde ahí: no queda ninguna franja
@@ -795,8 +814,7 @@ body::before {
   text-wrap: balance;
 }
 
-.about-block__intro,
-.about-block__closing {
+.about-block__intro {
   color: var(--muted);
   font-size: var(--fs-body);
   line-height: 1.5;
@@ -806,6 +824,10 @@ body::before {
 
 .about-block__closing {
   color: var(--ink);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+  margin-bottom: 12px;
+  text-wrap: pretty;
 }
 
 .about-accordion {
@@ -940,10 +962,6 @@ body::before {
 
 /* Solo la escena abierta es seleccionable: los textos de las escenas que
    quedaron atrás siguen en el DOM y no deben poder copiarse. */
-.hero-scene {
-  user-select: none;
-}
-
 .hero-stage[data-state="hero"] .hero-scene--hero,
 .hero-stage[data-state="intro"] .hero-scene--next,
 .hero-stage[data-state="projects"] .hero-scene--projects,
@@ -977,18 +995,17 @@ body::before {
   pointer-events: none;
 }
 
-.timeline-rail__base,
-.timeline-rail__progress {
+.timeline-rail__base {
   fill: none;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-}
-
-.timeline-rail__base {
   stroke: var(--ink);
 }
 
 .timeline-rail__progress {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
   stroke: var(--accent);
   clip-path: inset(0 calc(100% - var(--painted)) 0 0);
 }
@@ -1098,11 +1115,23 @@ body::before {
   height: 160px;
 }
 
+/* La columna de la nave mide 3fr (≈104px a 768): a 160px fijos desborda
+   sobre el título. Se acota a su columna sin perder la proporción. */
+@media (max-width: 980px) {
+  .history-arrow {
+    width: min(160px, 100%);
+    height: auto;
+    aspect-ratio: 1;
+  }
+}
+
 .intro-copy {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: calc(100svh - var(--header-h) - var(--scene-air));
+  /* La escena ya suma el padding del header: el contenido completa la
+     pantalla exacta (el aire es separación interna, no resta alto). */
+  min-height: calc(var(--screen) - var(--header-h));
   gap: 20px;
 }
 
@@ -1122,10 +1151,6 @@ body::before {
 .intro-heading em {
   color: var(--accent);
   font-style: normal;
-}
-
-.hero-stage.is-next .hero-scene--next {
-  pointer-events: auto;
 }
 
 .proof-stats {
@@ -1240,6 +1265,7 @@ body::before {
     top: 72px;
     left: 0;
     width: 100%;
+    display: none;
   }
 
   .timeline-track {
@@ -1248,10 +1274,6 @@ body::before {
     top: auto;
     width: 100%;
     height: auto;
-  }
-
-  .timeline-rail {
-    display: none;
   }
 
   .timeline-rail__progress {
@@ -1299,6 +1321,7 @@ body::before {
   }
 
   .about-block {
+    --about-gap: 56px;
     position: relative;
     opacity: 1;
     pointer-events: auto;
@@ -1321,7 +1344,7 @@ body::before {
 @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
   .hero-stage {
     height: 100vh;
-    height: 100svh;
+    height: var(--screen);
     overflow: hidden;
   }
 
@@ -1344,9 +1367,9 @@ body::before {
   display: flex;
   width: 100%;
   height: 100vh;
-  height: 100svh;
+  height: var(--screen);
   min-height: 100vh;
-  min-height: 100svh;
+  min-height: var(--screen);
   align-items: center;
   justify-content: center;
   overflow: hidden;
@@ -1362,39 +1385,13 @@ body::before {
 .page-shell {
   position: relative;
   isolation: isolate;
+  min-height: 100vh;
   min-height: 100svh;
 }
 
-.page-main,
-.page-footer {
+.page-main {
   position: relative;
   z-index: 1;
-}
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.eyebrow::before {
-  width: 28px;
-  height: 1px;
-  content: "";
-  background: var(--accent);
-  transform-origin: left center;
-  animation: eyebrow-line-in 520ms 120ms var(--ease-out)
-    both;
-}
-
-@keyframes eyebrow-line-in {
-  from {
-    transform: scaleX(0);
-  }
-  to {
-    transform: scaleX(1);
-  }
 }
 
 .hero-title {
@@ -1492,11 +1489,6 @@ body::before {
   font-weight: 600;
   letter-spacing: 0.04em;
   line-height: 1;
-}
-
-.nav-contact,
-.nav-toggle {
-  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 .cta-wipe {
@@ -1608,198 +1600,6 @@ body::before {
   );
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 18px;
-  border: 1px solid var(--ink);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-button);
-  letter-spacing: 0.09em;
-  text-decoration: none;
-  text-transform: uppercase;
-  transition:
-    background var(--dur-fast),
-    border-color var(--dur-fast),
-    color var(--dur-fast);
-}
-
-.btn-primary {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.btn-primary:hover {
-  border-color: var(--accent);
-  background: var(--accent);
-}
-
-.btn-ghost:hover {
-  background: var(--paper-2);
-}
-
-.btn span {
-  transition: transform var(--dur-fast);
-}
-
-.btn:hover span {
-  transform: translateX(3px);
-}
-
-/* Blueprint */
-.blueprint {
-  position: relative;
-  display: flex;
-  min-height: 430px;
-  flex-direction: column;
-  padding: 18px;
-  border: 1px solid var(--ink);
-  background:
-    linear-gradient(to right, rgb(242 242 239 / 7%) 1px, transparent 1px) 0 0 /
-      28px 28px,
-    linear-gradient(to bottom, rgb(242 242 239 / 7%) 1px, transparent 1px) 0 0 /
-      28px 28px,
-    var(--paper);
-}
-
-.blueprint::before,
-.blueprint::after {
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 1px solid var(--accent);
-  content: "";
-}
-
-.blueprint::before {
-  top: -5px;
-  left: -5px;
-}
-
-.blueprint::after {
-  right: -5px;
-  bottom: -5px;
-}
-
-.bp-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.bp-title {
-  margin: 22px 0 18px;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-}
-
-.layers {
-  display: grid;
-  gap: 0;
-  margin-top: auto;
-}
-
-.layer {
-  display: grid;
-  grid-template-columns: 30px 1fr auto;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 10px;
-  border-top: 1px solid var(--line);
-  background: rgb(17 19 24 / 70%);
-  transition:
-    background var(--dur-fast),
-    padding-left var(--dur-fast);
-}
-
-.layer:hover {
-  padding-left: 14px;
-  background: var(--paper-2);
-}
-
-.l-num {
-  color: var(--accent);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-}
-
-.l-name {
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.08em;
-}
-
-.l-desc {
-  color: var(--muted);
-  font-size: var(--fs-mono);
-}
-
-.bp-foot {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
-}
-
-/* Status */
-.status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.status i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-}
-
-.status.live i {
-  background: var(--live);
-  animation: pulse 2.4s infinite;
-  box-shadow: 0 0 0 0 rgb(142 240 176 / 50%);
-}
-
-.status.wip i {
-  background: var(--wip);
-}
-
-/* Demo pública: no es producción. Reusa el cyan de énfasis/sistema. */
-.status.demo i {
-  background: var(--accent);
-}
-
-.status.closed i {
-  background: var(--closed);
-}
-
-@keyframes pulse {
-  0% {
-    box-shadow: 0 0 0 0 rgb(142 240 176 / 45%);
-  }
-
-  70% {
-    box-shadow: 0 0 0 6px rgb(142 240 176 / 0%);
-  }
-
-  100% {
-    box-shadow: 0 0 0 0 rgb(142 240 176 / 0%);
-  }
-}
-
 /* Proof */
 .proof-band {
   --marquee-fade: 64px;
@@ -1861,16 +1661,6 @@ body::before {
   color: var(--muted);
 }
 
-.proof-band__value {
-  color: var(--accent);
-  font-size: var(--fs-small);
-  font-weight: 600;
-}
-
-.proof-band__label {
-  color: var(--muted);
-}
-
 @keyframes proof-band-marquee {
   from {
     transform: translateX(0);
@@ -1880,52 +1670,14 @@ body::before {
   }
 }
 
-.proof {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.stat {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  padding: 22px 0;
-}
-
-.stat + .stat {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
-}
-
-.stat b {
-  color: var(--accent);
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.04em;
-}
-
-.stat span {
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.07em;
-  line-height: 1.5;
-  text-transform: uppercase;
-}
-
 /* Sections */
 section {
   scroll-margin-top: 92px;
 }
 
-.project-anchor {
-  scroll-margin-top: 92px;
-}
-
 .projects-viewport {
   position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -2022,6 +1774,7 @@ section {
 .project-panel--image .project-panel__body {
   display: block;
   min-height: 62vh;
+  min-height: 62svh;
 }
 
 .project-panel--image .project-panel__head,
@@ -2140,12 +1893,8 @@ section {
   left: auto;
 }
 
-.projects-viewport,
 .projects-progress {
   z-index: 1;
-}
-
-.projects-progress {
   position: absolute;
   bottom: 24px;
   left: 50%;
@@ -2162,15 +1911,16 @@ section {
     visibility var(--dur-base) ease;
 }
 
-.hero-stage.is-projects .projects-progress {
+.hero-stage[data-state="projects"] .projects-progress {
   opacity: 1;
   visibility: visible;
 }
 
-.hero-stage.is-history .projects-progress,
-.hero-stage.is-timeline .projects-progress,
-.hero-stage.is-outro .projects-progress,
-.hero-stage.is-about .projects-progress {
+.hero-stage[data-state="history"] .projects-progress,
+.hero-stage[data-state="timeline"] .projects-progress,
+.hero-stage[data-state="outro"] .projects-progress,
+.hero-stage[data-state="about"] .projects-progress,
+.hero-stage[data-state="revealed"] .projects-progress {
   opacity: 0;
   visibility: hidden;
 }
@@ -2188,226 +1938,6 @@ section {
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left center;
-}
-
-.section {
-  padding: 88px 0;
-}
-
-.section-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 24px;
-  margin-bottom: 36px;
-  padding-bottom: 16px;
-  border-bottom: 1px solid var(--line);
-}
-
-.section-head h2 {
-  font-size: var(--fs-h2);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-}
-
-.section-head p {
-  max-width: 340px;
-  color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 1.55;
-}
-
-.section-kicker {
-  margin-bottom: 10px;
-}
-
-/* Projects */
-.projects {
-  border-top: 1px solid var(--line);
-}
-
-.project {
-  display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) 160px 210px 20px;
-  align-items: center;
-  gap: 18px;
-  padding: 26px 0;
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-  transition:
-    background var(--dur-fast),
-    padding var(--dur-fast);
-}
-
-.project:hover {
-  padding-right: 14px;
-  padding-left: 14px;
-  background: var(--paper-2);
-}
-
-.p-index {
-  color: var(--accent);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-}
-
-.p-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-.p-top h3 {
-  font-size: 24px;
-  font-weight: 600;
-  letter-spacing: -0.035em;
-}
-
-.p-main p {
-  max-width: 520px;
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 1.5;
-}
-
-.p-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.p-stack {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-
-.p-stack span {
-  padding: 4px 6px;
-  border: 1px solid var(--line);
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: 8px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.p-arrow {
-  display: inline-flex;
-  color: var(--muted);
-  transition:
-    color var(--dur-fast),
-    transform var(--dur-fast);
-}
-
-.project:hover .p-arrow {
-  color: var(--accent);
-  transform: translate(3px, -3px);
-}
-
-/* Timeline */
-.timeline {
-  display: grid;
-  gap: 0;
-  margin-left: 6px;
-  border-left: 1px solid var(--line);
-}
-
-.t-item {
-  position: relative;
-  display: grid;
-  grid-template-columns: 130px 1fr;
-  gap: 28px;
-  padding: 22px 0 22px 28px;
-}
-
-.t-item::before {
-  position: absolute;
-  top: 30px;
-  left: -4px;
-  width: 7px;
-  height: 7px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  background: var(--paper);
-  content: "";
-}
-
-.t-year {
-  padding-top: 3px;
-  color: var(--accent);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.06em;
-}
-
-.t-body h3 {
-  margin-bottom: 5px;
-  font-size: var(--fs-body-lg);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.t-body p {
-  max-width: 620px;
-  color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 1.55;
-}
-
-.t-body .mono-label {
-  display: inline-block;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: var(--fs-mono);
-}
-
-/* Principles */
-.principles {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.principle {
-  padding: 30px 26px 34px 0;
-}
-
-.principle + .principle {
-  padding-left: 26px;
-  border-left: 1px solid var(--line);
-}
-
-.principle .mono-label {
-  display: block;
-  margin-bottom: 16px;
-  color: var(--accent);
-}
-
-.principle h3 {
-  margin-bottom: 10px;
-  font-size: 20px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
-.principle p {
-  color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 1.6;
-}
-
-/* Contact */
-.contact {
-  padding: 96px 0 40vh;
 }
 
 /* Escena 10: preview de Contacto como capítulo con snap (ver
@@ -2429,6 +1959,7 @@ section {
 .contact-chapter__preview {
   display: grid;
   align-content: center;
+  min-height: 100vh;
   min-height: 100svh;
   padding: 88px 0;
   border-top: 1px solid var(--line);
@@ -2478,23 +2009,17 @@ section {
   margin-right: auto;
 }
 
-/* Segunda línea con el seed al costado derecho. */
-.contact-preview__line--accent {
-  /* Los SVG miden alto de tinta, no caja de línea: se compensa la diferencia
-     para que el interlineado quede en el 0.94 del H2. */
-  margin-top: calc(var(--contact-preview-font, 88px) * -0.16);
-}
-
 @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
   .contact-chapter {
-    /* Recorrido para el formado de 10 y el morph a 11. La parada de 09 no
-       depende de este alto: sale de la sección Sobre mí. */
-    height: 250svh;
+    /* Stage (1 pantalla) + una pantalla por página de contacto: preview y
+       terminal. El pin del stage lo maneja GSAP (contact-chapter.tsx); este
+       alto es el recorrido que ya reserva el capítulo. */
+    height: 300svh;
   }
 
   .contact-chapter__stage {
-    position: sticky;
-    top: 0;
+    position: relative;
+    height: 100vh;
     height: 100svh;
     overflow: hidden;
   }
@@ -2552,76 +2077,6 @@ section {
   .contact-chapter__terminal [data-terminal] {
     visibility: hidden;
   }
-}
-
-.contact-grid {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr;
-  align-items: end;
-  gap: 48px;
-}
-
-.contact h2 {
-  font-size: var(--fs-display);
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 0.98;
-}
-
-.contact h2 em {
-  color: var(--accent);
-  font-style: normal;
-}
-
-.email {
-  display: inline-block;
-  margin-top: 26px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--ink);
-  font-size: clamp(17px, 2vw, 24px);
-  letter-spacing: -0.02em;
-  text-decoration: none;
-}
-
-.email:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.contact-side {
-  padding-left: 28px;
-  border-left: 1px solid var(--line);
-}
-
-.contact-side p {
-  margin-bottom: 16px;
-  color: var(--muted);
-  font-size: var(--fs-small);
-  line-height: 1.6;
-}
-
-.contact-side p:last-child {
-  margin-bottom: 0;
-}
-
-.contact-side a {
-  border-bottom: 1px solid var(--line);
-  text-decoration: none;
-}
-
-.contact-side a:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-/* Footer */
-.footer {
-  display: flex;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 22px 0 40px;
-  border-top: 1px solid var(--line);
-  color: var(--muted);
 }
 
 /* Reveal */
@@ -2682,43 +2137,6 @@ section {
     padding: 56px 0 48px;
   }
 
-  .blueprint {
-    min-height: 360px;
-  }
-
-  .project {
-    grid-template-columns: 34px 1fr 20px;
-  }
-
-  .p-meta,
-  .p-stack {
-    display: none;
-  }
-
-  .principles {
-    grid-template-columns: 1fr;
-  }
-
-  .principle {
-    padding: 24px 0;
-  }
-
-  .principle + .principle {
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
-
-  .contact-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .contact-side {
-    padding-top: 24px;
-    padding-left: 0;
-    border-top: 1px solid var(--line);
-    border-left: 0;
-  }
 }
 
 @media (max-width: 720px) {
@@ -2734,7 +2152,15 @@ section {
   }
 
   .project-panel {
+    --project-gutter: 16px;
+    --project-content: 100%;
+    --project-gap: 16px;
+    --project-content-start: 62%;
+    --project-gradient-start: calc(
+      var(--project-content-start) - var(--project-gap)
+    );
     width: 100%;
+    min-height: 100vh;
     min-height: 100svh;
     height: auto;
     padding: calc(var(--header-h) + var(--scene-air)) 0 72px;
@@ -2750,16 +2176,6 @@ section {
 
   .project-panel__description {
     font-size: var(--fs-body);
-  }
-
-  .project-panel {
-    --project-gutter: 16px;
-    --project-content: 100%;
-    --project-gap: 16px;
-    --project-content-start: 62%;
-    --project-gradient-start: calc(
-      var(--project-content-start) - var(--project-gap)
-    );
   }
 
   .project-panel__media {
@@ -2903,52 +2319,6 @@ section {
     );
   }
 
-  .proof {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .stat {
-    padding: 16px 0;
-  }
-
-  .stat + .stat {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .stat:nth-child(even) {
-    padding-left: 18px;
-    border-left: 1px solid var(--line);
-  }
-
-  .stat:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .section {
-    padding: 64px 0;
-  }
-
-  .section-head {
-    display: block;
-  }
-
-  .section-head p {
-    margin-top: 12px;
-  }
-
-  .t-item {
-    grid-template-columns: 1fr;
-    gap: 6px;
-  }
-
-  .t-year {
-    padding-top: 0;
-  }
-
-  .footer {
-    flex-direction: column;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -2972,12 +2342,41 @@ section {
   .timeline-node__square {
     border-color: var(--accent);
     background: var(--accent);
+    display: none;
   }
 
   .timeline-milestones {
     opacity: 1;
     transform: none;
     pointer-events: auto;
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: 100%;
+  }
+
+  /* Sin motion no corre el set de posiciones del timeline: los nodos quedarían
+     apilados en left: 0 y los hitos superpuestos. Mismos overrides que mobile,
+     para cualquier ancho (P21). */
+  .timeline-track {
+    position: relative;
+    left: auto;
+    top: auto;
+    width: 100%;
+    height: auto;
+  }
+
+  .timeline-rail {
+    display: none;
+  }
+
+  .timeline-node {
+    position: relative;
+    left: auto !important;
+    top: auto !important;
+    width: 100%;
+    height: auto;
+    margin-bottom: 32px;
   }
 
   .hero-scene--timeline {
@@ -3000,596 +2399,12 @@ section {
     pointer-events: auto;
     transform: none;
   }
-}
 
-/* ── Caso de estudio: página completa + overlay interceptado ──
-   Misma vista en los dos modos. El overlay conserva el home montado
-   debajo y al volver se está exactamente donde estaba. */
-.case {
-  /* Ancho del raíl y margen de contenido: los comparte el layout; el hero
-     vive en la columna de la derecha y arranca donde termina el raíl. */
-  --case-rail: 232px;
-  --case-pad: clamp(24px, 5vw, 64px);
-  --case-content: 920px;
-  --case-hero-height: clamp(300px, 45vh, 460px);
-  /* Sangría base del cuerpo: 1 tab bajo sección, 2 bajo subsección. */
-  --case-tab: 24px;
-  min-height: 100vh;
-  background: var(--paper);
-  color: var(--ink);
-}
-
-@media (max-width: 980px) {
-  .case {
-    --case-pad: 32px;
-  }
-}
-
-@media (max-width: 720px) {
-  .case {
-    --case-rail: 0px;
-    --case-pad: 16px;
-    --case-hero-height: 44vh;
-    --case-tab: 16px;
-  }
-}
-
-.case__scroll {
-  min-height: 100vh;
-}
-
-.case--overlay {
-  position: fixed;
-  z-index: var(--z-overlay);
-  inset: 0;
-}
-
-/* Hasta que la cortina cubre, el overlay deja ver la home: nada de fondo
-   propio pintándose antes del barrido. */
-.case--overlay:not(.is-covered) {
-  background: transparent;
-}
-
-.case--overlay .case__scroll {
-  height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.case__layout {
-  display: grid;
-  grid-template-columns: var(--case-rail) minmax(0, 1fr);
-  min-height: 100vh;
-}
-
-/* Raíl sticky: Volver arriba, índice al medio, acciones abajo. */
-.case__rail {
-  position: sticky;
-  top: 0;
-  align-self: start;
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
-  border-right: 1px solid var(--line);
-}
-
-.case__rail-top {
-  display: flex;
-  min-height: var(--header-h);
-  align-items: center;
-  justify-content: center;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--line);
-}
-
-/* Volver centrado en ancho y alto dentro de su banda. */
-.case__rail-top .case__back {
-  width: 100%;
-  justify-content: center;
-}
-
-/* Índice anclado arriba: al abrir subsecciones el resto baja, no se recentra. */
-.case__rail-index {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  align-items: flex-start;
-  justify-content: center;
-  padding: 26px 20px;
-  overflow-y: auto;
-}
-
-.case__rail-actions {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 16px 20px 22px;
-  border-top: 1px solid var(--line);
-}
-
-.case__back {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  gap: 10px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-nav);
-  letter-spacing: 0.08em;
-  text-decoration: none;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: color var(--dur-fast);
-}
-
-.case__back:hover,
-.case__back:focus-visible {
-  color: var(--accent);
-}
-
-.case__main {
-  min-width: 0;
-}
-
-/* La página de texto se centra en la zona que queda a la derecha del raíl. */
-.case__content {
-  width: 100%;
-  max-width: var(--case-content);
-  margin-inline: auto;
-  padding: 40px var(--case-pad) 120px;
-}
-
-/* ── Hero del caso: captura que ocupa la columna a la derecha del raíl ── */
-
-.case-hero {
-  margin: 0;
-  transition:
-    opacity var(--dur-slow) ease,
-    transform var(--dur-slow) ease;
-}
-
-/* Entrada al retirarse la cortina: fade + scale mínimo. */
-.case--overlay:not(.is-loaded) .case-hero {
-  opacity: 0;
-  transform: scale(1.02);
-}
-
-.case-hero__frame {
-  position: relative;
-  height: var(--case-hero-height);
-  overflow: clip;
-  background: var(--paper-2);
-}
-
-/* Imagen sobredimensionada con bleed: el parallax nunca descubre el borde. */
-.case-hero__media {
-  position: absolute;
-  inset: -7% 0;
-}
-
-/* La captura conserva su color y brillo: la legibilidad la resuelve el
-   titular con su propio scrim, no apagando la imagen. */
-.case__hero-img {
-  object-fit: cover;
-  object-position: center 30%;
-}
-
-/* Degradado de la imagen al sólido: el título vive en la zona opaca. */
-.case-hero__shade {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to bottom,
-    rgba(11, 12, 14, 0) 0%,
-    rgba(11, 12, 14, 0.12) 34%,
-    rgba(11, 12, 14, 0.52) 62%,
-    rgba(11, 12, 14, 0.88) 84%,
-    var(--paper) 100%
-  );
-  pointer-events: none;
-}
-
-/* El título se centra en el hero, en los dos ejes. */
-.case-hero__inner {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* El titular alinea con la misma columna centrada del cuerpo. */
-.case-hero__head {
-  display: flex;
-  width: 100%;
-  max-width: var(--case-content);
-  flex-direction: column;
-  align-items: center;
-  margin-inline: auto;
-  padding-inline: var(--case-pad);
-  text-align: center;
-}
-
-.case-hero__title {
-  padding: 0.06em 0.3em 0.1em;
-  /* Scrim radial detrás del titular: oscurece donde está el texto y se
-     disuelve antes de tocar los bordes. Sin caja, sin sombra, sin radio. */
-  background: radial-gradient(
-    92% 130% at 50% 52%,
-    rgb(11 12 14 / 0.82) 0%,
-    rgb(11 12 14 / 0.62) 46%,
-    rgb(11 12 14 / 0) 78%
-  );
-  font-size: clamp(3.25rem, 8.5vw, 7rem);
-  font-weight: 600;
-  letter-spacing: -0.06em;
-  line-height: 0.88;
-  text-wrap: balance;
-}
-
-/* Salida y parallax con scroll-driven animations; sin soporte queda
-   estático y no se pierde nada. */
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .case-hero__frame {
-      animation: case-hero-fade linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
-
-    .case-hero__media {
-      animation: case-hero-drift linear both;
-      animation-timeline: view();
-      animation-range: exit 0% exit 100%;
-    }
-  }
-}
-
-@keyframes case-hero-fade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-@keyframes case-hero-drift {
-  from {
-    transform: translateY(-6%);
-  }
-  to {
-    transform: translateY(6%);
-  }
-}
-
-/* ── Cuerpo del caso ─────────────────────────────────────────────────── */
-
-.case__body {
-  padding-top: 8px;
-}
-
-.case__section {
-  padding: 48px 0 56px;
-  scroll-margin-top: 24px;
-}
-
-/* Separador entre secciones: es un elemento y entra con el mismo wipe
-   que el resto del contenido. */
-.case__section-rule {
-  display: block;
-  height: 1px;
-  background: var(--line);
-}
-
-.case__section-head {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  margin-bottom: 26px;
-}
-
-/* Línea guía entre título y número: el índice queda a la derecha.
-   El wrapper es el que entra con el wipe; la línea vive adentro. */
-.case__heading-rule-wrap {
-  flex: 1;
-  min-width: 20px;
-  transform: translateY(-0.28em);
-}
-
-.case__heading-rule {
-  display: block;
-  height: 1px;
-  background: var(--line);
-}
-
-.case__section-number {
-  flex-shrink: 0;
-  color: var(--muted);
-}
-
-.case__section-title {
-  min-width: 0;
-  max-width: 26ch;
-  font-size: var(--fs-h2);
-  font-weight: 600;
-  letter-spacing: -0.045em;
-  line-height: 1.05;
-}
-
-/* Sangría del cuerpo: 1 tab bajo sección, 2 bajo subsección. */
-.case__blocks {
-  padding-left: var(--case-tab);
-}
-
-.case__subsection {
-  margin-top: 44px;
-  margin-left: var(--case-tab);
-  scroll-margin-top: 24px;
-}
-
-.case__subsection-title {
-  display: flex;
-  align-items: baseline;
-  gap: 14px;
-  font-size: clamp(20px, 1.8vw, 24px);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
-}
-
-.case__subsection-label {
-  min-width: 0;
-}
-
-.case__subsection-number {
-  flex-shrink: 0;
-  color: var(--muted);
-  font-size: 10px;
-}
-
-/* Cuerpo de lectura: 17px (16 mobile), interlineado 1.62 y medida de 62ch,
-   según la escala Body de DESIGN.md. La sangría de primera línea es un span
-   real dentro del texto (ver .case__tab). */
-.case__paragraph {
-  max-width: 62ch;
-  margin-top: 16px;
-  font-size: var(--fs-body);
-  line-height: 1.62;
-  text-wrap: pretty;
-}
-
-/* Tab de primera línea: inline-block dentro del bloque de texto, así no
-   depende de text-indent ni puede quedar solo en una línea aparte. */
-.case__tab {
-  display: inline-block;
-  width: var(--case-tab);
-}
-
-/* Énfasis del caso: el ancla de la idea (decisión, límite), en peso 600.
-   Nunca decorativo: ver reglas de uso de negrita. */
-.case__paragraph strong {
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.case__code {
-  padding: 1px 5px;
-  border: 1px solid var(--line);
-  background: var(--paper-2);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: 0.85em;
-  letter-spacing: 0;
-}
-
-/* Video embebido: marco de 1px y proporción fija, sin adornos. */
-.case__video {
-  margin: 26px 0 0;
-}
-
-.case__video-frame {
-  aspect-ratio: 16 / 9;
-  border: 1px solid var(--line);
-  background: var(--paper-2);
-}
-
-.case__video-frame iframe {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-
-.case__video .case__figure-caption {
-  margin-top: 14px;
-}
-
-/* ── Recursos del caso: figuras, tabla, callout y lista ──────────────── */
-
-/* Epígrafe de figura: sin caja. Solo una barra fina a la izquierda. */
-.case__figure {
-  margin: 26px 0 0;
-}
-
-.case__figure-img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.case__figure-img + figcaption {
-  margin-top: 14px;
-}
-
-.case__figure-label {
-  display: block;
-  color: var(--muted);
-}
-
-.case__figure-caption {
-  display: block;
-  max-width: 62ch;
-  padding-left: 14px;
-  border-left: 1px solid var(--line);
-  color: var(--muted);
-  font-size: var(--fs-small);
-  font-style: italic;
-  line-height: 1.5;
-}
-
-.case__table-figure {
-  margin: 26px 0 0;
-  border: 1px solid var(--line);
-  background: var(--paper-2);
-}
-
-.case__figure-head {
-  padding: 16px 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-.case__table-wrap {
-  overflow-x: auto;
-}
-
-.case__table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: var(--fs-small);
-  line-height: 1.6;
-}
-
-.case__table th {
-  padding: 12px 16px;
-  border-bottom: 1px solid var(--line);
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: 10px;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-align: left;
-  text-transform: uppercase;
-  vertical-align: top;
-}
-
-.case__table td {
-  padding: 14px 16px;
-  border-right: 1px solid var(--line);
-  vertical-align: top;
-}
-
-.case__table td:last-child {
-  border-right: 0;
-}
-
-/* Callout de número: declaración tipográfica sin líneas ni caja.
-   El número es el énfasis; el caption queda debajo, en voz mono callada. */
-.case__callout {
-  display: block;
-  margin: 38px 0 0;
-  text-align: center;
-}
-
-.case__callout-value {
-  display: block;
-  font-size: clamp(64px, 9vw, 104px);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  letter-spacing: -0.06em;
-  line-height: 0.78;
-}
-
-.case__callout-caption {
-  display: block;
-  max-width: 62ch;
-  margin: 14px auto 0;
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-meta);
-  letter-spacing: 0.08em;
-  line-height: 1.6;
-  text-transform: uppercase;
-}
-
-/* Énfasis dentro del caption: peso y tinta, nunca un color nuevo.
-   Se usa para una o dos palabras clave, no para la frase completa. */
-.case__callout-caption strong {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.case__list {
-  margin: 26px 0 0;
-  border-top: 1px solid var(--line);
-}
-
-.case__list-row {
-  display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.case__list-row dt {
-  color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.case__list-row dd {
-  margin: 0;
-  font-size: var(--fs-body);
-  line-height: 1.6;
-}
-
-/* Cortina de apertura: paralelogramo sólido que barre desde la izquierda,
-   cubre el caso y se retira hacia la derecha cuando está listo. El ancho
-   extra compensa el skew en los bordes. */
-.case__curtain {
-  position: fixed;
-  z-index: var(--z-curtain);
-  top: 0;
-  right: -120px;
-  bottom: 0;
-  left: -120px;
-  background: var(--accent);
-  transform: translateX(-112%) skewX(-10deg);
-  pointer-events: none;
-  will-change: transform;
-}
-
-.case__curtain.is-covering {
-  transform: translateX(0) skewX(-10deg);
-  transition: transform 0.5s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-.case__curtain.is-leaving {
-  transform: translateX(112%) skewX(-10deg);
-  transition: transform 0.75s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-.case__curtain.is-closing {
-  transform: translateX(0) skewX(-10deg);
-  transition: transform 0.45s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-/* El caso no se ve hasta que la cortina terminó de cubrir la pantalla. */
-.case--overlay:not(.is-covered) .case__scroll {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .case__curtain.is-covering,
-  .case__curtain.is-leaving,
-  .case__curtain.is-closing {
-    transition: none;
+  /* Sin timeline la nave queda en su lugar y su canvas (con el halo de
+     partículas) ensancha el documento por la derecha: se recorta en el borde
+     de la escena, que ya es el borde de la pantalla. */
+  .hero-scene--history {
+    overflow-x: clip;
   }
 }
 
@@ -3636,101 +2451,4 @@ section {
 .project-panel__case--link:focus-visible .project-panel__case-arrow {
   transform: translateX(4px);
 }
-
-@media (max-width: 720px) {
-  .case__layout {
-    display: block;
-  }
-
-  .case__rail {
-    display: none;
-  }
-
-  .case__content {
-    max-width: none;
-    padding: 0 var(--case-pad) 88px;
-  }
-
-  .case-hero__title {
-    font-size: clamp(40px, 11vw, 56px);
-  }
-
-  .case__section {
-    padding: 36px 0 44px;
-    scroll-margin-top: 68px;
-  }
-
-  .case__subsection {
-    margin-top: 36px;
-    scroll-margin-top: 68px;
-  }
-
-  .case__callout {
-    margin-top: 32px;
-  }
-
-  .case__callout-value {
-    font-size: clamp(56px, 16vw, 72px);
-  }
-
-  .case__callout-caption {
-    margin-top: 10px;
-  }
-
-  /* Tabla en una columna: el header se conserva como label de cada celda. */
-  .case__table thead {
-    display: none;
-  }
-
-  .case__table,
-  .case__table tbody,
-  .case__table tr,
-  .case__table td {
-    display: block;
-    width: 100%;
-  }
-
-  .case__table tr {
-    border-bottom: 1px solid var(--line);
-  }
-
-  .case__table tr:last-child {
-    border-bottom: 0;
-  }
-
-  .case__table td {
-    border-top: 1px solid var(--line);
-    border-right: 0;
-  }
-
-  .case__table td:first-child {
-    border-top: 0;
-  }
-
-  .case__table td::before {
-    display: block;
-    margin-bottom: 6px;
-    color: var(--muted);
-    content: attr(data-label);
-    font-family: var(--font-ibm-plex-mono), monospace;
-    font-size: 10px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .case__list-row {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .case-hero {
-    transition: none;
-  }
-
-  .case--overlay:not(.is-loaded) .case-hero {
-    opacity: 1;
-    transform: none;
-  }
-}
+

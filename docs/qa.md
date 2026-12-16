@@ -24,7 +24,7 @@ Una tarea de UI o contenido está terminada cuando:
 | 768 | Nav completa, hero, secciones |
 | 1440 | Composición, jerarquía, espacios |
 
-En la home: **10/10 reveals** activados al scrollear.
+En la home: los reveals se activan por escena al scrollear (hero, intro, proyectos, recorrido, timeline, sobre mí y contacto).
 
 ## Navegador
 

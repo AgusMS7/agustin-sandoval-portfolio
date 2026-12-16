@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -10,13 +9,14 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { MOTION_QUERY, REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 type ProofItem = {
   value: string;
   label: string;
 };
 
-type ProofBandProps = {
+type ProofStatsProps = {
   items: ProofItem[];
 };
 
@@ -107,109 +107,13 @@ export function Marquee({
   );
 }
 
-export function ProofBand({ items }: ProofBandProps) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const frameRef = useRef<number | null>(null);
-  const lastVisibleRef = useRef<boolean | null>(null);
-  const observedOnceRef = useRef(false);
-  const lastTriggerRef = useRef(0);
-  const [display, setDisplay] = useState(() => items.map((item) => item.value));
-
-  const parsedItems = useMemo(
-    () => items.map((item) => parseValue(item.value)),
-    [items],
-  );
-
-  const countUp = useCallback(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setDisplay(items.map((item) => item.value));
-      return;
-    }
-
-    if (frameRef.current) cancelAnimationFrame(frameRef.current);
-
-    const start = performance.now();
-    const duration = 1200;
-
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / duration, 1);
-      const eased = 1 - Math.pow(1 - progress, 3);
-
-      setDisplay(
-        parsedItems.map((parsed) => formatValue(parsed, eased)),
-      );
-
-      if (progress < 1) {
-        frameRef.current = requestAnimationFrame(tick);
-      }
-    };
-
-    frameRef.current = requestAnimationFrame(tick);
-  }, [items, parsedItems]);
-
-  const triggerCount = useCallback(() => {
-    const now = Date.now();
-    if (now - lastTriggerRef.current < 200) return;
-    lastTriggerRef.current = now;
-    countUp();
-  }, [countUp]);
-
-  useEffect(() => {
-    const onVisibilityChange = () => triggerCount();
-    window.addEventListener("intro:visibility", onVisibilityChange);
-
-    const container = containerRef.current;
-    const observer =
-      container && "IntersectionObserver" in window
-        ? new IntersectionObserver(
-            ([entry]) => {
-              if (!observedOnceRef.current) {
-                observedOnceRef.current = true;
-                lastVisibleRef.current = entry.isIntersecting;
-                return;
-              }
-
-              if (entry.isIntersecting === lastVisibleRef.current) return;
-              lastVisibleRef.current = entry.isIntersecting;
-              triggerCount();
-            },
-            { threshold: 0.15 },
-          )
-        : null;
-
-    if (container && observer) observer.observe(container);
-
-    return () => {
-      window.removeEventListener("intro:visibility", onVisibilityChange);
-      observer?.disconnect();
-      if (frameRef.current) cancelAnimationFrame(frameRef.current);
-    };
-  }, [triggerCount]);
-
-  return (
-    <Marquee
-      label="Pruebas verificadas"
-      containerRef={containerRef}
-      renderGroup={(index) =>
-        items.map((item, itemIndex) => (
-          <span
-            className="proof-band__item"
-            key={item.label}
-            data-next-text={index === 0 ? true : undefined}
-          >
-            <b className="proof-band__value">{display[itemIndex]}</b>
-            <span className="proof-band__label">{item.label}</span>
-          </span>
-        ))
-      }
-    />
-  );
-}
-
-export function ProofStats({ items }: ProofBandProps) {
+export function ProofStats({ items }: ProofStatsProps) {
   const [display, setDisplay] = useState(() =>
     items.map((item) => formatValue(parseValue(item.value), 0)),
   );
+  // Sin motion (reduced motion o mobile) no hay pin que dispare el conteo:
+  // los números se muestran en su valor final, como pide el contrato.
+  const [staticMode, setStaticMode] = useState(false);
   const frameRef = useRef<number | null>(null);
   const parsedItems = useMemo(
     () => items.map((item) => parseValue(item.value)),
@@ -217,8 +121,17 @@ export function ProofStats({ items }: ProofBandProps) {
   );
 
   useEffect(() => {
+    const query = window.matchMedia(MOTION_QUERY);
+    const sync = () => setStaticMode(!query.matches);
+    sync();
+    query.addEventListener?.("change", sync);
+    return () => query.removeEventListener?.("change", sync);
+  }, []);
+
+
+  useEffect(() => {
     const countUp = () => {
-      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
         setDisplay(items.map((item) => item.value));
         return;
       }
@@ -256,6 +169,10 @@ export function ProofStats({ items }: ProofBandProps) {
     };
   }, [items, parsedItems]);
 
+  const shown = staticMode
+    ? items.map((item) => item.value)
+    : display;
+
   return (
     <div className="proof-stats" role="group" aria-label="Pruebas verificadas">
       {items.map((item, index) => (
@@ -265,7 +182,7 @@ export function ProofStats({ items }: ProofBandProps) {
           aria-label={`${item.value} ${item.label}`}
         >
           <b className="proof-stats__value" aria-hidden="true">
-            {display[index]}
+            {shown[index]}
           </b>
           <span className="proof-stats__label">{item.label}</span>
         </div>

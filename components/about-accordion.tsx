@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import gsap from "gsap";
+import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 
 type AboutAccordionContextValue = {
   openId: string | null;
@@ -76,9 +77,7 @@ export function AboutAccordionItem({
 
     gsap.killTweensOf(panel);
 
-    const reducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    ).matches;
+    const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
     if (reducedMotion) {
       panel.hidden = !isOpen;
       gsap.set(panel, { clearProps: "height,overflow" });

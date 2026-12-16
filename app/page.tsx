@@ -23,13 +23,14 @@ import {
 
 const count = (value: number) => String(value).padStart(2, "0");
 
+const groasis = projects.find(
+  (project) => project.href === "/proyectos/groasis",
+);
+
 const proof = [
   { value: count(projects.length), label: "proyectos en el portfolio" },
   {
-    value: count(
-      projects.filter((project) => project.statusLabel === "En producción")
-        .length,
-    ),
+    value: count(projects.filter((project) => project.status === "live").length),
     label: "sistemas en producción",
   },
   {
@@ -38,8 +39,7 @@ const proof = [
   },
   {
     value:
-      projects[0].evidence?.find((item) => item.label === "tests")?.value ??
-      "0",
+      groasis?.evidence?.find((item) => item.label === "tests")?.value ?? "0",
     label: "tests en Groasis",
   },
 ];
@@ -55,6 +55,7 @@ export default function Home() {
             <section className="hero" aria-labelledby="hero-title">
               <AcidSquares
                 className="hero-acid"
+                pauseWhenHidden
                 color="#ffffff"
                 accentColor="#ffffff"
                 secondaryColor="#000000"
@@ -150,7 +151,7 @@ export default function Home() {
           }
           intro={
             <div className="wrap intro-copy">
-              <h2 className="intro-heading" data-next-text>
+              <h2 className="intro-heading">
                 <IntroHeading />
               </h2>
               <ProofStats items={proof} />
@@ -166,6 +167,7 @@ export default function Home() {
           }
           timelineIntro={
             <div className="wrap timeline-scene">
+              <p className="sr-only" role="status" data-timeline-status />
               <div className="timeline-track" data-timeline-track>
                 <svg className="timeline-rail" aria-hidden="true">
                   <line
@@ -200,7 +202,7 @@ export default function Home() {
                       className="timeline-node__square"
                       aria-hidden="true"
                     />
-                    <div className="timeline-milestones" aria-live="polite">
+                    <div className="timeline-milestones">
                       {node.items.map((milestone) => (
                         <article
                           className="timeline-milestone"
