@@ -23,13 +23,14 @@ import {
 
 const count = (value: number) => String(value).padStart(2, "0");
 
+const groasis = projects.find(
+  (project) => project.href === "/proyectos/groasis",
+);
+
 const proof = [
   { value: count(projects.length), label: "proyectos en el portfolio" },
   {
-    value: count(
-      projects.filter((project) => project.statusLabel === "En producción")
-        .length,
-    ),
+    value: count(projects.filter((project) => project.status === "live").length),
     label: "sistemas en producción",
   },
   {
@@ -38,8 +39,7 @@ const proof = [
   },
   {
     value:
-      projects[0].evidence?.find((item) => item.label === "tests")?.value ??
-      "0",
+      groasis?.evidence?.find((item) => item.label === "tests")?.value ?? "0",
     label: "tests en Groasis",
   },
 ];
