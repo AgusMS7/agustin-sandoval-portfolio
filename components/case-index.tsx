@@ -193,7 +193,7 @@ export function CaseIndex({ sections }: CaseIndexProps) {
               <a
                 className={styles.link}
                 href={`#${anchorId(section.id)}`}
-                aria-label={section.title}
+                aria-label={`${section.number} ${section.title}`}
                 aria-current={active === position ? "location" : undefined}
                 onClick={(event) =>
                   scrollToAnchor(event, anchorId(section.id))
@@ -209,7 +209,7 @@ export function CaseIndex({ sections }: CaseIndexProps) {
                       <a
                         className={styles.subLink}
                         href={`#${anchorId(sub.id)}`}
-                        aria-label={sub.title}
+                        aria-label={`${sub.number} ${sub.title}`}
                         onClick={(event) =>
                           scrollToAnchor(event, anchorId(sub.id))
                         }

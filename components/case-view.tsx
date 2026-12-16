@@ -475,7 +475,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       className={className}
       aria-labelledby="case-title"
       aria-busy={overlay ? !loaded : undefined}
-      role={overlay ? "dialog" : undefined}
+      role={overlay ? "dialog" : "main"}
       aria-modal={overlay ? "true" : undefined}
     >
       <div className="case__scroll" ref={scrollRef}>

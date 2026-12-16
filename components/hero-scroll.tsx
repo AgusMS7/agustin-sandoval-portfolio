@@ -1614,6 +1614,7 @@ export function HeroScroll({
       <div
         className="hero-scene hero-scene--timeline"
         id="experiencia"
+        role="region"
         aria-label="Experiencia y formación"
       >
         {timelineIntro}

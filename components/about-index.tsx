@@ -156,7 +156,7 @@ export function AboutIndex({ items }: AboutIndexProps) {
               <a
                 className={styles.link}
                 href={`#about-${item.id}`}
-                aria-label={item.title}
+                aria-label={`${String(position + 1).padStart(2, "0")} ${item.title}`}
                 aria-current={active === position ? "location" : undefined}
                 onClick={(event) => scrollToBlock(event, position)}
                 onMouseEnter={() => setHovered(position)}
