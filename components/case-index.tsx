@@ -193,7 +193,7 @@ export function CaseIndex({ sections }: CaseIndexProps) {
               <a
                 className={styles.link}
                 href={`#${anchorId(section.id)}`}
-                aria-label={section.title}
+                aria-label={`${section.number} ${section.title}`}
                 aria-current={active === position ? "location" : undefined}
                 onClick={(event) =>
                   scrollToAnchor(event, anchorId(section.id))
@@ -209,7 +209,7 @@ export function CaseIndex({ sections }: CaseIndexProps) {
                       <a
                         className={styles.subLink}
                         href={`#${anchorId(sub.id)}`}
-                        aria-label={sub.title}
+                        aria-label={`${sub.number} ${sub.title}`}
                         onClick={(event) =>
                           scrollToAnchor(event, anchorId(sub.id))
                         }
@@ -248,12 +248,16 @@ type CaseMobileBarProps = {
 /** Barra móvil: Volver + índice desplegable con la lista completa. */
 export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
   const { active } = useCaseProgress(sections);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        toggleRef.current?.focus();
+      }
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
@@ -272,6 +276,7 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
       <div className={styles.bar}>
         {back}
         <button
+          ref={toggleRef}
           className={styles.toggle}
           type="button"
           aria-expanded={open}

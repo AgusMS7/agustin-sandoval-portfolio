@@ -57,7 +57,7 @@ function LinkedText({ text, links = [] }: LinkedTextProps) {
               className="about-link"
               href={link.target.href}
               key={index}
-              rel="noreferrer"
+              rel="noreferrer noopener"
               target="_blank"
             >
               {part}

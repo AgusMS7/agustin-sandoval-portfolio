@@ -99,6 +99,7 @@ export function CrosshairCursor({
       clientY: 0,
       inside: false,
       seen: false,
+      contextLost: false,
       nativeZone: false,
       textZone: false,
       presence: 0,
@@ -144,6 +145,7 @@ export function CrosshairCursor({
       const hidden =
         s.hideCursor &&
         state.inside &&
+        !state.contextLost &&
         (!state.nativeZone || state.textZone);
       document.documentElement.classList.toggle(HIDDEN_CLASS, hidden);
     }
@@ -371,7 +373,13 @@ export function CrosshairCursor({
       if (Math.abs(shown - lock.alpha) < 0.002) lock.alpha = shown;
 
       state.pulses = state.pulses.filter((pulse) => (pulse.age += dt) < 0.55);
-      draw();
+      try {
+        draw();
+      } catch {
+        // Sin dibujo no hay crosshair: vuelve el cursor nativo.
+        document.documentElement.classList.remove(HIDDEN_CLASS);
+        return;
+      }
 
       // Sin esto el loop se cortaba con el lock todavía viajando hacia la
       // caja del elemento y el bracket quedaba corrido (bug visto en QA).
@@ -513,6 +521,18 @@ export function CrosshairCursor({
       passive: true,
     });
     document.addEventListener("pointerout", onWindowOut);
+    // Si el contexto del canvas se pierde, el dibujo deja de existir:
+    // el cursor nativo vuelve hasta que el contexto se restaure.
+    const onContextLost = (event: Event) => {
+      event.preventDefault();
+      state.contextLost = true;
+      document.documentElement.classList.remove(HIDDEN_CLASS);
+    };
+    const onContextRestored = () => {
+      state.contextLost = false;
+    };
+    canvas.addEventListener("contextlost", onContextLost);
+    canvas.addEventListener("contextrestored", onContextRestored);
     // Cubre cambios de tamaño que no disparan `window.resize`
     // (aparición/desaparición de la scrollbar clásica).
     const resizeObserver = new ResizeObserver(onResize);
@@ -529,6 +549,8 @@ export function CrosshairCursor({
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll, { capture: true });
       document.removeEventListener("pointerout", onWindowOut);
+      canvas.removeEventListener("contextlost", onContextLost);
+      canvas.removeEventListener("contextrestored", onContextRestored);
       document.documentElement.classList.remove(HIDDEN_CLASS);
     };
   }, []);

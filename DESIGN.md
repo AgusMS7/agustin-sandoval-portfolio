@@ -76,7 +76,7 @@ Reglas:
 | `--fs-button` | `0.75rem` | Botones |
 | `--fs-brand` | `0.9375rem` | Marca |
 
-En ≤720px bajan `--fs-mono`, `--fs-small`, `--fs-body`, `--fs-body-lg` y `--fs-brand`. Ningún componente usa un `font-size` en px suelto: si el rol no existe, se agrega acá.
+En ≤720px bajan `--fs-mono`, `--fs-small`, `--fs-body`, `--fs-body-lg` y `--fs-brand`. Ningún componente usa un `font-size` en px suelto: si el rol no existe, se agrega acá. Excepción documentada: el número de la 404 usa `clamp(7rem, 26vw, 15rem)` por ser una pieza única de exhibición; el resto de esa página usa la escala.
 
 ## 4. Espaciado y layout
 
@@ -273,7 +273,10 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 
 - Un solo `h1` por página; jerarquía `h1 → h2 → h3`.
 - Focus visible: outline accent de 2px, offset 3px.
-- Contraste mínimo AA para texto; muted solo en tamaños ≥13px.
+- Contraste mínimo AA para texto. Excepción documentada: la mono de sistema
+  (labels, índices, metadatos) puede ir desde 10px porque su contraste está
+  verificado (muted/paper 6,41:1 y muted/paper-2 6,09:1) y nunca se usa para
+  párrafos de lectura (§3). Los links de índice tienen alto mínimo de 24px.
 - Links externos con `rel="noreferrer noopener"`.
 - Imágenes con `alt` real; capturas de casos solo con datos ficticios.
 - No comunicar estado solo por color: el estado siempre lleva texto.

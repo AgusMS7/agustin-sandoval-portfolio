@@ -57,9 +57,11 @@ En la home: los reveals se activan por escena al scrollear (hero, intro, proyect
 npm install
 npm run dev
 npm run check
+npm run test
+npm run test:e2e
 ```
 
-`npm run check` ejecuta lint, typecheck y build.
+`npm run check` ejecuta lint, typecheck y build. `npm run test` corre los unitarios (Vitest) y `npm run test:e2e` los de navegador (Playwright: comportamiento, matriz de anchos, teclado, reduced motion, 404 y axe con gate en violaciones serias/críticas). Lighthouse se corre como reporte baseline, sin gate.
 
 ## Release
 

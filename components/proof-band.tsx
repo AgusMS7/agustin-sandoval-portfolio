@@ -27,7 +27,7 @@ type ParsedValue = {
   pad: number;
 };
 
-function parseValue(value: string): ParsedValue {
+export function parseValue(value: string): ParsedValue {
   const match = value.match(/^([^\d]*)(\d+)(.*)$/);
   if (!match) return { prefix: "", target: 0, suffix: value, pad: 0 };
 
@@ -35,7 +35,7 @@ function parseValue(value: string): ParsedValue {
   return { prefix, target: Number(digits), suffix, pad: digits.length };
 }
 
-function formatValue(parsed: ParsedValue, progress: number) {
+export function formatValue(parsed: ParsedValue, progress: number) {
   const value = Math.round(parsed.target * progress);
   const digits = parsed.pad
     ? String(value).padStart(parsed.pad, "0")
@@ -174,7 +174,12 @@ export function ProofStats({ items }: ProofStatsProps) {
     : display;
 
   return (
-    <div className="proof-stats" role="group" aria-label="Pruebas verificadas">
+    <div
+      className="proof-stats"
+      role="group"
+      aria-label="Pruebas verificadas"
+      tabIndex={0}
+    >
       {items.map((item, index) => (
         <div
           className="proof-stats__item"
