@@ -139,9 +139,14 @@ export function SiteHeader() {
             type="button"
             aria-expanded={open}
             aria-controls="nav-panel"
+            aria-label={open ? "Cerrar índice" : "Abrir índice"}
             onClick={() => setOpen((value) => !value)}
           >
-            {open ? "Cerrar" : "Índice"}
+            <span className="nav-toggle-bars" aria-hidden="true">
+              <span className="nav-toggle-bar" />
+              <span className="nav-toggle-bar" />
+              <span className="nav-toggle-bar" />
+            </span>
           </button>
         </div>
       </div>
@@ -167,17 +172,14 @@ export function SiteHeader() {
           ))}
 
           <Link
-            className="nav-contact nav-panel-contact cta-wipe"
+            className="nav-contact nav-panel-contact"
             href="#contacto"
             data-target-section="contact"
             onClick={() => setOpen(false)}
           >
-            <span className="cta-wipe__fill" aria-hidden="true" />
-            <span className="cta-wipe__content">
-              Contacto
-              <span className="cta-arrow" aria-hidden="true">
-                <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
-              </span>
+            <span className="nav-panel-contact-label">Contacto</span>
+            <span className="nav-panel-contact-block" aria-hidden="true">
+              <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
             </span>
           </Link>
         </div>

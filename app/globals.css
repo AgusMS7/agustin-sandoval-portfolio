@@ -487,32 +487,35 @@ body::before {
 .nav-toggle {
   position: relative;
   display: none;
+  min-width: 44px;
   min-height: 44px;
   align-items: center;
+  justify-content: center;
   padding: 0;
   border: 0;
   background: transparent;
   color: var(--ink);
   cursor: pointer;
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
   transition: color var(--dur-fast);
   animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
-.nav-toggle::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: 8px;
-  left: 0;
-  height: 1px;
-  background: var(--accent);
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform 0.25s var(--ease-snap);
+/* Tres líneas de plano: 24px × 2px, sin radios. Al abrir, la del medio se
+   retira y las otras dos se pliegan en X con el easing de subrayados. */
+.nav-toggle-bars {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-toggle-bar {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: currentColor;
+  transition:
+    transform 0.25s var(--ease-snap),
+    opacity var(--dur-fast) var(--ease-snap);
 }
 
 .nav-toggle:hover,
@@ -521,11 +524,17 @@ body::before {
   color: var(--accent);
 }
 
-.nav-toggle:hover::after,
-.nav-toggle:focus-visible::after,
-.nav-toggle.is-open::after {
-  transform: scaleX(1);
-  transform-origin: left;
+.nav-toggle.is-open .nav-toggle-bar:first-child {
+  transform: translateY(8px) rotate(45deg);
+}
+
+.nav-toggle.is-open .nav-toggle-bar:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.nav-toggle.is-open .nav-toggle-bar:last-child {
+  transform: translateY(-8px) rotate(-45deg);
 }
 
 .nav-panel {
@@ -2252,15 +2261,54 @@ section {
     display: none;
   }
 
+  /* Contacto del panel (variante O3): outline accent con bloque sólido de
+     flecha a la derecha; al tocar/focar el bloque se expande a todo el
+     ancho, como el wipe de PC pero disparado por :active. */
   .nav-panel-contact {
+    position: relative;
     display: flex;
     width: 100%;
-    height: 64px;
-    justify-content: space-between;
+    min-height: 56px;
+    align-items: center;
+    overflow: hidden;
     margin-top: 8px;
-    border-color: var(--accent);
+    padding: 0;
+    border: 1px solid var(--accent);
+    background: transparent;
     color: var(--accent);
     font-size: var(--fs-button);
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .nav-panel-contact-label {
+    padding-left: 18px;
+    transition: opacity var(--dur-fast) var(--ease-snap);
+  }
+
+  .nav-panel-contact-block {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: grid;
+    width: 56px;
+    height: 100%;
+    place-items: center;
+    background: var(--accent);
+    color: var(--paper);
+    transition: width 0.3s var(--ease-snap);
+  }
+
+  .nav-panel-contact:hover .nav-panel-contact-block,
+  .nav-panel-contact:focus-visible .nav-panel-contact-block,
+  .nav-panel-contact:active .nav-panel-contact-block {
+    width: 100%;
+  }
+
+  .nav-panel-contact:hover .nav-panel-contact-label,
+  .nav-panel-contact:focus-visible .nav-panel-contact-label,
+  .nav-panel-contact:active .nav-panel-contact-label {
+    opacity: 0;
   }
 
   .proof-band {

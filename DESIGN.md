@@ -131,11 +131,15 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   accent, mono 12px, padding `15px 24px` y flecha `↓`. Hover/focus: fondo accent,
   texto paper y flecha desplazada 3px hacia abajo. Es un link a `#contacto`, no un
   `mailto`. No existe un CTA separado “Hablemos”.
-- Mobile (`≤720px`): marca + toggle de texto `Índice` / `Cerrar` (mínimo 44px,
-  sin borde, con subrayado accent animado). El panel disclosure queda debajo del
-  header, en flujo, con fondo `paper-2`, borde superior de 1px y label `Secciones`.
-  Links de 56px en mono 14px, sin números ni bordes de fila; **Contacto** al final
-  como botón outline accent de 64px con flecha.
+- Mobile (`≤720px`): marca + toggle hamburguesa de tres líneas (24×2px, target
+  de 44×44px, sin borde); al abrir, la línea del medio se retira y las otras dos
+  se pliegan en X. El nombre accesible es dinámico («Abrir índice» / «Cerrar
+  índice»). El panel disclosure queda debajo del header, en flujo, con fondo
+  `paper-2`, borde superior de 1px y label `Secciones`. Links de 56px en mono
+  14px, sin números ni bordes de fila; **Contacto** al final como botón outline
+  accent de 56px con bloque sólido de flecha a la derecha (56px) que al
+  tocar/focar se expande a todo el ancho y retira el label (variante O3 del
+  sandbox de rediseño).
 - El panel no es un drawer: sin overlay, sin sombra, sin radios. Cierra con
   `Esc`, clic en un link y al pasar a desktop. `aria-expanded`,
   `aria-controls` y foco visible son obligatorios.
