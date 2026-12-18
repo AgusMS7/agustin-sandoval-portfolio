@@ -1,79 +1,80 @@
 # Decisiones
 
-Registro corto de decisiones con contexto y consecuencias. No es un changelog.
+Registro de las decisiones vigentes del proyecto, con su contexto y sus
+consecuencias. No es un historial: cuando una decisión se reemplaza, la entrada
+se actualiza y queda solo la vigente.
 
 ## Formato
 
 ```md
 ## AAAA-MM-DD — Título
 
-**Estado:** propuesta / aceptada / reemplazada / descartada
+**Estado:** aceptada
 **Contexto:** qué problema había.
 **Decisión:** qué se eligió.
-**Alternativas:** qué se descartó y por qué.
 **Consecuencias:** qué implica.
 ```
 
-## 2026-11-29 — Stack del portfolio
+## 2026-12-15 — Stack: Next.js y estilos propios
 
-**Estado:** aceptada en parte — reemplazada el 2026-12-15 (sin Tailwind, ver entrada siguiente)  
-**Contexto:** el portfolio necesita páginas estáticas, buen SEO, deploy simple y margen para casos de estudio.  
-**Decisión:** Next.js 16 App Router, React 19, TypeScript, Tailwind v4, npm y Vercel.  
-**Alternativas:** Astro (menos ecosistema React para el perfil full-stack), Vite SPA (peor SEO), WordPress (innecesario).  
-**Consecuencias:** build estático, App Router, CI con Node 22.13+, deploy en Vercel.
-
-## 2026-12-15 — Fuera Tailwind: reset propio
-
-**Estado:** aceptada  
-**Contexto:** el sitio usa tokens y CSS propio; el loader de Tailwind no aportaba y el reset de Preflight duplicaba el del sistema.  
-**Decisión:** retirar Tailwind. El reset vive en `app/globals.css` y el build no usa ningún framework utilitario.  
-**Alternativas:** mantener Tailwind solo como reset (dependencia sin uso real).  
-**Consecuencias:** una dependencia menos; cualquier clase utilitaria nueva requiere token o patrón en `DESIGN.md`.
+**Estado:** aceptada
+**Contexto:** el sitio necesita páginas con buen SEO, casos de estudio con
+URL propia y un sistema visual controlado al detalle. Los tokens del sistema
+de diseño ya definían colores, tipografías y espaciados.
+**Decisión:** Next.js 16 (App Router), React 19, TypeScript, npm y despliegue
+en Vercel. Los estilos son CSS propio con tokens en `app/globals.css`, sin
+framework utilitario.
+**Consecuencias:** build con App Router y CI con Node 24; cada patrón visual
+nuevo requiere primero su token o componente en `DESIGN.md`.
 
 ## 2026-11-29 — Sistema de diseño Q
 
-**Estado:** aceptada  
-**Contexto:** había 17 direcciones visuales y la Q combinaba la estructura de A, la paleta de O y la tipografía de D.  
-**Decisión:** usar Q como contrato visual: near-black, cyan, Space Grotesk + IBM Plex Mono, bordes de 1px, sin radios ni sombras.  
-**Alternativas:** seguir explorando previews; mezclar más direcciones; usar una plantilla.  
-**Consecuencias:** `DESIGN.md` es la fuente de verdad; cualquier patrón nuevo se documenta y se prueba en 360/480/768/1440.
+**Estado:** aceptada
+**Contexto:** el sistema visual combina estructura editorial, paleta oscura y
+tipografía grotesca, con reglas estrictas de uso.
+**Decisión:** Q como contrato visual: fondo near-black, cyan solo para
+énfasis, foco y estado, Space Grotesk para la voz e IBM Plex Mono para el
+sistema, bordes de 1px, sin radios, sombras ni gradientes decorativos.
+**Consecuencias:** `DESIGN.md` es la fuente de verdad visual; cualquier patrón
+nuevo se documenta ahí y se prueba en 360/480/768/1440.
 
 ## 2026-11-29 — Documentación del proyecto
 
-**Estado:** aceptada  
-**Contexto:** el desarrollo necesita orden sin duplicar información.  
-**Decisión:** 2 contratos (`DESIGN.md`, `AGENTS.md`) + 4 documentos vivos (`docs/roadmap.md`, `docs/content.md`, `docs/qa.md`, `docs/decisions.md`) + `README.md` como entrada.  
-**Alternativas:** un único documento monolítico; documentación solo en `_portfolio/`; Issues sin docs.  
-**Consecuencias:** cada dato tiene un hogar; el roadmap manda el avance; QA y contenido se referencian, no se copian.
+**Estado:** aceptada
+**Contexto:** el desarrollo necesita orden sin duplicar información entre
+README, documentos internos y casos.
+**Decisión:** dos contratos (`DESIGN.md`, `AGENTS.md`), documentos vivos en
+`docs/` (`roadmap`, `content`, `qa`, `decisions` y los casos en Markdown) y
+`README.md` como puerta de entrada pública.
+**Consecuencias:** cada dato tiene un solo hogar; el roadmap marca el estado,
+QA define la verificación y el README enlaza en lugar de repetir.
 
 ## 2026-11-29 — Vestoria: clienta real + demo pública
 
-**Estado:** aceptada  
-**Contexto:** Vestoria es un proyecto para una clienta real y eso es una credencial. Hay una demo pública con datos ficticios que sirve como prueba; los datos internos no son públicos.  
-**Decisión:** mencionar que hay una clienta real y linkear la demo pública con datos ficticios. No mostrar nombre de la clienta, datos reales, métricas internas ni capturas del panel real.  
-**Alternativas:** no mostrar demo; omitir el proyecto; contar solo el stack.  
-**Consecuencias:** el caso se cuenta desde el rol, las decisiones y el aprendizaje; la demo es la prueba visible y el cliente real es la credencial.
+**Estado:** aceptada
+**Contexto:** Vestoria es un proyecto para una clienta real y eso es una
+credencial. Hay una demo pública con datos ficticios que sirve como prueba;
+los datos internos no son públicos.
+**Decisión:** mencionar que hay una clienta real y linkear la demo pública con
+datos ficticios. No mostrar nombre de la clienta, datos reales, métricas
+internas, capturas del panel real ni enlazar el repo del producto.
+**Consecuencias:** el caso se cuenta desde el rol, las decisiones y el
+aprendizaje; la demo es la prueba visible y la clienta real es la credencial,
+sin exponer su identidad.
 
-## 2026-11-29 — Bootstrap del repo
+## 2026-11-29 — Flujo Git
 
-**Estado:** aceptada  
-**Contexto:** el proyecto se creó sin Git y hay que publicarlo.  
-**Decisión:** commit inicial en `main` para crear la base; a partir de ahí, rama por fase/tarea, PR y merge del usuario.  
-**Alternativas:** empezar con `main` vacío y PR inicial (más ceremonia para un bootstrap).  
-**Consecuencias:** el repo queda visible desde el primer push; las próximas tareas no van directo a `main`.
+**Estado:** aceptada
+**Contexto:** el desarrollo continúa fase por fase, con revisión antes de cada
+publicación.
+**Decisión:** trabajo en una rama por fase o tarea, creada desde `main`; PR con
+revisión y CI en verde; el merge a `main` lo ejecuta el usuario.
+**Consecuencias:** `main` solo cambia por merge de PR; ningún cambio llega a
+producción sin revisión.
 
 ## Decisiones abiertas
 
-- Dominio final: `agustinsandoval.dev` vs. `.com`.
-- `is-a.dev` como alias temporal.
-- Analytics: sin analytics, Vercel Analytics o alternativa privacy-first.
-- Inglés: fase 7 o después del primer deploy.
-- Orden final de los casos de estudio.
-
-## 2026-11-30 — Fase 0 cerrada: preview en Vercel
-
-**Estado:** aceptada  
-**Contexto:** la Fase 0 tenía dos pendientes: preview en Vercel y verificación final de secretos/datos de clientes. El portfolio ya estaba desplegado por el usuario.  
-**Decisión:** cerrar la Fase 0 con el preview en Vercel y la verificación de archivos versionados. `npm run check` verde (lint, typecheck y build); sin secretos ni datos de clientes en el contenido versionado.  
-**Alternativas:** esperar a la Fase 1 o al deploy final; no aportaba y dejaba la base sin validar en un entorno real.  
-**Consecuencias:** hay una URL pública de preview: https://agustin-sandoval-portfolio.vercel.app/. La Fase 1 arranca sobre una base publicada.
+- **Dominio final:** se define entre un dominio propio y el alias temporal
+  actual. Mientras tanto, la URL canónica se configura con
+  `NEXT_PUBLIC_SITE_URL`.
+- **Analytics:** sin analytics, Vercel Analytics o una opción privacy-first.

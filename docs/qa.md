@@ -52,7 +52,7 @@ Pantalla de carga: ninguna animación del hero corre hasta que desapareció del 
 - RST: solo sitio público y responsabilidades confirmadas.
 - Groasis: sin datos de usuarios ni entornos reales.
 - Métricas solo si están verificadas; si no, se omiten.
-- Confirmados por el usuario el 2026-12-18: el proof «+450 Tests automatizados» de la home y el límite de 300 caracteres del mensaje de contacto (con su contador).
+- El proof numérico de tests de la home y el límite de 300 caracteres del mensaje de contacto (con su contador) son contenido publicado: si cambian en el código, este archivo se actualiza en el mismo cambio.
 
 ## Comandos
 
@@ -74,9 +74,9 @@ Antes de publicar:
 - [ ] Build de producción correcto.
 - [ ] Variables de entorno configuradas.
 - [ ] `NEXT_PUBLIC_SITE_URL` correcta.
-- [ ] `robots.txt` y `sitemap.xml`.
-- [ ] Metadata y Open Graph.
-- [ ] 404 funcional.
+- [x] `robots.txt` y `sitemap.xml` generados (el sitemap incluye la home).
+- [x] Metadata por página, canonical, alternates por idioma y Open Graph con título y descripción (la imagen social está pendiente).
+- [x] 404 funcional y localizado.
 - [ ] Links internos y externos revisados.
 - [ ] Sin secretos en el repo.
 - [ ] Sin datos de clientes.
@@ -97,6 +97,8 @@ Si no se alcanza, se documenta la razón y la deuda.
 
 ## Revisión
 
-- El reviewer contrasta código, docs y contenido.
-- Las correcciones se coordinan en `.review/<tema>.md`.
-- El merge lo hace el usuario.
+- Antes de publicar se contrasta el cambio contra el código, los documentos y
+  el contenido: rutas, estados, links y reglas de privacidad de este archivo.
+- Las correcciones de una revisión se aplican en la misma rama y se vuelve a
+  correr la verificación completa.
+- El merge a `main` lo ejecuta el usuario.
