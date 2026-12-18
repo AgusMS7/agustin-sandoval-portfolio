@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { ArrowDown } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/icon";
 import { useActiveSection } from "@/components/use-active-section";
 import { sections } from "@/content/navigation";
 import { site } from "@/content/site";
+import { scrollToY } from "@/lib/scroll";
 
 export function SiteHeader() {
   const active = useActiveSection();
@@ -64,6 +65,25 @@ export function SiteHeader() {
   }, []);
 
   const primarySections = sections.filter((section) => section.id !== "contacto");
+  // La marca vuelve al hero (progreso 0). En desktop con pin lo resuelve el
+  // handler global del hero; sin pin (mobile/reduced) este click lleva la
+  // vista a 0. Fuera de la home, el href="/" navega normalmente.
+  const handleBrand = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    if (window.location.pathname !== "/") return;
+    event.preventDefault();
+    setOpen(false);
+    scrollToY(0, { instant: true });
+  };
+
   // Destino de scroll guionado por sección: el header no conoce las paradas,
   // solo el nombre del destino; cada región resuelve la suya.
   const targetFor = (id: string) =>
@@ -81,7 +101,13 @@ export function SiteHeader() {
     <header className={`nav${compact ? " is-compact" : ""}`}>
       <div className="wrap nav-inner">
         <div className="brand-group">
-          <Link className="brand" href="/" aria-label="Agustín Sandoval, inicio">
+          <Link
+            className="brand"
+            href="/"
+            data-target-section="hero"
+            aria-label="Agustín Sandoval, inicio"
+            onClick={handleBrand}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               className="brand-logo"
@@ -172,9 +198,10 @@ export function SiteHeader() {
           ))}
 
           <Link
-            className="nav-contact nav-panel-contact"
+            className={`nav-contact nav-panel-contact${active === "contacto" ? " is-active" : ""}`}
             href="#contacto"
             data-target-section="contact"
+            aria-current={active === "contacto" ? "location" : undefined}
             onClick={() => setOpen(false)}
           >
             <span className="nav-panel-contact-label">Contacto</span>

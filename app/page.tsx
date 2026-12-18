@@ -181,6 +181,7 @@ export default function Home() {
                 {timelineMilestones.map((node) => (
                   <div
                     className="timeline-node"
+                    id={`hito-${node.id}`}
                     data-timeline-node
                     data-hito-id={node.id}
                     data-width={node.width}

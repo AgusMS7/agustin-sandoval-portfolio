@@ -83,9 +83,6 @@ export default function RootLayout({
     <html lang="es-AR" className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
       <body>
         <SiteLoader />
-        <a className="skip-link" href="#contenido">
-          Saltar al contenido
-        </a>
         <noscript>
           <style>{`
             .reveal{opacity:1!important;transform:none!important}

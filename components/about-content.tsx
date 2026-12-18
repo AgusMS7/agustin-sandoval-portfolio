@@ -82,7 +82,9 @@ function LinkedText({ text, links = [] }: LinkedTextProps) {
           <a
             className="about-link"
             data-target-hito={link.target.id}
-            href="#experiencia"
+            // Sin pin (mobile/reduced), el href cae justo en el nodo del
+            // hito; con pin, el handler global lo lleva a su apertura.
+            href={`#hito-${link.target.id}`}
             key={index}
           >
             {part}

@@ -59,6 +59,7 @@ export type CaseStudy = {
   imageAlt: string;
   repo?: string;
   demo?: string;
+  api?: string;
   sections: CaseSection[];
 };
 
@@ -637,6 +638,7 @@ const symphoniac: CaseStudy = {
     "Catálogo de Symphoniac con filtros, búsqueda y grilla de instrumentos musicales",
   repo: "https://github.com/AgusMS7/symphoniac",
   demo: "https://symphoniac-demo.vercel.app",
+  api: "https://symphoniac-api.onrender.com/",
   sections: [
     {
       id: "de-simple-proyecto-a-demo",

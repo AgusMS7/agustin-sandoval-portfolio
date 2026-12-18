@@ -11,21 +11,13 @@ const TONE_CLASS: Record<ActionTone, string> = {
   muted: styles.toneMuted,
 };
 
-type ActionButtonProps = {
+type ActionButtonBaseProps = {
   label: string;
   /** Nombre accesible cuando el label visible se oculta (footer mobile). */
   ariaLabel?: string;
-  /** Aclaración secundaria al lado del label (ej. "(Próximamente)"). */
-  hint?: string;
   icon: ReactNode;
   tone?: ActionTone;
-  href?: string;
-  external?: boolean;
-  download?: string;
-  disabled?: boolean;
   fullWidth?: boolean;
-  /** Contenedor cuando no es link ni botón (ej. CV con dos banderas). */
-  as?: "div";
   className?: string;
   children?: ReactNode;
 };
@@ -33,22 +25,26 @@ type ActionButtonProps = {
 /**
  * Botón de acción del sistema Q, extraído del footer. Sin radios, con el
  * ícono como bloque de color a la derecha que se expande en hover/focus.
+ * Todo ActionButton navega: o es un link (`href`) o es un contenedor
+ * (`as="div"`, ej. el CV con dos banderas). No hay variante botón inerte.
  */
-export function ActionButton({
-  label,
-  ariaLabel,
-  hint,
-  icon,
-  tone = "accent",
-  href,
-  external = false,
-  download,
-  disabled = false,
-  fullWidth = false,
-  as,
-  className,
-  children,
-}: ActionButtonProps) {
+export type ActionButtonProps = ActionButtonBaseProps &
+  (
+    | { href: string; external?: boolean; as?: undefined }
+    | { href?: undefined; external?: undefined; as: "div" }
+  );
+
+export function ActionButton(props: ActionButtonProps) {
+  const {
+    label,
+    ariaLabel,
+    icon,
+    tone = "accent",
+    fullWidth = false,
+    className,
+    children,
+  } = props;
+
   const classes = [
     styles.action,
     TONE_CLASS[tone],
@@ -62,7 +58,6 @@ export function ActionButton({
     <>
       <span className={styles.text} data-action-text>
         {label}
-        {hint ? <span className={styles.hint}>{" "}{hint}</span> : null}
       </span>
       <span className={styles.icon} aria-hidden="true">
         {icon}
@@ -71,34 +66,19 @@ export function ActionButton({
     </>
   );
 
-  if (href) {
-    return (
-      <a
-        className={classes}
-        aria-label={ariaLabel}
-        href={href}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noreferrer noopener" : undefined}
-        download={download}
-      >
-        {content}
-      </a>
-    );
-  }
-
-  if (as === "div") {
+  if (props.as === "div") {
     return <div className={classes}>{content}</div>;
   }
 
   return (
-    <button
-      type="button"
+    <a
       className={classes}
       aria-label={ariaLabel}
-      disabled={disabled}
-      aria-disabled={disabled || undefined}
+      href={props.href}
+      target={props.external ? "_blank" : undefined}
+      rel={props.external ? "noreferrer noopener" : undefined}
     >
       {content}
-    </button>
+    </a>
   );
 }

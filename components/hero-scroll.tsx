@@ -568,21 +568,23 @@ export function HeroScroll({
           .then(() => measureMilestones())
           .catch(() => undefined);
 
+        // Apertura de un hito: el nodo se abre cuando su posición cruza el
+        // centro (nodePositions[index] + trackX <= -0.5 en syncIntroState).
+        // El destino es ese cruce más un buffer corto: justo abierto, sin
+        // llegar al nodo siguiente, y del lado correcto del umbral para que
+        // el scrub/snap no lo deje cerrado a mitad de camino.
+        const HITO_OPEN_BUFFER_PX = 64;
         const hitoProgress = (id: string) => {
           const index = timelineNodes.findIndex(
             (node) => node.dataset.hitoId === id,
           );
           if (index < 0) return null;
-          const leading = timelineNodes[0] ? nodeStep(timelineNodes[0]) : 384;
-          const positions = timelineNodes.map(
-            (_, position) => leading + position * nodeStep(timelineNodes[position]),
-          );
-          const nodeTravel =
-            positions[positions.length - 1] +
-            nodeStep(timelineNodes[timelineNodes.length - 1]);
+          const total = travelDistance();
+          if (!total) return null;
+          const fraction =
+            (nodePositions[index] + HITO_OPEN_BUFFER_PX) / total;
           const time =
-            (tl.labels.timeline ?? 0) +
-            travelScreens() * (positions[index] / nodeTravel);
+            (tl.labels.timeline ?? 0) + travelScreens() * fraction;
           return time / (tl.duration() || 1);
         };
 
@@ -1584,15 +1586,30 @@ export function HeroScroll({
         // transición (se veía como barras negras sobre el retrato) y vuelve al
         // terminar, cuando la sección ya se lee normalmente.
 
+        // Paradas de teclado (Space / flechas): las paradas del snap más la
+        // apertura de cada hito del timeline. Sin esto, en la zona libre del
+        // timeline Space saltaba de «timeline» a «painted» sin parar en
+        // ningún hito abierto. El umbral es SNAP_EPS (no 0.01): las
+        // aperturas están más juntas que las paradas de escena y un umbral
+        // mayor las salteaba.
         const advance = (direction: 1 | -1) => {
-          const positions = snapTargets();
+          const hitoStops = timelineNodes
+            .map((node) => hitoProgress(node.dataset.hitoId ?? ""))
+            .filter((value): value is number => value !== null);
+          const positions = [...snapTargets(), ...hitoStops]
+            .filter((value) => value >= 0 && value <= 1)
+            .sort((a, b) => a - b)
+            .filter(
+              (value, index, all) =>
+                index === 0 || value - all[index - 1] > SNAP_EPS,
+            );
           const current = tl.progress();
           const target =
             direction === 1
-              ? positions.find((position) => position > current + 0.01)
+              ? positions.find((position) => position > current + SNAP_EPS)
               : [...positions]
                   .reverse()
-                  .find((position) => position < current - 0.01);
+                  .find((position) => position < current - SNAP_EPS);
           if (target === undefined) return false;
           goToProgress(target);
           return true;
@@ -1648,6 +1665,13 @@ export function HeroScroll({
           if (anchor.closest(".case")) return;
 
           const section = anchor.dataset.targetSection;
+          if (section === "hero") {
+            // La marca vuelve al hero: progreso 0 del pin, la misma parada
+            // en la que arranca el sitio.
+            event.preventDefault();
+            goToProgress(0);
+            return;
+          }
           if (section === "contact") {
             // Contacto aterriza en el H2 formado (preview de B). La región
             // de contacto cancela el evento si está activa; si no (mobile o
@@ -1661,13 +1685,16 @@ export function HeroScroll({
             }
             return;
           }
-          // «Proyectos» aterriza en la vista de presentación (intro), no
-          // en el primer panel: desde ahí el recorrido sigue a los proyectos.
+          // Cada destino aterriza en la parada exacta donde el snap se
+          // asienta («Proyectos» en la presentación intro, «Experiencia» en
+          // la escena “Un recorrido…” previa a la timeline, «Sobre mí» en
+          // su preview con foto y título); son los mismos labels que
+          // alimentan snapTargets(), sin posiciones intermedias.
           const sectionLabel =
             section === "projects"
               ? "intro"
               : section === "experience"
-                ? "timeline"
+                ? "history"
                 : section === "about"
                   ? "preview"
                   : null;
@@ -1944,8 +1971,12 @@ export function HeroScroll({
         </div>
       </div>
 
+      {/* Sin pin (mobile/reduced), el nav de Experiencia aterriza en esta
+          escena —la misma parada «history» a la que va en desktop— y el de
+          Sobre mí en su preview, igual que en desktop. */}
       <div
         className="hero-scene hero-scene--history"
+        id="experiencia"
         aria-labelledby="history-title"
       >
         {historyIntro}
@@ -1953,7 +1984,6 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--timeline"
-        id="experiencia"
         role="region"
         aria-label="Experiencia y formación"
       >
@@ -1962,6 +1992,7 @@ export function HeroScroll({
 
       <div
         className="hero-scene hero-scene--about"
+        id="sobre-mi-preview"
         aria-labelledby="about-title"
       >
         {aboutIntro}

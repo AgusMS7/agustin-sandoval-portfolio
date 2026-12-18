@@ -11,7 +11,7 @@ import {
   Fragment,
   type MouseEvent,
 } from "react";
-import { ArrowLeft, MonitorPlay } from "lucide-react";
+import { ArrowLeft, Braces, MonitorPlay } from "lucide-react";
 import {
   findCaseCurtain,
   leaveCaseCurtain,
@@ -318,11 +318,6 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     const previousOverflow = html.style.overflow;
     const previousPadding = body.style.paddingRight;
     const lastFocus = document.activeElement as HTMLElement | null;
-    // El skip link del layout apunta a #contenido, que con el overlay abierto
-    // queda tapado: mientras el caso está encima, apunta al propio overlay.
-    const skipLink = document.querySelector<HTMLAnchorElement>(".skip-link");
-    const previousSkipHref = skipLink?.getAttribute("href") ?? "#contenido";
-    skipLink?.setAttribute("href", "#case-overlay");
 
     html.style.overflow = "hidden";
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
@@ -339,7 +334,6 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       // animación para que el snap del ScrollTrigger no la intercepte.
       scrollToY(savedY, { instant: true });
       window.dispatchEvent(new CustomEvent("case:close"));
-      skipLink?.setAttribute("href", previousSkipHref);
       lastFocus?.focus({ preventScroll: true });
     };
   }, [overlay]);
@@ -591,6 +585,16 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
                   fullWidth
                 />
               ) : null}
+              {study.api ? (
+                <ActionButton
+                  label="Ver API"
+                  icon={<Braces size={18} strokeWidth={1.5} />}
+                  tone="wip"
+                  href={study.api}
+                  external
+                  fullWidth
+                />
+              ) : null}
             </div>
           </aside>
 
@@ -715,7 +719,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
         </div>
       </div>
 
-      {(study.repo || study.demo) && (
+      {(study.repo || study.demo || study.api) && (
         <div className="case__floats">
           {study.repo ? (
             <a
@@ -737,6 +741,17 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               aria-label={`Ver demo de ${study.title} (se abre en una pestaña nueva)`}
             >
               <MonitorPlay size={18} strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          ) : null}
+          {study.api ? (
+            <a
+              className="case__float case__float--api"
+              href={study.api}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={`API de ${study.title} (se abre en una pestaña nueva)`}
+            >
+              <Braces size={18} strokeWidth={1.5} aria-hidden="true" />
             </a>
           ) : null}
         </div>

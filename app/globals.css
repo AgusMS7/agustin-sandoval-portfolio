@@ -198,24 +198,6 @@ body::before {
   outline-offset: 3px;
 }
 
-.skip-link {
-  position: absolute;
-  z-index: var(--z-skip);
-  top: -100px;
-  left: 16px;
-  padding: 10px 14px;
-  background: var(--accent);
-  color: var(--paper);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.skip-link:focus {
-  top: 16px;
-}
-
 /* Pantalla de carga inicial (components/site-loader.tsx): fondo oscuro
    y logo animado centrado en todos los tamaños. El logo se forma una
    sola vez y queda formado hasta que la página termina de cargar; ahí
@@ -1263,6 +1245,8 @@ body::before {
   z-index: 2;
   width: 1px;
   height: 1px;
+  /* Ancla sin pin (mobile/reduced): el nodo se detiene bajo el header. */
+  scroll-margin-top: calc(var(--header-h) + 16px);
 }
 
 .timeline-node__square {
@@ -2495,6 +2479,15 @@ body::before {
 /* Sections */
 section {
   scroll-margin-top: 92px;
+}
+
+/* Destinos del nav sin pin (mobile/reduced): cada escena se detiene bajo
+   el header con el mismo aire de escena que en desktop. */
+#proyectos,
+#experiencia,
+#sobre-mi-preview,
+#contacto {
+  scroll-margin-top: calc(var(--header-h) + var(--scene-air));
 }
 
 .projects-viewport {

@@ -644,6 +644,10 @@
     background: var(--accent);
   }
 
+  .case__float--api {
+    background: var(--wip);
+  }
+
   /* Con el índice abierto, los flotantes quedan atrás del panel. */
   .case[data-case-index-open="true"] .case__floats {
     z-index: 1;

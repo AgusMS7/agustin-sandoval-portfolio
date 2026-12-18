@@ -1,8 +1,17 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { sections } from '@/content/navigation';
+import { headerHeight } from '@/components/motion-config';
 
+/**
+ * Zona abierta de la página → botón del nav activo.
+ *
+ * Dentro del pin (desktop con motion) manda el estado único del stage
+ * (ver hero-scroll.tsx): cada estado ES una zona. Al terminar el pin
+ * («revealed») o sin pin (mobile/reduced), manda la línea de lectura:
+ * la última zona cuyo inicio ya la cruzó. Así «Contacto» se activa al
+ * llegar a su capítulo y «Sobre mí» no queda pegado tras el pin.
+ */
 export function useActiveSection() {
   const [active, setActive] = useState('');
 
@@ -11,44 +20,44 @@ export function useActiveSection() {
     const stage = document.querySelector<HTMLElement>('.hero-stage');
 
     const update = () => {
-      // Estado único del stage (ver hero-scroll.tsx): el link activo sale del
-      // mismo estado que el snap, no de clases paralelas.
-      const state = stage?.dataset.state ?? "";
-      if (state === "about" || state === "revealed") {
-        setActive("sobre-mi");
+      const state = stage?.dataset.state ?? '';
+
+      if (state === 'hero') {
+        setActive('');
         return;
       }
-      if (state === "history" || state === "timeline") {
-        setActive("experiencia");
+      if (state === 'intro' || state === 'projects') {
+        setActive('proyectos');
+        return;
+      }
+      if (state === 'history' || state === 'timeline' || state === 'outro') {
+        setActive('experiencia');
+        return;
+      }
+      if (state === 'about') {
+        setActive('sobre-mi');
         return;
       }
 
-      const viewportTop = 0;
-      const viewportBottom = window.innerHeight;
-      let current = "";
-      let bestVisible = 0;
+      // «revealed» (ya pasó el pin) o sin estado (mobile/reduced, escenas
+      // en flujo): la zona activa es la última cuyo inicio quedó bajo el
+      // header. En mobile la preview de Sobre mí abre la zona; tras el pin
+      // manda la sección de contenido, que es lo que se está leyendo.
+      const line = headerHeight() + 24;
+      const zones = [
+        ['proyectos', '#proyectos'],
+        ['experiencia', '#experiencia'],
+        ['sobre-mi', state === 'revealed' ? '#sobre-mi' : '#sobre-mi-preview'],
+        ['contacto', '#contacto'],
+      ] as const;
 
-      for (const section of sections) {
-        if (section.id === "proyectos") {
-          const inProjects = state === "intro" || state === "projects";
-          if (inProjects) current = "proyectos";
-          continue;
-        }
-
-        const element = document.getElementById(section.id);
-        if (!element) continue;
-
-        const rect = element.getBoundingClientRect();
-        const visible =
-          Math.min(rect.bottom, viewportBottom) -
-          Math.max(rect.top, viewportTop);
-
-        if (visible > bestVisible) {
-          bestVisible = visible;
-          current = section.id;
+      let current = '';
+      for (const [id, selector] of zones) {
+        const element = document.querySelector<HTMLElement>(selector);
+        if (element && element.getBoundingClientRect().top <= line) {
+          current = id;
         }
       }
-
       setActive(current);
     };
 
@@ -68,7 +77,7 @@ export function useActiveSection() {
     if (stage) {
       observer.observe(stage, {
         attributes: true,
-        attributeFilter: ["data-state"],
+        attributeFilter: ['data-state'],
       });
     }
 
