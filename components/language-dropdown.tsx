@@ -93,13 +93,15 @@ export function LanguageDropdown() {
         className={styles.button}
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={t("current", {
-          language: locale === "es" ? t("es") : t("en"),
-        })}
         onClick={() => setOpen((value) => !value)}
       >
         <Flag locale={locale} />
         <span aria-hidden="true">{locale.toUpperCase()}</span>
+        <span className="sr-only">
+          {t("current", {
+            language: locale === "es" ? t("es") : t("en"),
+          })}
+        </span>
         <ChevronDown size={14} aria-hidden="true" />
       </button>
 
