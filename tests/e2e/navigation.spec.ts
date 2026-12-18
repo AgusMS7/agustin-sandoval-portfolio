@@ -32,6 +32,61 @@ test("índice del caso (mobile): Escape cierra y devuelve el foco al toggle", as
   await expect(toggle).toBeFocused();
 });
 
+test("nav activo mobile: al cruzar #proyectos se activa Proyectos y al fondo, Contacto", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name === "chromium", "solo viewport mobile");
+  await page.goto("/");
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
+
+  // Sin pin, la zona manda por línea de lectura (header + 24px): se scrollea
+  // #proyectos hasta cruzar esa línea.
+  await page.evaluate(() => {
+    const el = document.querySelector("#proyectos");
+    el?.scrollIntoView({ behavior: "instant" as ScrollBehavior });
+    window.scrollBy(0, 24);
+  });
+  await expect(
+    page.locator('.nav-panel-link[href="#proyectos"]'),
+  ).toHaveAttribute("aria-current", "location");
+
+  await page.evaluate(() => {
+    window.scrollTo({
+      top: document.documentElement.scrollHeight,
+      behavior: "instant" as ScrollBehavior,
+    });
+  });
+  await expect(
+    page.locator('.nav-panel-contact[href="#contacto"]'),
+  ).toHaveAttribute("aria-current", "location");
+});
+
+test("nav activo desktop: tras el pin (revealed) queda Contacto", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
+  await page.goto("/");
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
+
+  await page.locator("[data-header-contact]").click();
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("revealed");
+  await expect(page.locator("[data-header-contact]")).toHaveAttribute(
+    "aria-current",
+    "location",
+  );
+  await expect(page.locator("[data-header-contact]")).toHaveClass(
+    /is-active/,
+  );
+});
+
 test("nav desktop: los links principales están visibles", async ({
   page,
 }, testInfo) => {

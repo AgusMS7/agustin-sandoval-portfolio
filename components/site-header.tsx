@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/icon";
+import { MOTION_QUERY } from "@/components/motion-config";
 import { useActiveSection } from "@/components/use-active-section";
 import { sections } from "@/content/navigation";
 import { site } from "@/content/site";
@@ -66,8 +67,10 @@ export function SiteHeader() {
 
   const primarySections = sections.filter((section) => section.id !== "contacto");
   // La marca vuelve al hero (progreso 0). En desktop con pin lo resuelve el
-  // handler global del hero; sin pin (mobile/reduced) este click lleva la
-  // vista a 0. Fuera de la home, el href="/" navega normalmente.
+  // handler global del hero en captura (antes de que este onClick corra):
+  // acá solo se cierra el panel, sin repetir el salto. Sin pin
+  // (mobile/reduced) este click lleva la vista a 0. Fuera de la home, el
+  // href="/" navega normalmente.
   const handleBrand = (event: MouseEvent<HTMLAnchorElement>) => {
     if (
       event.button !== 0 ||
@@ -79,8 +82,11 @@ export function SiteHeader() {
       return;
     }
     if (window.location.pathname !== "/") return;
-    event.preventDefault();
     setOpen(false);
+    if (event.defaultPrevented || window.matchMedia(MOTION_QUERY).matches) {
+      return;
+    }
+    event.preventDefault();
     scrollToY(0, { instant: true });
   };
 
@@ -148,6 +154,7 @@ export function SiteHeader() {
             href="#contacto"
             data-target-section="contact"
             data-header-contact
+            aria-current={active === "contacto" ? "location" : undefined}
           >
             <span className="cta-wipe__fill" aria-hidden="true" />
             <span className="cta-wipe__content">

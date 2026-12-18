@@ -1,16 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { headerHeight } from '@/components/motion-config';
+import { MOTION_QUERY, headerHeight } from '@/components/motion-config';
 
 /**
  * Zona abierta de la página → botón del nav activo.
  *
- * Dentro del pin (desktop con motion) manda el estado único del stage
- * (ver hero-scroll.tsx): cada estado ES una zona. Al terminar el pin
- * («revealed») o sin pin (mobile/reduced), manda la línea de lectura:
- * la última zona cuyo inicio ya la cruzó. Así «Contacto» se activa al
- * llegar a su capítulo y «Sobre mí» no queda pegado tras el pin.
+ * Desktop con pin (`MOTION_QUERY`): manda el estado único del stage
+ * (ver hero-scroll.tsx). «revealed» (ya pasó el pin) activa Contacto
+ * siempre, incluso mientras se lee Sobre mí en flujo.
+ *
+ * Mobile o reduced motion (sin pin): el stage queda en `data-state="hero"`
+ * fijo, así que manda la línea de lectura (`header + 24px`): activo es la
+ * última zona cuyo inicio ya la cruzó. Sin histéresis: la misma línea vale
+ * bajando y subiendo.
  */
 export function useActiveSection() {
   const [active, setActive] = useState('');
@@ -18,36 +21,50 @@ export function useActiveSection() {
   useEffect(() => {
     let frame = 0;
     const stage = document.querySelector<HTMLElement>('.hero-stage');
+    const motion = window.matchMedia(MOTION_QUERY);
 
     const update = () => {
-      const state = stage?.dataset.state ?? '';
+      if (motion.matches) {
+        const state = stage?.dataset.state ?? '';
 
-      if (state === 'hero') {
-        setActive('');
-        return;
-      }
-      if (state === 'intro' || state === 'projects') {
-        setActive('proyectos');
-        return;
-      }
-      if (state === 'history' || state === 'timeline' || state === 'outro') {
-        setActive('experiencia');
-        return;
-      }
-      if (state === 'about') {
-        setActive('sobre-mi');
+        if (state === 'hero') {
+          setActive('');
+        } else if (state === 'intro' || state === 'projects') {
+          setActive('proyectos');
+        } else if (
+          state === 'history' ||
+          state === 'timeline' ||
+          state === 'outro'
+        ) {
+          setActive('experiencia');
+        } else if (state === 'about') {
+          setActive('sobre-mi');
+        } else if (state === 'revealed') {
+          setActive('contacto');
+        } else {
+          setActive('');
+        }
         return;
       }
 
-      // «revealed» (ya pasó el pin) o sin estado (mobile/reduced, escenas
-      // en flujo): la zona activa es la última cuyo inicio quedó bajo el
-      // header. En mobile la preview de Sobre mí abre la zona; tras el pin
-      // manda la sección de contenido, que es lo que se está leyendo.
+      // Piso del documento: el capítulo de contacto puede quedar sin
+      // recorrido para cruzar la línea (su alto es menor que el viewport
+      // restante: al fondo su top descansa ~16px bajo la línea). Sin este
+      // caso, «Contacto» nunca se activaría en esos viewports.
+      const doc = document.documentElement;
+      if (
+        window.scrollY + window.innerHeight >= doc.scrollHeight - 2 &&
+        document.querySelector('#contacto')
+      ) {
+        setActive('contacto');
+        return;
+      }
+
       const line = headerHeight() + 24;
       const zones = [
         ['proyectos', '#proyectos'],
         ['experiencia', '#experiencia'],
-        ['sobre-mi', state === 'revealed' ? '#sobre-mi' : '#sobre-mi-preview'],
+        ['sobre-mi', '#sobre-mi-preview'],
         ['contacto', '#contacto'],
       ] as const;
 
@@ -69,6 +86,8 @@ export function useActiveSection() {
     update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    // Al cruzar el breakpoint de motion cambia la fuente de la zona.
+    motion.addEventListener('change', onScroll);
 
     // El estado del stage cambia con la animación, no solo con el scroll: al
     // navegar por anclas el scroll puede terminar antes que el scrub y el link
@@ -86,6 +105,7 @@ export function useActiveSection() {
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      motion.removeEventListener('change', onScroll);
     };
   }, []);
 
