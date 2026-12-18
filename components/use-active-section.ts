@@ -7,8 +7,10 @@ import { MOTION_QUERY, headerHeight } from '@/components/motion-config';
  * Zona abierta de la página → botón del nav activo.
  *
  * Desktop con pin (`MOTION_QUERY`): manda el estado único del stage
- * (ver hero-scroll.tsx). «revealed» (ya pasó el pin) activa Contacto
- * siempre, incluso mientras se lee Sobre mí en flujo.
+ * (ver hero-scroll.tsx). Tras el pin («revealed») manda el capítulo de
+ * contacto: Sobre mí hasta completar el formado («Contame…») y Contacto
+ * desde esa vista en adelante (`data-contact-state`, ver
+ * contact-chapter.tsx).
  *
  * Mobile o reduced motion (sin pin): el stage queda en `data-state="hero"`
  * fijo, así que manda la línea de lectura (`header + 24px`): activo es la
@@ -41,7 +43,14 @@ export function useActiveSection() {
         } else if (state === 'about') {
           setActive('sobre-mi');
         } else if (state === 'revealed') {
-          setActive('contacto');
+          const chapter = document.querySelector<HTMLElement>(
+            '.contact-chapter',
+          );
+          setActive(
+            chapter?.dataset.contactState === 'contact'
+              ? 'contacto'
+              : 'sobre-mi',
+          );
         } else {
           setActive('');
         }
@@ -108,6 +117,15 @@ export function useActiveSection() {
       observer.observe(stage, {
         attributes: true,
         attributeFilter: ['data-state'],
+      });
+    }
+    // En revealed, el paso Sobre mí → Contacto lo marca el capítulo de
+    // contacto al completar el formado, sin cambiar el estado del stage.
+    const chapter = document.querySelector<HTMLElement>('.contact-chapter');
+    if (chapter) {
+      observer.observe(chapter, {
+        attributes: true,
+        attributeFilter: ['data-contact-state'],
       });
     }
 

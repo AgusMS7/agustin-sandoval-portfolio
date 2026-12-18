@@ -95,7 +95,7 @@ test("nav activo mobile: al cruzar #proyectos se activa Proyectos y al fondo, Co
   ).toHaveAttribute("aria-current", "location");
 });
 
-test("nav activo desktop: tras el pin (revealed) queda Contacto", async ({
+test("nav activo desktop: al ir a Contacto queda activo en la vista Contame", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
@@ -117,6 +117,83 @@ test("nav activo desktop: tras el pin (revealed) queda Contacto", async ({
   await expect(page.locator("[data-header-contact]")).toHaveClass(
     /is-active/,
   );
+});
+
+test("espacio desktop: paradas revealed -> 05 -> Contame -> terminal y vuelta", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
+  await page.goto("/");
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
+  const contactState = () =>
+    page.evaluate(
+      () =>
+        document.querySelector<HTMLElement>(".contact-chapter")?.dataset
+          .contactState ?? null,
+    );
+  const terminalReady = () =>
+    page.evaluate(
+      () =>
+        document.querySelector<HTMLElement>("[data-terminal]")?.dataset
+          .ready ?? null,
+    );
+  const sobreMi = page.locator('.nav-links a[href="#sobre-mi-preview"]');
+  const contacto = page.locator("[data-header-contact]");
+
+  await page.mouse.move(720, 450);
+  await page.mouse.wheel(0, 900);
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("intro");
+  await sobreMi.click();
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("about");
+  // El foco queda en el link: se suelta para que Espacio navegue paradas.
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+
+  // revealed: sigue Sobre mí; Contacto recién en la vista Contame.
+  await page.keyboard.press("Space");
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("revealed");
+  await expect(sobreMi).toHaveAttribute("aria-current", "location");
+  await expect(contacto).not.toHaveAttribute("aria-current", "location");
+
+  // Parada 05 de la Región B: todavía Sobre mí.
+  await page.keyboard.press("Space");
+  await expect.poll(contactState, { timeout: 20_000 }).toBe("about");
+  await page.waitForTimeout(600);
+  await expect(sobreMi).toHaveAttribute("aria-current", "location");
+
+  // Preview («Contame…»): Contacto activo, terminal todavía cerrada.
+  await page.keyboard.press("Space");
+  await expect.poll(contactState, { timeout: 20_000 }).toBe("contact");
+  await expect(contacto).toHaveAttribute("aria-current", "location");
+  await expect.poll(terminalReady, { timeout: 20_000 }).toBe("false");
+
+  // Terminal: misma parada activa, terminal operativa.
+  await page.keyboard.press("Space");
+  await expect.poll(terminalReady, { timeout: 20_000 }).toBe("true");
+  await expect(contacto).toHaveAttribute("aria-current", "location");
+
+  // Vuelta con Shift+Espacio por las mismas paradas.
+  await page.keyboard.press("Shift+Space");
+  await expect.poll(terminalReady, { timeout: 20_000 }).toBe("false");
+  await page.keyboard.press("Shift+Space");
+  await expect.poll(contactState, { timeout: 20_000 }).toBe("about");
+  await page.keyboard.press("Shift+Space");
+  await expect(sobreMi).toHaveAttribute("aria-current", "location");
 });
 
 test("nav desktop: los links principales están visibles", async ({

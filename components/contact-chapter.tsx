@@ -427,6 +427,14 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           const delta = progress - lastProgress;
           if (Math.abs(delta) > 0.0002) movingDown = delta > 0;
           lastProgress = progress;
+          // Zona del nav en desktop: «about» hasta completar el formado
+          // (parada preview, vista «Contame…») y «contact» desde ahí.
+          // Lo lee useActiveSection mientras el stage está en revealed.
+          const contactState =
+            progress >= previewAt() - SNAP_EPS ? "contact" : "about";
+          if (chapter.dataset.contactState !== contactState) {
+            chapter.dataset.contactState = contactState;
+          }
           // `FORM_PREROLL` corre el inicio del formado unos píxeles antes de
           // que el stage termine de pegarse.
           const formBase = Math.max(0, stageAt - FORM_PREROLL);
@@ -954,6 +962,62 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         };
         window.addEventListener("contact:goto", onContactGoto);
 
+        // Paradas de teclado (Espacio / flechas): las mismas del snap de
+        // esta región [05, preview, terminal], una parada por gesto, con el
+        // mismo contrato que en la Región A. Sin objetivo en una dirección
+        // no se previene el scroll nativo. Volviendo desde la primera
+        // parada (05), el stop anterior es «revealed» de la Región A y se
+        // le delega por evento.
+        const ignoreKeys =
+          'input, textarea, select, [contenteditable], [role="textbox"], a, button, [role="button"], [role="link"], iframe, video[controls], audio[controls], [data-scroll-ignore]';
+        const advanceRegionB = (direction: 1 | -1) => {
+          const targets = [0, previewAt(), 1];
+          const current = trigger.progress;
+          const target =
+            direction === 1
+              ? targets.find((t) => t > current + SNAP_EPS)
+              : [...targets]
+                  .reverse()
+                  .find((t) => t < current - SNAP_EPS);
+          if (target === undefined) return false;
+          settled = target;
+          skipSnapAt = target;
+          const y = trigger.start + (trigger.end - trigger.start) * target;
+          scrollToY(y, { instant: true });
+          ScrollTrigger.update();
+          return true;
+        };
+        const onKeyDownRegionB = (event: KeyboardEvent) => {
+          // La Región A ya pudo atender este gesto (handoff en revealed):
+          // un Espacio mueve una sola parada.
+          if (event.defaultPrevented) return;
+          if (event.altKey || event.ctrlKey || event.metaKey) return;
+          const isSpace = event.code === "Space";
+          const isPrev =
+            event.key === "ArrowLeft" || (isSpace && event.shiftKey);
+          const isNext = event.key === "ArrowRight" || isSpace;
+          if (!isPrev && !isNext) return;
+          const target = event.target as HTMLElement | null;
+          if (target?.closest(ignoreKeys)) return;
+          if (target?.closest(".case")) return;
+          if (document.querySelector(".case--overlay")) return;
+          if (
+            window.scrollY < trigger.start - 1 ||
+            window.scrollY > trigger.end + 1
+          ) {
+            return;
+          }
+          if (isPrev && trigger.progress <= SNAP_EPS) {
+            window.dispatchEvent(
+              new CustomEvent("hero:goto", { detail: { stop: "revealed" } }),
+            );
+            event.preventDefault();
+            return;
+          }
+          if (advanceRegionB(isPrev ? -1 : 1)) event.preventDefault();
+        };
+        window.addEventListener("keydown", onKeyDownRegionB);
+
         // Un click en el índice no debe ser absorbido por el snap: se llega
         // al bloque elegido y el estado queda neutro.
         const onRailClick = (event: Event) => {
@@ -1046,6 +1110,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           resizeObserver?.disconnect();
           document.removeEventListener("click", onRailClick, true);
           window.removeEventListener("contact:goto", onContactGoto);
+          window.removeEventListener("keydown", onKeyDownRegionB);
           stopResizeAnchor();
           clearHandoff();
           resetFinish();

@@ -1613,7 +1613,21 @@ export function HeroScroll({
               : [...positions]
                   .reverse()
                   .find((position) => position < current - SNAP_EPS);
-          if (target === undefined) return false;
+          if (target === undefined) {
+            // En «revealed» (progreso 1) ya no quedan paradas de esta
+            // región: la siguiente es la 05 de la Región B, que tiene su
+            // propio avance por teclado. Se le delega en vez de dejar el
+            // scroll nativo a mitad de Sobre mí.
+            if (direction === 1 && current >= 1 - SNAP_EPS) {
+              window.dispatchEvent(
+                new CustomEvent("contact:goto", {
+                  detail: { stop: "start" },
+                }),
+              );
+              return true;
+            }
+            return false;
+          }
           goToProgress(target);
           return true;
         };
@@ -1622,6 +1636,7 @@ export function HeroScroll({
           'input, textarea, select, [contenteditable], [role="textbox"], a, button, [role="button"], [role="link"], iframe, video[controls], audio[controls], [data-scroll-ignore]';
         const onKeyDown = (event: KeyboardEvent) => {
           if (casePaused) return;
+          if (event.defaultPrevented) return;
           if (event.altKey || event.ctrlKey || event.metaKey) return;
           const isSpace = event.code === "Space";
           const isPrev =
@@ -1790,7 +1805,16 @@ export function HeroScroll({
           skipSnapAt = restored;
         };
 
+        // Vuelta desde la Región B: su primera parada para atrás es
+        // «revealed» (progreso 1 de este pin).
+        const onHeroGoto = (event: Event) => {
+          const detail = (event as CustomEvent<{ stop?: string }>).detail;
+          if (detail?.stop !== "revealed") return;
+          goToProgress(1);
+        };
+
         window.addEventListener("keydown", onKeyDown);
+        window.addEventListener("hero:goto", onHeroGoto);
         window.addEventListener("case:open", onCaseOpen);
         window.addEventListener("case:close", onCaseClose);
         document.addEventListener("click", onInternalLink, true);
@@ -1799,6 +1823,7 @@ export function HeroScroll({
           if (motionTimer) clearTimeout(motionTimer);
           stopResizeAnchor();
           window.removeEventListener("keydown", onKeyDown);
+          window.removeEventListener("hero:goto", onHeroGoto);
           window.removeEventListener("case:open", onCaseOpen);
           window.removeEventListener("case:close", onCaseClose);
           document.removeEventListener("click", onInternalLink, true);
