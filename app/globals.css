@@ -2508,6 +2508,23 @@ section {
   scroll-margin-top: calc(var(--header-h) + var(--scene-air));
 }
 
+/* Aterrizajes mobile del índice, ajustados sobre el contenido real:
+   - Proyectos: la escena ya trae padding-top de header (76px); con margen
+     0 la proof band arranca justo bajo el header, sin aire muerto encima.
+   - Experiencia: el título `Un recorrido…` queda con el margen superior
+     igual al inferior del mismo texto (48px hasta la primera card del
+     timeline): su offset interno es 76 + 32 = 108px, así que el margen
+     de ancla es 16px (76 de header + 48 de aire = título a 124px). */
+@media (max-width: 720px) {
+  #proyectos {
+    scroll-margin-top: 0;
+  }
+
+  #experiencia {
+    scroll-margin-top: 16px;
+  }
+}
+
 .projects-viewport {
   position: relative;
   z-index: 1;
