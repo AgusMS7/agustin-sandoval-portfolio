@@ -119,7 +119,30 @@ test("nav activo desktop: al ir a Contacto queda activo en la vista Contame", as
   );
 });
 
-test("espacio desktop: paradas revealed -> 05 -> Contame -> terminal y vuelta", async ({
+test("nav desktop: los links principales están visibles", async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== "chromium", "solo desktop");
+  await page.goto("/");
+  const links = page.locator(".nav-links a");
+  await expect(links).toHaveCount(3);
+  // En el estado hero los links del nav están ocultos por diseño; aparecen
+  // al entrar en intro. La rueda espera al loader: antes de app-ready el
+  // scroll está bloqueado y el gesto se pierde.
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
+  await page.mouse.move(720, 450);
+  await page.mouse.wheel(0, 900);
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("intro");
+  await expect(links.first()).toBeVisible();
+});
+
+test("espacio desktop: paradas por bloques de Sobre mí, Contame y terminal, y vuelta", async ({
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
@@ -219,25 +242,3 @@ test("espacio desktop: paradas revealed -> 05 -> Contame -> terminal y vuelta", 
     .toBe("about");
 });
 
-test("nav desktop: los links principales están visibles", async ({
-  page,
-}, testInfo) => {
-  test.skip(testInfo.project.name !== "chromium", "solo desktop");
-  await page.goto("/");
-  const links = page.locator(".nav-links a");
-  await expect(links).toHaveCount(3);
-  // En el estado hero los links del nav están ocultos por diseño; aparecen
-  // al entrar en intro. La rueda espera al loader: antes de app-ready el
-  // scroll está bloqueado y el gesto se pierde.
-  await page.waitForFunction(() =>
-    document.body.classList.contains("app-ready"),
-  );
-  await page.mouse.move(720, 450);
-  await page.mouse.wheel(0, 900);
-  await expect
-    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
-      timeout: 20_000,
-    })
-    .toBe("intro");
-  await expect(links.first()).toBeVisible();
-});
