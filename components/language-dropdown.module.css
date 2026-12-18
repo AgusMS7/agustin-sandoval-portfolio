@@ -1,9 +1,11 @@
 .root {
   position: relative;
+  /* Sin transition de transform: en desktop lo mueve el scrub de GSAP y
+     una transition competiría frame a frame. Opacity/visibility quedan
+     para el camino CSS (mobile/reduced, vía modo compacto). */
   transition:
     opacity var(--dur-base) ease,
-    visibility var(--dur-base) ease,
-    transform var(--dur-base) var(--ease-out);
+    visibility var(--dur-base) ease;
 }
 
 /* Botón pelado, como un link del nav: sin caja ni fondo. El texto va en

@@ -387,9 +387,9 @@ export function ContactTerminalPanel() {
     );
   };
 
-  const errorNames = fields.filter((field) => errors[field.name]).map(
-    (field) => field.name,
-  );
+  const errorNames = fields
+    .filter((field) => errors[field.name])
+    .map((field) => fieldText[field.name].label);
   const mode =
     status === "sending"
       ? { label: "SENDING", value: "", error: false }
@@ -399,7 +399,7 @@ export function ContactTerminalPanel() {
           ? { label: "ERROR", value: errorNames.join(", "), error: true }
           : status === "error"
             ? { label: "ERROR", value: t("sendFailed"), error: true }
-            : { label: "INSERT", value: active, error: false };
+            : { label: "INSERT", value: fieldText[active].label, error: false };
 
   // Si el texto del estado supera su campo, se desplaza tipo banda adentro
   // (medido contra el ancho real disponible) en vez de estirar la terminal.

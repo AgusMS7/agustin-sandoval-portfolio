@@ -3,6 +3,7 @@
 import { ChevronDown } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
+import { Link } from "@/i18n/navigation";
 import { LOCALES, type Locale } from "@/i18n/routing";
 import styles from "./language-dropdown.module.css";
 
@@ -68,25 +69,21 @@ export function LanguageDropdown() {
         setOpen(false);
       }
     };
+    // Al salir del hero el switch se oculta (scrub del header): el panel se
+    // cierra acá para no reaparecer abierto al volver arriba.
+    const onScroll = () => {
+      if (window.scrollY > 40) setOpen(false);
+    };
 
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("scroll", onScroll, { passive: true });
     return () => {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("scroll", onScroll);
     };
   }, [open]);
-
-  const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
-
-  useEffect(() => {
-    if (!pendingLocale) return;
-    document.cookie = `NEXT_LOCALE=${pendingLocale}; path=/; max-age=31536000; samesite=lax`;
-  }, [pendingLocale]);
-
-  const remember = (next: Locale) => {
-    setPendingLocale(next);
-  };
 
   return (
     <div ref={rootRef} className={styles.root} data-language-switch>
@@ -106,20 +103,25 @@ export function LanguageDropdown() {
         <ChevronDown size={14} aria-hidden="true" />
       </button>
 
-      <ul id={panelId} className={styles.panel} hidden={!open}>
+      <ul
+        id={panelId}
+        className={styles.panel}
+        aria-label={t("label")}
+        hidden={!open}
+      >
         {LOCALES.map((option) => (
           <li key={option}>
-            <a
+            <Link
               className={styles.option}
-              href={option === "es" ? "/es" : "/en"}
+              href="/"
+              locale={option}
               hrefLang={option}
               lang={option}
               aria-current={option === locale ? "true" : undefined}
-              onClick={() => remember(option)}
             >
               <Flag locale={option} />
               <span>{option === "es" ? t("es") : t("en")}</span>
-            </a>
+            </Link>
           </li>
         ))}
       </ul>

@@ -147,6 +147,7 @@ export default async function RootLayout({
             .hero-scene--hero,.hero-scene--hero *{animation-play-state:running!important}
             .hero-title-line--scramble{visibility:visible!important}
             .brand,.nav-contact,.nav-toggle{opacity:1!important}
+            [data-language-switch]{display:none!important}
           `}</style>
         </noscript>
         {children}

@@ -396,10 +396,11 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Pieza | Archivo / clase |
 |---|---|
 | Tokens | `app/globals.css` → `:root` |
-| Tipografía | `app/layout.tsx` + `--fs-*` |
+| Tipografía | `app/[locale]/layout.tsx` + `--fs-*` |
 | Header | `components/site-header.tsx` + `.nav` |
 | Estado activo del nav | `components/use-active-section.ts` | Desktop por `data-state` del pin; mobile/reduced por línea de lectura (§5). |
-| Skip link | `app/layout.tsx` + `.skip-link` | Primer foco del body; `#contenido`, o `#case-overlay` con el caso abierto. |
+| Skip link | `app/[locale]/layout.tsx` + `.skip-link` | Primer foco del body; `#contenido`, o `#case-overlay` con el caso abierto. |
+| Idioma (i18n) | `i18n/routing.ts`, `i18n/request.ts`, `i18n/navigation.ts`, `proxy.ts`, `messages/{es,en}.json` | Routing simétrico `/es`/`/en` con pathnames localizados; el swap del header lo maneja el timeline del hero (`data-language-switch`). |
 | Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
 | Títulos fold | `components/fold-title.tsx` + `.fold-title` (globals) | Despliegue por caracteres con detector IO, gateado por `app-ready`. |
 | Retrato de Sobre mí | `components/about-portrait.tsx` + `.about-intro__portrait` | Revelado por clip-path y línea accent, gateado por `app-ready`. |
@@ -414,7 +415,7 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Loader inicial | `components/site-loader.tsx` + `.site-loader` | Formación única del logo, salida expand+fade, libera el hero (`app-ready`) al desaparecer. Precarga y decodifica las imágenes de paneles: es el único warm-up. |
 | Logo animado / cortina | `components/logo-anim.tsx` + `.logo-anim`; cortina en `case-curtain.ts` / `case-view.tsx` | Color por variante; negro sobre la cortina cyan en ambos sentidos. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
-| Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
+| Datos | `content/site.ts`, `content/site.en.ts`, `content/cases.ts`, `content/cases.en.ts`, `content/cases/*.en.ts`, `content/navigation.ts` |
 
 ## 12. Checklist de cierre
 
