@@ -58,7 +58,7 @@ export async function SiteFooter() {
             © {year} ·{" "}
             <a
               className={styles.license}
-              href="https://opensource.org/license/mit"
+              href="https://github.com/AgusMS7/agustin-sandoval-portfolio/blob/main/LICENSE"
               target="_blank"
               rel="noreferrer noopener"
             >
