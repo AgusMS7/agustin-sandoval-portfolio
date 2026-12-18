@@ -39,3 +39,6 @@ export const SNAP_EPS = 0.002;
 
 // Suavizado del scrub del pin del hero.
 export const SCROLL_SCRUB = 0.35;
+
+/** Ciclo del logo animado de las pantallas de carga (globals.css). */
+export const LOGO_CYCLE_MS = 2800;

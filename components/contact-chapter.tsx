@@ -107,11 +107,20 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         });
 
         const lead = chapter.querySelector<HTMLElement>("[data-preview-lead]");
+        // Medidas relativas al stage: la cadena de offsetTop/offsetLeft
+        // hasta el stage es invariante (no la afectan transform ni scroll),
+        // a diferencia del offsetParent que toque en cada refresh. Las dos
+        // escenas llenan el stage, así que preview y terminal comparten
+        // coordenadas. El dock se mide fresco en cada frame con esto.
+        const wrapEl = lead?.closest<HTMLElement>(".wrap") ?? null;
+        // Top del H2 dockeado: los glifos centrados entre el header y el
+        // borde superior real de la terminal (se calcula en el refresh).
+        let dockTop = 96;
         // Stage fijado con pin de GSAP (mismo mecanismo que el hero): el
         // capítulo ya reserva el recorrido, así que el pin no agrega espaciado.
         const stageEl =
           chapter.querySelector<HTMLElement>(".contact-chapter__stage");
-        const strokeTexts = lead
+        let strokeTexts = lead
           ? Array.from(
               lead.querySelectorAll<HTMLElement & StrokeTextHandle>(
                 "[data-stroke-text]",
@@ -145,8 +154,6 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
 
         // Medidas del morph 10→11.
         let dockScale = 0.5;
-        let dockX = 0;
-        let dockY = 0;
         // Inset inicial del clip = bounds exactos del ícono dentro de la
         // terminal (container transform de Material).
         let clipTop = 50;
@@ -154,6 +161,18 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         let clipBottom = 50;
         let clipLeft = 50;
         let lastDock = 0;
+        // Una línea al dockear solo en pantallas bajas: la segunda línea
+        // del SVG se corre junto a la primera moviendo dy/x de su tspan.
+        let joinX = 0;
+        let baseDy = 0;
+        let line2Tspans: SVGElement[] = [];
+        let joined = false;
+        // El wipe del relleno recorta con un rect del tamaño de la caja de
+        // dos líneas: al unirlas, la segunda queda fuera del clip y se ve
+        // recortada. El rect se expande durante el join y vuelve al salir.
+        let wipeRects: SVGRectElement[] = [];
+        let wipeBaseW = 0;
+        let joinedClipW = 0;
 
         const blocks = document.querySelectorAll<HTMLElement>(".about-block");
         const lastBlock = blocks[blocks.length - 1] ?? null;
@@ -173,6 +192,22 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           storyWrap && aboutStory
             ? Math.max(0, storyWrap.offsetHeight - aboutStory.offsetHeight)
             : Math.max(0, window.innerHeight - headerHeight());
+
+        // Offset del elemento dentro de su escena (cadena offset* hasta
+        // .contact-chapter__scene): invariante a transform/scroll/pin.
+        const relativeToScene = (
+          el: HTMLElement,
+          axis: "offsetLeft" | "offsetTop",
+        ) => {
+          const sceneEl = el.closest<HTMLElement>(".contact-chapter__scene");
+          let sum = 0;
+          let node: HTMLElement | null = el;
+          while (node && node !== sceneEl) {
+            sum += node[axis];
+            node = node.offsetParent as HTMLElement | null;
+          }
+          return sum;
+        };
 
         // Parada 05: el bloque 05 justo debajo del header una vez liberado el
         // sticky (la misma posición a la que llega el click en el último item
@@ -262,6 +297,17 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         let movingDown = true;
         let lastProgress = 0;
         const setLead = (value: number) => {
+          // El título puede re-renderizar sus trazos (una línea al dockear):
+          // si algún manejador quedó desconectado, se re-consultan.
+          if (strokeTexts.some((el) => !el.isConnected)) {
+            strokeTexts = lead
+              ? Array.from(
+                  lead.querySelectorAll<HTMLElement & StrokeTextHandle>(
+                    "[data-stroke-text]",
+                  ),
+                )
+              : [];
+          }
           strokeTexts.forEach((el) => el.strokeTextSetProgress?.(clamp01(value)));
         };
 
@@ -405,7 +451,7 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               painted.lead = lead;
               setLead(lead);
             }
-            if (drawQ >= 1 && movingDown) playFinish();
+            if (drawQ >= 1) playFinish();
           } else if (finishMode === "running" || finishMode === "done") {
             // Solo se deshace al volver hacia 09. Entre 10 y 11 el texto
             // queda formado aunque suba el scroll.
@@ -451,15 +497,102 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           const dockT = clamp01((q - DOCK_AT) / (1 - DOCK_AT));
           const dockEase = easeInOutCubic(dockT);
           const openT = easeOutCubic(dockT);
+          const shortDock = window.innerHeight <= 820;
 
           if (lead) {
             if (dockT > 0) {
               const scale = 1 - (1 - dockScale) * dockEase;
               lead.style.transformOrigin = "left top";
-              lead.style.transform = `translate(${(dockX * dockEase).toFixed(2)}px, ${(dockY * dockEase).toFixed(2)}px) scale(${scale.toFixed(4)})`;
-            } else if (lastDock > 0 && appear >= 1) {
-              lead.style.transformOrigin = "";
-              lead.style.transform = "scale(1)";
+              // Destino medido ahora: offset* no cambia con el transform
+              // ya aplicado, así que el dock no hereda medidas viejas de
+              // refresh (fuentes, alturas) y aterriza centrado entre el
+              // header y la terminal.
+              const targetX = wrapEl
+                ? relativeToScene(wrapEl, "offsetLeft") -
+                  relativeToScene(lead, "offsetLeft")
+                : 0;
+              const targetY = dockTop - relativeToScene(lead, "offsetTop");
+              lead.style.transform = `translate(${(targetX * dockEase).toFixed(2)}px, ${(targetY * dockEase).toFixed(2)}px) scale(${scale.toFixed(4)})`;
+              // StrokeText puede re-renderizar sus tspan (fuente medida):
+              // si los nodos quedaron desconectados, se re-consultan.
+              if (line2Tspans.some((el) => !el.isConnected)) {
+                line2Tspans = Array.from(
+                  lead.querySelectorAll<SVGElement>(
+                    "text > tspan:nth-of-type(2)",
+                  ),
+                );
+              }
+              if (shortDock && line2Tspans.length) {
+                line2Tspans.forEach((el) => {
+                  el.setAttribute(
+                    "dy",
+                    `${(baseDy * (1 - dockEase)).toFixed(2)}`,
+                  );
+                  el.setAttribute("x", `${(joinX * dockEase).toFixed(2)}`);
+                });
+                // El clip puede no existir aún en el refresh (se crea al
+                // medirse el texto): se resuelve acá, ya con el SVG montado.
+                // Si StrokeText recreó los rects, se re-consultan igual.
+                if (
+                  !wipeRects.length ||
+                  wipeRects.some((rect) => !rect.isConnected) ||
+                  joinedClipW <= wipeBaseW
+                ) {
+                  wipeRects = Array.from(
+                    lead.querySelectorAll<SVGRectElement>("clipPath rect"),
+                  );
+                  const svgEl = lead.querySelector<SVGSVGElement>("svg");
+                  if (svgEl && wipeRects.length) {
+                    wipeBaseW = svgEl.viewBox.baseVal.width;
+                    try {
+                      joinedClipW =
+                        joinX +
+                        (line2Tspans[0] as SVGGraphicsElement).getBBox().width -
+                        svgEl.viewBox.baseVal.x;
+                    } catch {
+                      joinedClipW = wipeBaseW + joinX;
+                    }
+                  }
+                }
+                if (wipeRects.length && joinedClipW > wipeBaseW) {
+                  // Por transform y no por attr: el timeline de StrokeText
+                  // reescribe el width en cada seek y pisaría la expansión.
+                  const fx =
+                    (wipeBaseW + (joinedClipW - wipeBaseW) * dockEase) /
+                    wipeBaseW;
+                  wipeRects.forEach((rect) => {
+                    rect.style.transformBox = "fill-box";
+                    rect.style.transformOrigin = "left center";
+                    rect.style.transform = `scaleX(${fx.toFixed(4)})`;
+                  });
+                }
+                joined = true;
+              } else if (joined) {
+                // El alto dejó de ser bajo (resize): vuelven las dos líneas.
+                line2Tspans.forEach((el) => {
+                  el.setAttribute("dy", `${baseDy}`);
+                  el.setAttribute("x", "0");
+                });
+                wipeRects.forEach((rect) => {
+                  rect.style.transform = "";
+                });
+                joined = false;
+              }
+            } else {
+              if (joined) {
+                line2Tspans.forEach((el) => {
+                  el.setAttribute("dy", `${baseDy}`);
+                  el.setAttribute("x", "0");
+                });
+                wipeRects.forEach((rect) => {
+                  rect.style.transform = "";
+                });
+                joined = false;
+              }
+              if (lastDock > 0 && appear >= 1) {
+                lead.style.transformOrigin = "";
+                lead.style.transform = "scale(1)";
+              }
             }
           }
 
@@ -551,7 +684,6 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             );
             // Medidas del dock: el H2 de preview se achica hasta el tamaño H2
             // y se ubica en el borde superior izquierdo del wrap.
-            const wrapEl = lead?.closest<HTMLElement>(".wrap");
             const displaySize = lead
               ? Number.parseFloat(getComputedStyle(lead).fontSize)
               : 0;
@@ -562,8 +694,107 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
             const h2Size = Number.parseFloat(getComputedStyle(probe).fontSize);
             probe.remove();
             dockScale = displaySize && h2Size ? h2Size / displaySize : 0.5;
-            dockX = (wrapEl?.offsetLeft ?? 0) - (lead?.offsetLeft ?? 0);
-            dockY = 108 - (lead?.offsetTop ?? 0);
+            line2Tspans = lead
+              ? Array.from(
+                  lead.querySelectorAll<SVGElement>(
+                    "text > tspan:nth-of-type(2)",
+                  ),
+                )
+              : [];
+            if (!joined && line2Tspans[0]) {
+              baseDy = Number(line2Tspans[0].getAttribute("dy")) || 0;
+            }
+            if (lead && line2Tspans.length) {
+              const firstLine =
+                lead.querySelector<SVGTextContentElement>(
+                  "text > tspan:nth-of-type(1)",
+                );
+              if (firstLine) {
+                // Ancho real en unidades SVG (respeta el letter-spacing
+                // CSS, que el canvas no siempre aplica). El espacio entre
+                // líneas se mide aparte: es un solo carácter.
+                try {
+                  const cs = getComputedStyle(lead);
+                  const fontPx = Number.parseFloat(cs.fontSize) || 88;
+                  const ctx = document.createElement("canvas").getContext("2d");
+                  let spaceWidth = fontPx * 0.25;
+                  if (ctx) {
+                    ctx.font = `${cs.fontWeight} ${fontPx}px ${cs.fontFamily}`;
+                    spaceWidth = ctx.measureText(" ").width;
+                  }
+                  joinX =
+                    firstLine.getComputedTextLength() + spaceWidth;
+                } catch {
+                  /* SVG no medible (oculto): queda el joinX anterior. */
+                }
+              }
+            }
+            // El rect del wipe mide el ancho original: al unir las líneas
+            // hay que agrandarlo, o el relleno de la segunda queda clipado.
+            wipeRects = lead
+              ? Array.from(
+                  lead.querySelectorAll<SVGRectElement>("clipPath rect"),
+                )
+              : [];
+            const svgEl = lead?.querySelector<SVGSVGElement>("svg");
+            if (svgEl && line2Tspans[0]) {
+              wipeBaseW = svgEl.viewBox.baseVal.width;
+              try {
+                const line2W = (line2Tspans[0] as SVGGraphicsElement).getBBox().width;
+                joinedClipW = joinX + line2W - svgEl.viewBox.baseVal.x;
+              } catch {
+                joinedClipW = wipeBaseW + joinX;
+              }
+            }
+            // Top dockeado centrado entre el header y la terminal: mismo
+            // margen arriba (header→H2) que abajo (H2→terminal), medido
+            // sobre la tinta real (los descendentes sobresalen de la caja
+            // del SVG). La zona superior de la escena se fija desde esta
+            // cuenta (padding-top = dockTop + tinta + margen).
+            const headerBottom = headerHeight() + 1;
+            const dockedTitleH =
+              h2Size * (window.innerHeight <= 820 ? 0.94 : 1.88);
+            let inkTopOff = 0;
+            let inkBottomOff = dockedTitleH;
+            try {
+              // Primera línea sola: al unirse, la segunda comparte su
+              // renglón, así que su tinta manda en alto y en descendentes.
+              const firstLineEl =
+                lead?.querySelector<SVGTextContentElement>(
+                  "text > tspan:nth-of-type(1)",
+                );
+              const vb = lead?.querySelector<SVGSVGElement>("svg")?.viewBox
+                .baseVal;
+              if (firstLineEl && vb) {
+                const fb = firstLineEl.getBBox();
+                inkTopOff = (fb.y - vb.y) * dockScale;
+                inkBottomOff = (fb.y + fb.height - vb.y) * dockScale;
+              }
+            } catch {
+              /* SVG no medible: queda el cálculo por fuente de arriba. */
+            }
+            const terminalScene =
+              chapter.querySelector<HTMLElement>(".contact-chapter__terminal");
+            const bottomZone = terminalScene
+              ? Number.parseFloat(
+                  getComputedStyle(terminalScene).paddingBottom,
+                ) || 168
+              : 168;
+            const termH = terminalEl?.offsetHeight || 360;
+            dockTop = Math.max(
+              headerBottom + 20 - inkTopOff,
+              (2 * headerBottom -
+                inkTopOff +
+                20 +
+                window.innerHeight -
+                bottomZone -
+                termH -
+                inkBottomOff) /
+                3,
+            );
+            if (terminalScene) {
+              terminalScene.style.paddingTop = `${Math.round(dockTop + inkBottomOff + 20)}px`;
+            }
             // Se mide el ícono sin el pulso de la apertura.
             if (iconEl) iconEl.style.transform = "";
             if (terminalEl) {

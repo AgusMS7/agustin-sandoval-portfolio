@@ -158,9 +158,14 @@
 }
 
 @media (max-width: 720px) {
+  /* En /proyectos no hay header global: esta barra ES el header, fija
+     arriba con alto de header, igual en página completa y en el modal
+     (entrar desde la home abre overlay y debe verse igual). */
   .mobile {
-    position: sticky;
+    position: fixed;
     top: 0;
+    right: 0;
+    left: 0;
     z-index: 30;
     display: block;
     background: var(--paper);
@@ -168,11 +173,11 @@
 
   .bar {
     display: flex;
-    height: 56px;
+    height: calc(var(--header-h) + env(safe-area-inset-top, 0px));
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    padding: 0 16px;
+    padding: env(safe-area-inset-top, 0px) 16px 0;
     border-bottom: 1px solid var(--line);
   }
 
@@ -202,8 +207,27 @@
     font-variant-numeric: tabular-nums;
   }
 
+  /* Chevron: apunta abajo cerrado, arriba abierto (feedback de estado). */
+  .toggleIcon {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    border-right: 1px solid currentColor;
+    border-bottom: 1px solid currentColor;
+    transform: rotate(45deg);
+    transition: transform var(--dur-fast) ease;
+  }
+
+  .toggleOpen {
+    color: var(--accent);
+  }
+
+  .toggleOpen .toggleIcon {
+    transform: rotate(225deg);
+  }
+
   .panel {
-    max-height: calc(100dvh - 57px);
+    max-height: calc(100dvh - var(--header-h) - env(safe-area-inset-top, 0px));
     overflow-y: auto;
     border-bottom: 1px solid var(--line);
     background: var(--paper-2);

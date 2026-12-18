@@ -12,6 +12,7 @@ const CVS = [
   {
     lang: "ES",
     flag: styles.cvEs,
+    flagSvg: null,
     // Slug estable de la URL; el nombre visible de descarga va aparte.
     slug: "agustin-sandoval-cv-es.pdf",
     downloadName: "Agustín Sandoval CV (Es).pdf",
@@ -19,6 +20,22 @@ const CVS = [
   {
     lang: "EN",
     flag: styles.cvEn,
+    // Inline con preserveAspectRatio="none": se estira a todo el alto de
+    // su mitad en todos los navegadores (sin bandas del fondo asomando).
+    flagSvg: (
+      <svg
+        viewBox="0 0 19 10"
+        preserveAspectRatio="none"
+        focusable="false"
+        aria-hidden="true"
+      >
+        <path fill="#fff" d="M0 0h19v10H0z" />
+        <g fill="#b22234">
+          <path d="M0 0h19v1H0zM0 2h19v1H0zM0 4h19v1H0zM0 6h19v1H0zM0 8h19v1H0z" />
+        </g>
+        <path fill="#3c3b6e" d="M0 0h7.6v5H0z" />
+      </svg>
+    ),
     slug: "agustin-sandoval-cv-en.pdf",
     downloadName: "Agustín Sandoval CV (En).pdf",
   },
@@ -51,6 +68,7 @@ export function SiteFooter() {
         <nav className={styles.actions} aria-label="Links de contacto">
           <ActionButton
             label="Email"
+            ariaLabel="Email"
             icon={<MailLogo />}
             tone="accent"
             href={`mailto:${site.email}`}
@@ -72,12 +90,18 @@ export function SiteFooter() {
                 href={`/cv/${cv.slug}`}
                 download={cv.downloadName}
                 aria-label={`Descargar CV en ${cv.lang === "ES" ? "español" : "inglés"}`}
-              />
+              >
+                {cv.flagSvg}
+              </a>
             ))}
+            <span className={styles.cvLabel} aria-hidden="true">
+              CV
+            </span>
           </ActionButton>
 
           <ActionButton
             label="GitHub"
+            ariaLabel="GitHub"
             icon={<GithubLogo />}
             tone="ink"
             href={site.github}
@@ -86,6 +110,7 @@ export function SiteFooter() {
 
           <ActionButton
             label="LinkedIn"
+            ariaLabel="LinkedIn"
             icon={<LinkedinLogo />}
             tone="brand"
             href={site.linkedin}

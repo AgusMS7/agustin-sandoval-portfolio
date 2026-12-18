@@ -14,6 +14,8 @@ type Project = {
   evidence?: { value: string; label: string }[];
   href: string;
   external: boolean;
+  demo?: string;
+  repo?: string;
 };
 
 type TimelineItem = {
@@ -62,6 +64,7 @@ export const projects: Project[] = [
     ],
     href: "/proyectos/groasis",
     external: false,
+    repo: "https://github.com/AgusMS7/groasis-gestion-negocio",
   },
   {
     index: "02",
@@ -76,6 +79,8 @@ export const projects: Project[] = [
     imageSide: "right",
     href: "/proyectos/vestoria",
     external: false,
+    demo: "https://vestoria-demo.vercel.app",
+    repo: "https://github.com/AgusMS7/vestoria-biblioteca-digital",
   },
   {
     index: "03",
@@ -90,6 +95,8 @@ export const projects: Project[] = [
     imageSide: "left",
     href: "/proyectos/symphoniac",
     external: false,
+    demo: "https://symphoniac-demo.vercel.app",
+    repo: "https://github.com/AgusMS7/symphoniac",
   },
   {
     index: "04",
@@ -104,6 +111,7 @@ export const projects: Project[] = [
     imageSide: "right",
     href: "/proyectos/sabroso",
     external: false,
+    repo: "https://github.com/AgusMS7/sabroso",
   },
   {
     index: "05",
