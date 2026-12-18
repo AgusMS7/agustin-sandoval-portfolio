@@ -318,6 +318,11 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     const previousOverflow = html.style.overflow;
     const previousPadding = body.style.paddingRight;
     const lastFocus = document.activeElement as HTMLElement | null;
+    // El skip link del layout apunta a #contenido, que con el overlay abierto
+    // queda tapado: mientras el caso está encima, apunta al propio overlay.
+    const skipLink = document.querySelector<HTMLAnchorElement>(".skip-link");
+    const previousSkipHref = skipLink?.getAttribute("href") ?? "#contenido";
+    skipLink?.setAttribute("href", "#case-overlay");
 
     html.style.overflow = "hidden";
     if (scrollbar > 0) body.style.paddingRight = `${scrollbar}px`;
@@ -334,6 +339,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       // animación para que el snap del ScrollTrigger no la intercepte.
       scrollToY(savedY, { instant: true });
       window.dispatchEvent(new CustomEvent("case:close"));
+      skipLink?.setAttribute("href", previousSkipHref);
       lastFocus?.focus({ preventScroll: true });
     };
   }, [overlay]);

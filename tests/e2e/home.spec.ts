@@ -10,6 +10,29 @@ test("título de documento y un solo h1", async ({ page }) => {
   await expect(page.locator("h1")).toBeVisible();
 });
 
+test("skip link: foco visible y salto a #contenido", async ({
+  page,
+}, testInfo) => {
+  // Safari iOS sin Full Keyboard Access no mueve el foco con Tab a los
+  // links: el recorrido por teclado se verifica en los proyectos Chromium.
+  test.skip(
+    testInfo.project.name === "webkit-iphone",
+    "WebKit/iOS: Tab no enfoca links sin Full Keyboard Access",
+  );
+  // El salto efectivo se prueba tras el loader (scroll desbloqueado): antes
+  // de app-ready el Tab enfoca el skip link, pero el ancla no puede mover
+  // la vista con el scroll bloqueado.
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
+  await page.keyboard.press("Tab");
+  const skip = page.locator(".skip-link");
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/#contenido$/);
+});
+
 test("sin overflow horizontal en la matriz de anchos", async ({ page }) => {
   for (const width of [360, 480, 768, 980, 1280, 1440]) {
     await page.setViewportSize({ width, height: 900 });

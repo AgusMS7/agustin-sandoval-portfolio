@@ -430,6 +430,24 @@ body::before {
   }
 }
 
+.skip-link {
+  position: absolute;
+  z-index: var(--z-skip);
+  top: -100px;
+  left: 16px;
+  padding: 10px 14px;
+  background: var(--accent);
+  color: var(--paper);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: var(--fs-mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.skip-link:focus {
+  top: 16px;
+}
+
 .wrap {
   width: min(var(--wrap), calc(100% - var(--gutter) * 2));
   margin: 0 auto;
