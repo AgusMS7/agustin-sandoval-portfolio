@@ -6,7 +6,7 @@
 
 import { caseStudiesEn } from "./cases.en";
 
-type CaseFigure = {
+export type CaseFigure = {
   /** Referencia corta del recurso. Opcional: el epígrafe va solo en caption. */
   label?: string;
   caption: string;
