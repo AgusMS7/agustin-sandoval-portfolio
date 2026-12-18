@@ -16,7 +16,7 @@ const PATHS = [PATH_1, PATH_2, PATH_3];
 
 export type LogoAnimVariant = "cyan" | "black";
 
-export function logoAnimSvgMarkup(clipId: string): string {
+function logoAnimSvgMarkup(clipId: string): string {
   const fills = PATHS.map(
     (d, i) => `<path class="as-p${i + 1}" d="${d}"/>`,
   ).join("");

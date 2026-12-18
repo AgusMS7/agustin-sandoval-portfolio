@@ -209,8 +209,7 @@
   right: 0;
   bottom: 2px;
   color: var(--muted);
-  font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.06em;
   line-height: 1;
   pointer-events: none;

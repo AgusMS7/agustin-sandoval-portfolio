@@ -10,7 +10,6 @@ import { AboutPortrait } from "@/components/about-portrait";
 import { FoldTitle } from "@/components/fold-title";
 import { ProofStats } from "@/components/proof-band";
 import { ProjectStackMobile } from "@/components/project-stack-mobile";
-import { ResourceWarmup } from "@/components/resource-warmup";
 import { Reveal } from "@/components/reveal";
 import { ScrambleText } from "@/components/scramble-text";
 import { ContactChapter } from "@/components/contact-chapter";
@@ -247,7 +246,6 @@ export default function Home() {
         />
 
         <ProjectStackMobile />
-        <ResourceWarmup />
 
         <AboutStory blocks={aboutBlocks} />
 

@@ -18,9 +18,9 @@ import { logoAnimHtml } from "@/components/logo-anim";
  * (CaseView es dueño) → `leaving` (saliendo).
  */
 
-export const CASE_CURTAIN_SELECTOR = "[data-case-curtain]";
+const CASE_CURTAIN_SELECTOR = "[data-case-curtain]";
 /** Espejo de `.is-leaving`: al vencer, la cortina ya salió del viewport. */
-export const CASE_LEAVE_MS = 750;
+const CASE_LEAVE_MS = 750;
 
 const FAILSAFE_MS = 6000;
 /** Marca de "vuelvo con barrido": sobrevive a una navegación de documento
