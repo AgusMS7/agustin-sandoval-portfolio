@@ -39,6 +39,7 @@ El radio es siempre `0` (cajas, botones e imágenes); no hay token de radio.
 
 - Gradientes funcionales permitidos: fades de legibilidad sobre imagen (hero del caso y borde del panel de proyectos), masks de recorte (acid squares, marquee y logo del footer). Un gradiente decorativo sigue prohibido.
 - Las marcas de terceros conservan su color propio (LinkedIn `#0a66c2`) y se declaran como excepción en el componente.
+- Los colores de artwork de banderas conservan los de cada bandera: la AR va como asset CSS y la US inline en `site-footer` (`#fff`, `#b22234`, `#3c3b6e`, con `preserveAspectRatio="none"` para estirarla a todo el alto de su mitad). Se declaran como excepción en el componente.
 - El Crosshair dibuja en un canvas fijo de viewport: el gradiente lineal de las guías es solo un fade hacia los bordes (funcional, no decorativo) y el pulso de click es un marco cuadrado, no un círculo. Su esquema vigente (`mixto`) reutiliza `--muted`, `--accent` y `--paper`; no agrega colores.
 
 ## 3. Tipografía
@@ -139,7 +140,9 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   14px, sin números ni bordes de fila; **Contacto** al final como botón outline
   accent de 56px con bloque sólido de flecha a la derecha (56px) que al
   tocar/focar se expande a todo el ancho y retira el label (variante O3 del
-  sandbox de rediseño).
+  sandbox de rediseño). Activado (zona actual): todo el botón se pinta en
+  accent y el texto en paper se mantiene siempre visible —el bloque no se
+  expande ni el rótulo se retira al tocar/focar—.
 - El panel no es un drawer: sin overlay, sin sombra, sin radios. Cierra con
   `Esc`, clic en un link y al pasar a desktop. `aria-expanded`,
   `aria-controls` y foco visible son obligatorios.
@@ -148,6 +151,27 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   desapareció del todo (`body.app-ready`); hasta ese momento están ocultos.
 - No usar “Inicio” ni “Hero” en el nav: el logo vuelve al inicio y el hero es
   contenido, no un destino de navegación.
+- Estado activo (`components/use-active-section.ts`): en desktop con pin
+  manda el estado del stage —`hero` ninguno; `intro`/`projects` Proyectos;
+  `history`/`timeline`/`outro` Experiencia; `about` Sobre mí; `revealed`
+  Sobre mí hasta la vista «Contame…» del capítulo de contacto y Contacto
+  desde ahí (`data-contact-state`)—. En mobile o reduced motion
+  manda la línea de lectura (`header + 24px`): es la última zona de
+  `#proyectos`, `#experiencia`, `#sobre-mi-preview`, `#contacto` cuyo inicio
+  ya la cruzó o ya llegó a su posición de aterrizaje (su `scroll-margin`),
+  sin histéresis; al fondo del documento se activa Contacto si la zona
+  existe (su inicio puede no alcanzar a cruzar la línea).
+- Destinos del nav: en desktop la marca va a progreso 0, Proyectos al label
+  `intro`, Experiencia a `history`, Sobre mí a `preview`, Contacto a la
+  preview del capítulo de contacto y cada hito a su apertura con buffer. En
+  mobile o reduced motion cada botón cae en su ancla real (`#proyectos`,
+  `#experiencia`, `#sobre-mi-preview`, `#contacto`, `#hito-<id>`); en mobile,
+  Proyectos aterriza con la proof band justo bajo el header y Experiencia
+  deja el título «Un recorrido…» con el margen superior igual al inferior
+  del mismo texto (48px).
+- Skip link: primer elemento enfocable del body, visible solo al recibir
+  foco. Salta a `#contenido`; con el caso abierto como overlay apunta a
+  `#case-overlay` y se restaura al cerrar.
 
 ### Botones — `.cta-wipe` y `ActionButton`
 
@@ -212,7 +236,14 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   izquierda, con la marca recortada de fondo, y acciones en grilla
   `repeat(2, 150px)` a la derecha.
 - El botón CV se parte en dos banderas (ES/EN) al hover o al recibir foco.
-- Mobile: una columna; las acciones ocupan todo el ancho.
+- Mobile: los textos de identidad van a la izquierda, centrados en vertical
+  contra la grilla y con un gap uniforme entre líneas; las acciones van a
+  la derecha en grilla 2×2 de botones solo-icono (sin texto visible; el
+  nombre accesible va por `aria-label`). El CV queda siempre visible: sus
+  dos mitades ES/EN son tocables sin hover y un rótulo «CV» centrado sobre
+  las banderas mantiene el nombre a la vista. La marca de agua es más
+  grande que el footer y queda recortada por sus bordes: nunca se ve
+  completa.
 - Sin redes sociales decorativas; solo links reales.
 
 ### Pantallas de carga — loader inicial y cortina
@@ -225,7 +256,7 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   mientras toda la pantalla se funde en fade hacia la página (0,8s) y,
   recién al completarse, marca `app-ready` (libera las animaciones de
   entrada del hero, que nunca corren antes) y desbloquea el scroll.
-  Ninguna animación del hero corre antes de ese momento: CSS pausado y fondo, scramble y reveals gateados por `app-ready`. Tope duro de 8s. Se salta en visitas siguientes de la misma sesión.
+  Ninguna animación del hero corre antes de ese momento: CSS pausado y fondo, scramble y reveals gateados por `app-ready`. La salida empieza a más tardar a los 8s; `app-ready` puede completarse ≈0,8s después, o ≈9,6s por el fallback. Se salta en visitas siguientes de la misma sesión.
 - **Cortina de casos** (`case__curtain`): logo animado negro centrado
   sobre el barrido cyan (`logo-anim--black`; el `#1d1d1b` es color del
   asset, excepción de marca de §2), derecho contra el skew. Mínimo un
@@ -290,6 +321,7 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 - Zona libre del viaje horizontal `[timeline, painted)`: navega libre en ambas direcciones y asienta en el borde por el que se sale.
 - `painted` se absorbe hacia adelante (`absorb: forward`); la vuelta se detiene en `painted` y después en `preview`.
 - Reduced motion y <721px: sin pin ni snap, contenido en flujo con estados finales.
+- Espacio y flechas mueven parada por gesto, con las mismas paradas que el snap en todo el recorrido (aperturas de hito incluidas). Desde Sobre mí hay una parada en cada sección del índice —las mismas posiciones a las que llevan sus botones— y el recorrido sigue en la Región B: preview («Contame…») → terminal, y vuelve en ese orden.
 
 ### Contacto
 
@@ -354,14 +386,20 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Tokens | `app/globals.css` → `:root` |
 | Tipografía | `app/layout.tsx` + `--fs-*` |
 | Header | `components/site-header.tsx` + `.nav` |
+| Estado activo del nav | `components/use-active-section.ts` | Desktop por `data-state` del pin; mobile/reduced por línea de lectura (§5). |
+| Skip link | `app/layout.tsx` + `.skip-link` | Primer foco del body; `#contenido`, o `#case-overlay` con el caso abierto. |
 | Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
+| Títulos fold | `components/fold-title.tsx` + `.fold-title` (globals) | Despliegue por caracteres con detector IO, gateado por `app-ready`. |
+| Retrato de Sobre mí | `components/about-portrait.tsx` + `.about-intro__portrait` | Revelado por clip-path y línea accent, gateado por `app-ready`. |
+| Stack mobile de proyectos | `components/project-stack-mobile.tsx` | Slots sticky con escala/dim por cobertura y snap por zonas ≤720px. |
+| Terminal reveal | `components/terminal-reveal.tsx` + `.terminal-reveal` | Apertura temporal de la terminal en mobile, gateada por `app-ready`. |
 | Sobre mí | `components/about-story.tsx`, `about-content.tsx`, `about-index.tsx` |
 | Contacto | `components/contact-chapter.tsx`, `contact-terminal.tsx` |
 | Caso | `components/case-view.tsx`, `case-index.tsx`, `case.css` (hoja global del caso) |
 | Scroll instantáneo | `lib/scroll.ts` (único escritor de `scroll-behavior`) |
 | Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
 | Crosshair | `components/crosshair-cursor.tsx` + `components/crosshair-config.ts` + `.crosshair-canvas` | Esquema `mixto`; variantes en la config, nunca en el componente. |
-| Loader inicial | `components/site-loader.tsx` + `.site-loader` | Formación única del logo, salida expand+fade, libera el hero (`app-ready`) al desaparecer. |
+| Loader inicial | `components/site-loader.tsx` + `.site-loader` | Formación única del logo, salida expand+fade, libera el hero (`app-ready`) al desaparecer. Precarga y decodifica las imágenes de paneles: es el único warm-up. |
 | Logo animado / cortina | `components/logo-anim.tsx` + `.logo-anim`; cortina en `case-curtain.ts` / `case-view.tsx` | Color por variante; negro sobre la cortina cyan en ambos sentidos. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
 | Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |

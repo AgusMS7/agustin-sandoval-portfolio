@@ -52,6 +52,7 @@ Pantalla de carga: ninguna animación del hero corre hasta que desapareció del 
 - RST: solo sitio público y responsabilidades confirmadas.
 - Groasis: sin datos de usuarios ni entornos reales.
 - Métricas solo si están verificadas; si no, se omiten.
+- Confirmados por el usuario el 2026-12-18: el proof «+450 Tests automatizados» de la home y el límite de 300 caracteres del mensaje de contacto (con su contador).
 
 ## Comandos
 
