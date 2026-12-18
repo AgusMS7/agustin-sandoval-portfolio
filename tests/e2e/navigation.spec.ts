@@ -170,11 +170,27 @@ test("espacio desktop: paradas revealed -> 05 -> Contame -> terminal y vuelta", 
   await expect(sobreMi).toHaveAttribute("aria-current", "location");
   await expect(contacto).not.toHaveAttribute("aria-current", "location");
 
-  // Parada 05 de la Región B: todavía Sobre mí.
-  await page.keyboard.press("Space");
-  await expect.poll(contactState, { timeout: 20_000 }).toBe("about");
-  await page.waitForTimeout(600);
-  await expect(sobreMi).toHaveAttribute("aria-current", "location");
+  // Posiciones reales de los botones del índice de Sobre mí: Espacio debe
+  // parar exactamente en cada una, en orden.
+  const rail = page.locator('[data-about-rail] a[href^="#about-"]');
+  const buttonYs: number[] = [];
+  for (let i = 0; i < (await rail.count()); i++) {
+    await rail.nth(i).click();
+    await page.waitForTimeout(1900);
+    buttonYs.push(await page.evaluate(() => Math.round(window.scrollY)));
+  }
+  await rail.nth(0).click();
+  await page.waitForTimeout(1900);
+  await page.evaluate(() =>
+    (document.activeElement as HTMLElement | null)?.blur(),
+  );
+  const scrollY = () => page.evaluate(() => Math.round(window.scrollY));
+
+  for (const expected of buttonYs.slice(1)) {
+    await page.keyboard.press("Space");
+    await expect.poll(scrollY, { timeout: 20_000 }).toBe(expected);
+    await expect(sobreMi).toHaveAttribute("aria-current", "location");
+  }
 
   // Preview («Contame…»): Contacto activo, terminal todavía cerrada.
   await page.keyboard.press("Space");
@@ -187,13 +203,20 @@ test("espacio desktop: paradas revealed -> 05 -> Contame -> terminal y vuelta", 
   await expect.poll(terminalReady, { timeout: 20_000 }).toBe("true");
   await expect(contacto).toHaveAttribute("aria-current", "location");
 
-  // Vuelta con Shift+Espacio por las mismas paradas.
+  // Vuelta con Shift+Espacio por las mismas paradas, hasta la preview.
   await page.keyboard.press("Shift+Space");
   await expect.poll(terminalReady, { timeout: 20_000 }).toBe("false");
+  for (const expected of [...buttonYs].reverse()) {
+    await page.keyboard.press("Shift+Space");
+    await expect.poll(scrollY, { timeout: 20_000 }).toBe(expected);
+    await expect(sobreMi).toHaveAttribute("aria-current", "location");
+  }
   await page.keyboard.press("Shift+Space");
-  await expect.poll(contactState, { timeout: 20_000 }).toBe("about");
-  await page.keyboard.press("Shift+Space");
-  await expect(sobreMi).toHaveAttribute("aria-current", "location");
+  await expect
+    .poll(() => page.locator(".hero-stage").getAttribute("data-state"), {
+      timeout: 20_000,
+    })
+    .toBe("about");
 });
 
 test("nav desktop: los links principales están visibles", async ({

@@ -1615,13 +1615,14 @@ export function HeroScroll({
                   .find((position) => position < current - SNAP_EPS);
           if (target === undefined) {
             // En «revealed» (progreso 1) ya no quedan paradas de esta
-            // región: la siguiente es la 05 de la Región B, que tiene su
-            // propio avance por teclado. Se le delega en vez de dejar el
-            // scroll nativo a mitad de Sobre mí.
+            // región: las siguientes son los bloques del índice de Sobre
+            // mí y la Región B, que tienen su propio avance por teclado.
+            // Se le delega la próxima parada en vez de dejar el scroll
+            // nativo a mitad de Sobre mí.
             if (direction === 1 && current >= 1 - SNAP_EPS) {
               window.dispatchEvent(
                 new CustomEvent("contact:goto", {
-                  detail: { stop: "start" },
+                  detail: { stop: "next" },
                 }),
               );
               return true;

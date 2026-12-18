@@ -226,6 +226,15 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           return naturalTop + stickyTravel() - headerHeight();
         };
 
+        // Posición de cada bloque del índice de Sobre mí: la misma fórmula
+        // invariante de `stopAt` generalizada. Es la posición a la que ya
+        // lleva cada botón del rail (verificado contra los clicks).
+        const blockStopY = (block: HTMLElement) => {
+          const naturalTop =
+            layoutTop(block) - (aboutStory?.offsetTop ?? 0);
+          return naturalTop + stickyTravel() - headerHeight();
+        };
+
         // Última parada asentada. `null` = todavía no hubo snap desde que se
         // entró al rango: el primer gesto hacia abajo cae en 05 (gracia ante
         // overshoot) y no salta directo a 10.
@@ -942,11 +951,53 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         triggerReady = true;
         paintDebug();
 
+        // Paradas del tramo final en Y de documento: cada bloque del índice
+        // de Sobre mí (la 05 coincide con el inicio de este trigger y se
+        // deduplica), la preview («Contame…») y el final. Son las mismas
+        // posiciones a las que llevan los botones del rail y los snaps.
+        const tailStops = () => {
+          const previewY =
+            trigger.start + (trigger.end - trigger.start) * previewAt();
+          const ys = Array.from(blocks).map(blockStopY);
+          ys.push(previewY, trigger.end);
+          ys.sort((a, b) => a - b);
+          return ys.filter(
+            (y, index, all) => index === 0 || y - all[index - 1] > 2,
+          );
+        };
+        const advanceRegionB = (direction: 1 | -1) => {
+          const stops = tailStops();
+          const current = window.scrollY;
+          const targetY =
+            direction === 1
+              ? stops.find((y) => y > current + 2)
+              : [...stops].reverse().find((y) => y < current - 2);
+          if (targetY === undefined) return false;
+          if (targetY >= trigger.start - 1) {
+            const progressAtTarget = clamp01(
+              (targetY - trigger.start) /
+                Math.max(1, trigger.end - trigger.start),
+            );
+            settled = progressAtTarget;
+            skipSnapAt = progressAtTarget;
+          } else {
+            settled = null;
+          }
+          scrollToY(targetY, { instant: true });
+          ScrollTrigger.update();
+          return true;
+        };
+
         // Navegación del header hacia esta región: "Contacto" aterriza en la
-        // parada preview (H2 formado), no en el tope del capítulo.
+        // parada preview (H2 formado), no en el tope del capítulo. El stop
+        // "next" es el handoff por Espacio desde «revealed» (Región A).
         const onContactGoto = (event: Event) => {
           const detail = (event as CustomEvent<{ stop?: string }>).detail;
           if (!detail?.stop) return;
+          if (detail.stop === "next") {
+            advanceRegionB(1);
+            return;
+          }
           const progress =
             detail.stop === "terminal"
               ? 1
@@ -962,31 +1013,14 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
         };
         window.addEventListener("contact:goto", onContactGoto);
 
-        // Paradas de teclado (Espacio / flechas): las mismas del snap de
-        // esta región [05, preview, terminal], una parada por gesto, con el
-        // mismo contrato que en la Región A. Sin objetivo en una dirección
-        // no se previene el scroll nativo. Volviendo desde la primera
-        // parada (05), el stop anterior es «revealed» de la Región A y se
-        // le delega por evento.
+        // Paradas de teclado (Espacio / flechas): las mismas del snap y del
+        // índice en todo el tramo final (bloques de Sobre mí, preview y
+        // terminal), una parada por gesto, con el mismo contrato que en la
+        // Región A. Sin objetivo en una dirección no se previene el scroll
+        // nativo. Volviendo desde la primera parada de bloques, el stop
+        // anterior es «revealed» de la Región A y se le delega por evento.
         const ignoreKeys =
           'input, textarea, select, [contenteditable], [role="textbox"], a, button, [role="button"], [role="link"], iframe, video[controls], audio[controls], [data-scroll-ignore]';
-        const advanceRegionB = (direction: 1 | -1) => {
-          const targets = [0, previewAt(), 1];
-          const current = trigger.progress;
-          const target =
-            direction === 1
-              ? targets.find((t) => t > current + SNAP_EPS)
-              : [...targets]
-                  .reverse()
-                  .find((t) => t < current - SNAP_EPS);
-          if (target === undefined) return false;
-          settled = target;
-          skipSnapAt = target;
-          const y = trigger.start + (trigger.end - trigger.start) * target;
-          scrollToY(y, { instant: true });
-          ScrollTrigger.update();
-          return true;
-        };
         const onKeyDownRegionB = (event: KeyboardEvent) => {
           // La Región A ya pudo atender este gesto (handoff en revealed):
           // un Espacio mueve una sola parada.
@@ -1001,13 +1035,15 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
           if (target?.closest(ignoreKeys)) return;
           if (target?.closest(".case")) return;
           if (document.querySelector(".case--overlay")) return;
+          const stops = tailStops();
+          const firstStop = stops[0] ?? trigger.start;
           if (
-            window.scrollY < trigger.start - 1 ||
+            window.scrollY < firstStop - 1 ||
             window.scrollY > trigger.end + 1
           ) {
             return;
           }
-          if (isPrev && trigger.progress <= SNAP_EPS) {
+          if (isPrev && window.scrollY <= firstStop + 2) {
             window.dispatchEvent(
               new CustomEvent("hero:goto", { detail: { stop: "revealed" } }),
             );
