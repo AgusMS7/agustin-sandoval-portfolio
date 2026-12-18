@@ -3836,25 +3836,35 @@ section {
 }
 
 @media (max-width: 720px) and (max-height: 600px) {
+  /* Landscape bajo (360px de alto): sin el aire de escena y con la card
+     compactada, el botón principal entra en el alto dockeado en vez de
+     desbordar por debajo de la card (a 360px el contenido excedía el alto
+     fijo por ~80px y el snap devolvía la card a esa posición clipeada). */
   .projects-track > .project-panel {
     top: calc(
-      var(--header-h) + env(safe-area-inset-top, 0px) + var(--scene-air) +
-        var(--stack-i) * 8px
+      var(--header-h) + env(safe-area-inset-top, 0px) + var(--stack-i) * 8px
+    );
+    /* El alto descuenta solo 24px bajo el header: a 360px de alto la caja
+       (256px) envuelve el contenido compactado (~252px) y el borde no
+       cruza el botón; la última card queda a 0px del borde inferior. */
+    height: calc(
+      100vh - var(--header-h) - env(safe-area-inset-top, 0px) - 24px
     );
     height: calc(
-      100vh - var(--header-h) - env(safe-area-inset-top, 0px) -
-        var(--scene-air) - 40px
-    );
-    height: calc(
-      100svh - var(--header-h) - env(safe-area-inset-top, 0px) -
-        var(--scene-air) - 40px
+      100svh - var(--header-h) - env(safe-area-inset-top, 0px) - 24px
     );
   }
 
+  .projects-track > .project-panel .project-panel__media {
+    height: 88px;
+  }
+
   .projects-track > .project-panel .project-panel__description {
-    -webkit-line-clamp: 2;
+    -webkit-line-clamp: 1;
   }
 }
+
+
 
 @media (prefers-reduced-motion: reduce) {
   *,
