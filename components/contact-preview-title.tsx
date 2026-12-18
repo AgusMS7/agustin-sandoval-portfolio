@@ -185,7 +185,9 @@ export function ContactPreviewTitle() {
       observer?.disconnect();
       window.removeEventListener("resize", schedulePlace);
     };
-  }, [fontSize]);
+    // titleLines se incluye vía su join: el contenido medido es el texto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fontSize, titleLines.join("\n")]);
 
   const sizing = { "--contact-preview-font": `${fontSize}px` } as CSSProperties;
 

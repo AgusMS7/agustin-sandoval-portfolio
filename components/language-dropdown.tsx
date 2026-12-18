@@ -8,16 +8,18 @@ import styles from "./language-dropdown.module.css";
 
 function Flag({ locale }: { locale: Locale }) {
   if (locale === "es") {
-    // eslint-disable-next-line @next/next/no-img-element
     return (
-      <img
-        className={styles.flag}
-        src="/icons/flag-ar.svg"
-        alt=""
-        width={24}
-        height={16}
-        aria-hidden="true"
-      />
+      <>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className={styles.flag}
+          src="/icons/flag-ar.svg"
+          alt=""
+          width={24}
+          height={16}
+          aria-hidden="true"
+        />
+      </>
     );
   }
   return (
@@ -75,8 +77,15 @@ export function LanguageDropdown() {
     };
   }, [open]);
 
+  const [pendingLocale, setPendingLocale] = useState<Locale | null>(null);
+
+  useEffect(() => {
+    if (!pendingLocale) return;
+    document.cookie = `NEXT_LOCALE=${pendingLocale}; path=/; max-age=31536000; samesite=lax`;
+  }, [pendingLocale]);
+
   const remember = (next: Locale) => {
-    document.cookie = `NEXT_LOCALE=${next}; path=/; max-age=31536000; samesite=lax`;
+    setPendingLocale(next);
   };
 
   return (
