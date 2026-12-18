@@ -235,6 +235,9 @@ export function HeroScroll({
         );
         const headerInfo = gsap.utils.toArray<HTMLElement>("[data-header-info]");
         const headerLinks = gsap.utils.toArray<HTMLElement>("[data-header-links]");
+        const languageSwitches = gsap.utils.toArray<HTMLElement>(
+          "[data-language-switch]",
+        );
 
         // Declarada antes de los callbacks: ScrollTrigger puede invocar
         // onRefresh/onUpdate durante la creación del timeline.
@@ -1103,6 +1106,20 @@ export function HeroScroll({
           .to(
             headerInfo,
             { x: -18, opacity: 0, ease: "none", duration: 0.16 },
+            "hero+=0.05",
+          )
+          // El selector de idioma vive solo en la primera vista del hero,
+          // junto a Contacto: se apaga en el mismo tramo en que entran los
+          // links de navegación. El scrub lo vuelve a encender al subir.
+          .to(
+            languageSwitches,
+            {
+              opacity: 0,
+              visibility: "hidden",
+              pointerEvents: "none",
+              ease: "none",
+              duration: 0.16,
+            },
             "hero+=0.05",
           )
           .fromTo(

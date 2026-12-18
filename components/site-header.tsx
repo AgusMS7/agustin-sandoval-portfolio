@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/icon";
 import { MOTION_QUERY } from "@/components/motion-config";
 import { useActiveSection } from "@/components/use-active-section";
+import { LanguageDropdown } from "@/components/language-dropdown";
 import { sections } from "@/content/navigation";
 import { site } from "@/content/site";
 import { scrollToY } from "@/lib/scroll";
@@ -161,6 +162,8 @@ export function SiteHeader() {
               ))}
             </nav>
           </div>
+
+          <LanguageDropdown />
 
           <NextLink
             className={`nav-contact cta-wipe${active === "contacto" ? " is-active" : ""}`}

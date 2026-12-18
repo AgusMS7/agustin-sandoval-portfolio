@@ -260,7 +260,8 @@ body::before {
      antes de que su animación tome el control. */
   body:not(.app-ready) .brand,
   body:not(.app-ready) .nav-contact,
-  body:not(.app-ready) .nav-toggle {
+  body:not(.app-ready) .nav-toggle,
+  body:not(.app-ready) [data-language-switch] {
     opacity: 0;
   }
 
@@ -269,7 +270,8 @@ body::before {
   }
 
   body.app-ready .nav-contact,
-  body.app-ready .nav-toggle {
+  body.app-ready .nav-toggle,
+  body.app-ready [data-language-switch] {
     animation: nav-from-right 600ms 80ms var(--ease-out) both;
   }
 }
@@ -531,6 +533,17 @@ body::before {
   background-color: rgb(11 12 14 / 88%);
   -webkit-backdrop-filter: blur(12px);
   backdrop-filter: blur(12px);
+}
+
+/* Selector de idioma: solo en la primera vista del hero. Con GSAP lo apaga
+   el timeline del hero; en mobile/reduced (sin pin) manda el modo compacto,
+   que entra con el primer scroll. */
+@media (max-width: 720px), (prefers-reduced-motion: reduce) {
+  .nav.is-compact [data-language-switch] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
 }
 
 .nav-inner {
@@ -904,6 +917,32 @@ body::before {
 .history-intro__title em {
   color: var(--accent);
   font-style: normal;
+  /* Accent atómico: si no entra en el renglón actual, baja entero a la
+     línea siguiente (desde la izquierda) en vez de partirse entre dos
+     renglones. En pantallas grandes el título queda en dos líneas —
+     blanco arriba, cyan abajo — como en el preview. */
+  display: inline-block;
+}
+
+/* Hasta 1100px (mismo corte que la meta de la marca) el H2 cruza la
+   columna de la nave y llega al borde derecho: ahí el título en inglés
+   entra en una sola línea. Por encima de ese ancho no se hace el cambio
+   de líneas: solo se achica y se posiciona, como en el preview. */
+@media (min-width: 721px) and (max-width: 1100px) {
+  .history-intro__title {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Por encima de 1100px el H2 vuelve a su columna: blanco en la primera
+   línea y el accent entero en la segunda, desde la izquierda. Sin nowrap
+   el accent en inglés es más ancho que la columna y se partiría otra vez;
+   el overflow lo absorbe el stage (con el scale de GSAP entra sobrado). */
+@media (min-width: 1101px) {
+  .history-intro__title em {
+    display: block;
+    white-space: nowrap;
+  }
 }
 
 .hero-scene--timeline {

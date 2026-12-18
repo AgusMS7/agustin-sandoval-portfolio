@@ -89,7 +89,7 @@ export function LanguageDropdown() {
   };
 
   return (
-    <div ref={rootRef} className={styles.root}>
+    <div ref={rootRef} className={styles.root} data-language-switch>
       <button
         ref={buttonRef}
         type="button"
@@ -119,9 +119,6 @@ export function LanguageDropdown() {
             >
               <Flag locale={option} />
               <span>{option === "es" ? t("es") : t("en")}</span>
-              {option === locale ? (
-                <span className={styles.marker} aria-hidden="true" />
-              ) : null}
             </a>
           </li>
         ))}

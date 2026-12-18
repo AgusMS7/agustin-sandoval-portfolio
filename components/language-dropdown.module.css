@@ -1,37 +1,42 @@
 .root {
   position: relative;
-  margin-left: auto;
-  align-self: center;
+  transition:
+    opacity var(--dur-base) ease,
+    visibility var(--dur-base) ease;
 }
 
+/* Botón pelado, como un link del nav: sin caja ni fondo. El texto va en
+   blanco; el accent queda solo para el hover y para la opción activa
+   dentro del desplegable. */
 .button {
   display: inline-flex;
-  height: 44px;
+  min-height: 44px;
   align-items: center;
   gap: 8px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  background: color-mix(in srgb, var(--paper) 88%, transparent);
-  color: var(--muted);
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
   font-family: var(--font-ibm-plex-mono), monospace;
-  font-size: var(--fs-button);
-  letter-spacing: 0.06em;
+  font-size: var(--fs-nav);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   cursor: pointer;
-  transition:
-    color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out);
+  transition: color var(--dur-fast) ease;
 }
 
 .button:hover,
 .button:focus-visible {
-  color: var(--ink);
-  border-color: var(--ink);
+  color: var(--accent);
 }
 
 .button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
+}
+
+.button svg {
+  color: var(--muted);
 }
 
 .flag {
@@ -44,7 +49,7 @@
 
 .panel {
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + 4px);
   right: 0;
   z-index: 30;
   min-width: 168px;
@@ -71,8 +76,8 @@
   letter-spacing: 0.04em;
   text-decoration: none;
   transition:
-    color var(--dur-fast) var(--ease-out),
-    background-color var(--dur-fast) var(--ease-out);
+    color var(--dur-fast) ease,
+    background-color var(--dur-fast) ease;
 }
 
 .option:hover,
@@ -86,22 +91,12 @@
   outline-offset: -2px;
 }
 
+/* Único marcador del activo: el texto en accent (sin punto ni barra). */
 .option[aria-current="true"] {
-  color: var(--ink);
-}
-
-.marker {
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
-  background: var(--accent);
+  color: var(--accent);
 }
 
 @media (max-width: 720px) {
-  .root {
-    margin-inline: auto;
-  }
-
   .panel {
     right: auto;
     left: 50%;
@@ -110,6 +105,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .root,
   .button,
   .option {
     transition: none;

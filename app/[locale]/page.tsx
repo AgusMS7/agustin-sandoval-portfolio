@@ -24,7 +24,6 @@ import {
   getProjects,
   getTimelineMilestones,
 } from "@/content/site";
-import { LanguageDropdown } from "@/components/language-dropdown";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
@@ -137,7 +136,6 @@ export default async function Home({
                         </span>
                       </span>
                     </a>
-                    <LanguageDropdown />
                   </div>
                 </Reveal>
               </div>
