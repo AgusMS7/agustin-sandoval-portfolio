@@ -127,7 +127,11 @@ test("nav desktop: los links principales están visibles", async ({
   const links = page.locator(".nav-links a");
   await expect(links).toHaveCount(3);
   // En el estado hero los links del nav están ocultos por diseño; aparecen
-  // al entrar en intro.
+  // al entrar en intro. La rueda espera al loader: antes de app-ready el
+  // scroll está bloqueado y el gesto se pierde.
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
   await page.mouse.move(720, 450);
   await page.mouse.wheel(0, 900);
   await expect
