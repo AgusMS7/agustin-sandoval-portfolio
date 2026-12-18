@@ -3539,6 +3539,26 @@ section {
     opacity: 0;
   }
 
+  /* Contacto activado (zona actual): todo el botón en accent y el texto
+     siempre visible en paper. El bloque de flecha se funde en el fondo
+     (mismo accent) y no se expande al tocar/focar: el rótulo no se retira. */
+  .nav-panel-contact.is-active {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .nav-panel-contact.is-active:hover .nav-panel-contact-block,
+  .nav-panel-contact.is-active:focus-visible .nav-panel-contact-block,
+  .nav-panel-contact.is-active:active .nav-panel-contact-block {
+    width: 56px;
+  }
+
+  .nav-panel-contact.is-active:hover .nav-panel-contact-label,
+  .nav-panel-contact.is-active:focus-visible .nav-panel-contact-label,
+  .nav-panel-contact.is-active:active .nav-panel-contact-label {
+    opacity: 1;
+  }
+
   /* Ruta A · el stack del panel se lee estático: sin marquee, sin máscaras
      laterales y sin los grupos duplicados del loop. Va antes de .proof-band
      pero con mayor especificidad de clase compuesta. */

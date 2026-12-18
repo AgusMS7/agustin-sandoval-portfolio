@@ -68,6 +68,22 @@ test("nav activo mobile: al cruzar #proyectos se activa Proyectos y al fondo, Co
     );
   }
 
+  // Contacto activado en mobile: todo el botón en accent, texto visible.
+  await page.locator("button.nav-toggle").click();
+  const contactoActivo = page.locator(
+    '.nav-panel-contact[href="#contacto"]',
+  );
+  await expect(contactoActivo).toHaveCSS(
+    "background-color",
+    "rgb(126, 231, 255)",
+  );
+  await expect(
+    contactoActivo.locator(".nav-panel-contact-label"),
+  ).toBeVisible();
+  await expect(
+    contactoActivo.locator(".nav-panel-contact-label"),
+  ).toHaveCSS("opacity", "1");
+
   await page.evaluate(() => {
     window.scrollTo({
       top: document.documentElement.scrollHeight,
