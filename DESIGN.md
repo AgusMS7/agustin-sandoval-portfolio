@@ -132,6 +132,18 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   accent, mono 12px, padding `15px 24px` y flecha `↓`. Hover/focus: fondo accent,
   texto paper y flecha desplazada 3px hacia abajo. Es un link a `#contacto`, no un
   `mailto`. No existe un CTA separado “Hablemos”.
+- **Selector de idioma** (hito 7): junto a la izquierda de Contacto, sin
+  caja ni fondo — tile de bandera 24×16px con borde de 1px (excepción de
+  color de §2), código `ES`/`EN` en mono `--fs-nav` y chevron; el texto va
+  en `--ink` y solo el hover/foco pasa a accent. Es un disclosure con links
+  reales a la misma página en el otro locale (`/es` ↔ `/en`); dentro del
+  desplegable, la opción activa se marca únicamente con el texto en accent
+  y `aria-current` (sin punto ni barra). Vive **solo en la primera vista del
+  hero**: entra desde la derecha con el CTA tras el loader y se apaga
+  (opacity + `x: 24`, mismo tramo que la salida de la meta) sincronizado
+  con la aparición de los links de navegación; al volver arriba reaparece
+  con el scrub. En mobile/reduced motion manda el modo compacto (se apaga
+  con el primer scroll). No aparece en header de casos ni en el footer.
 - Mobile (`≤720px`): marca + toggle hamburguesa de tres líneas (24×2px, target
   de 44×44px, sin borde); al abrir, la línea del medio se retira y las otras dos
   se pliegan en X. El nombre accesible es dinámico («Abrir índice» / «Cerrar

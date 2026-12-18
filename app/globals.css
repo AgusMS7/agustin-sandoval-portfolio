@@ -270,9 +270,14 @@ body::before {
   }
 
   body.app-ready .nav-contact,
-  body.app-ready .nav-toggle,
-  body.app-ready [data-language-switch] {
+  body.app-ready .nav-toggle {
     animation: nav-from-right 600ms 80ms var(--ease-out) both;
+  }
+
+  /* El selector de idioma entra como el CTA, pero sin fill forwards: el
+     timeline del hero lo apaga con scrub y el fill pisaría su opacity. */
+  body.app-ready [data-language-switch] {
+    animation: nav-from-right 600ms 80ms var(--ease-out) backwards;
   }
 }
 
@@ -543,6 +548,7 @@ body::before {
     opacity: 0;
     visibility: hidden;
     pointer-events: none;
+    transform: translateX(12px);
   }
 }
 
@@ -651,6 +657,38 @@ body::before {
   display: flex;
   align-items: center;
   gap: 30px;
+}
+
+/* Swap links ↔ idioma en la misma celda: el ancho lo mandan los links y el
+   selector se alinea a la derecha de esa celda, pegado a Contacto. Al
+   alternarse no queda hueco entre los links y el CTA ni Contacto se mueve. */
+.nav-swap {
+  display: grid;
+  align-items: center;
+}
+
+.nav-swap > * {
+  grid-area: 1 / 1;
+}
+
+.nav-swap [data-language-switch] {
+  justify-self: end;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin GSAP no corre el swap del timeline: manda el modo compacto, como en
+     mobile. Arriba (≤ primer fold) se ve el idioma; al compactar, los links. */
+  .nav:not(.is-compact) .nav-links {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  .nav-links {
+    transition:
+      opacity var(--dur-base) ease,
+      visibility var(--dur-base) ease;
+  }
 }
 
 /* Visible por defecto: GSAP solo anima la entrada en desktop con movimiento. */

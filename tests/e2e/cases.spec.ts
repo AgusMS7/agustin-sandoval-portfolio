@@ -8,9 +8,9 @@ test("404: página mínima con número, título y link a inicio", async ({ page 
   ).toBeVisible();
   await expect(page.getByText("404", { exact: false }).first()).toBeVisible();
   const home = page.getByRole("link", { name: /volver al inicio/i });
-  await expect(home).toHaveAttribute("href", "/");
+  await expect(home).toHaveAttribute("href", "/es");
   await home.click();
-  await expect(page).toHaveURL(/\/$/);
+  await expect(page).toHaveURL(/\/es\/?$/);
   await expect(page.locator("h1")).toBeVisible();
 });
 

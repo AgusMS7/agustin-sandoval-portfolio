@@ -1111,10 +1111,18 @@ export function HeroScroll({
           // El selector de idioma vive solo en la primera vista del hero,
           // junto a Contacto: se apaga en el mismo tramo en que entran los
           // links de navegación. El scrub lo vuelve a encender al subir.
-          .to(
+          .fromTo(
             languageSwitches,
             {
+              opacity: 1,
+              x: 0,
+              visibility: "visible",
+              pointerEvents: "auto",
+              immediateRender: false,
+            },
+            {
               opacity: 0,
+              x: 24,
               visibility: "hidden",
               pointerEvents: "none",
               ease: "none",

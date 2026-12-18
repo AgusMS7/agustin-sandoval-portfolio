@@ -147,23 +147,27 @@ export function SiteHeader() {
         </div>
 
         <div className="nav-actions">
-          <div className="nav-desktop">
-            <nav className="nav-links" aria-label={t("mainAria")} data-header-links>
-              {primarySections.map((section) => (
-                <NextLink
-                  key={section.id}
-                  className={`nav-link${active === section.id ? " is-active" : ""}`}
-                  href={section.href}
-                  data-target-section={targetFor(section.id)}
-                  aria-current={active === section.id ? "location" : undefined}
-                >
-                  {labelFor(section.id)}
-                </NextLink>
-              ))}
-            </nav>
-          </div>
+          {/* Links y selector de idioma comparten celda: se alternan en el
+              mismo lugar sin dejar hueco ni mover a Contacto. */}
+          <div className="nav-swap">
+            <div className="nav-desktop">
+              <nav className="nav-links" aria-label={t("mainAria")} data-header-links>
+                {primarySections.map((section) => (
+                  <NextLink
+                    key={section.id}
+                    className={`nav-link${active === section.id ? " is-active" : ""}`}
+                    href={section.href}
+                    data-target-section={targetFor(section.id)}
+                    aria-current={active === section.id ? "location" : undefined}
+                  >
+                    {labelFor(section.id)}
+                  </NextLink>
+                ))}
+              </nav>
+            </div>
 
-          <LanguageDropdown />
+            <LanguageDropdown />
+          </div>
 
           <NextLink
             className={`nav-contact cta-wipe${active === "contacto" ? " is-active" : ""}`}

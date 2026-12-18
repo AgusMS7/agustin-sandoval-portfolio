@@ -2,7 +2,8 @@
   position: relative;
   transition:
     opacity var(--dur-base) ease,
-    visibility var(--dur-base) ease;
+    visibility var(--dur-base) ease,
+    transform var(--dur-base) var(--ease-out);
 }
 
 /* Botón pelado, como un link del nav: sin caja ni fondo. El texto va en
