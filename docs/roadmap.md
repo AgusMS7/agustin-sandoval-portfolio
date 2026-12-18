@@ -127,11 +127,12 @@ teclado.
 - [x] `prefers-reduced-motion` respetado en animaciones y loader.
 - [x] Suite E2E con control de accesibilidad (axe) sobre violaciones serias y
       críticas; Lighthouse como reporte, sin gate.
-- [ ] Imagen para Open Graph/Twitter.
-- [ ] Datos estructurados (JSON-LD).
+- [x] Imagen para Open Graph/Twitter.
+- [x] Datos estructurados (JSON-LD).
 
 **Salida:** sitio encontrable y operable con teclado, con la imagen social y
-los datos estructurados como único pendiente.
+los datos estructurados implementados; la validación externa queda pendiente
+para después del deploy.
 
 ## Fase 6 — Deploy y dominio
 
