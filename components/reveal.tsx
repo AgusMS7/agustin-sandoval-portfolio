@@ -25,19 +25,41 @@ export function Reveal({ children, className = "" }: RevealProps) {
       return;
     }
 
+    // La entrada espera a la pantalla de carga: si el elemento ya está a
+    // la vista antes del app-ready (el hero), el reveal se dispara recién
+    // cuando la pantalla desapareció del todo.
+    let pending = false;
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
           if (!entry.isIntersecting) return;
+          if (!document.body.classList.contains("app-ready")) {
+            pending = true;
+            return;
+          }
           reveal();
           observer.unobserve(entry.target);
         });
       },
       { threshold: 0.12 },
     );
+    const bodyObserver = new MutationObserver(() => {
+      if (!pending || !document.body.classList.contains("app-ready")) return;
+      bodyObserver.disconnect();
+      pending = false;
+      reveal();
+      observer.unobserve(element);
+    });
+    bodyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
 
     observer.observe(element);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      bodyObserver.disconnect();
+    };
   }, []);
 
   return (

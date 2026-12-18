@@ -119,14 +119,15 @@ export function ContactPreviewTitle() {
       const baseTop = offsetWithin(title, "offsetTop");
       const iconHeight = icon.offsetHeight || 72;
       const iconWidth = icon.offsetWidth || 72;
-      // A la derecha del bloque de texto, centrado a su altura. Si la caja
-      // no entra pero el texto real sí (la caja llega a 920px siempre; la
-      // línea más larga mide ~760px a 88px), el seed va tras el texto en
-      // vez de ocultarse. Si tampoco entra, no se muestra: acercarlo lo
-      // superpondría al H2 (y ensanchaba el documento en mobile).
+      // El H2 ocupa su caja a la izquierda; el resto de la escena es la
+      // zona del ícono y va alineado a su izquierda, con el margen del
+      // sistema (ICON_GAP). Si la caja no entra, va tras la línea más
+      // larga real; si tampoco entra, se oculta. Vertical: centrado en
+      // el bloque (entre las dos líneas).
       const fitsAt = (left: number) =>
         left + iconWidth <= parent.offsetWidth;
-      let desiredLeft = baseLeft + title.offsetWidth + ICON_GAP;
+      const boxRight = baseLeft + title.offsetWidth;
+      let desiredLeft = boxRight + ICON_GAP;
       if (!fitsAt(desiredLeft)) {
         const ctx = document.createElement("canvas").getContext("2d");
         if (ctx) {
@@ -136,7 +137,14 @@ export function ContactPreviewTitle() {
           const textWidth = Math.max(
             ...TITLE_LINES.map((line) => ctx.measureText(line).width),
           );
-          desiredLeft = baseLeft + textWidth + ICON_GAP;
+          // Sin caja disponible: centrado en el espacio libre tras el
+          // texto (no pegado a él), con el mismo margen mínimo.
+          const zoneStart = baseLeft + textWidth + ICON_GAP;
+          const freeWidth = parent.offsetWidth - zoneStart;
+          desiredLeft =
+            freeWidth >= iconWidth + ICON_GAP * 2
+              ? zoneStart + (freeWidth - iconWidth) / 2
+              : zoneStart;
         }
       }
       const fits = fitsAt(desiredLeft);

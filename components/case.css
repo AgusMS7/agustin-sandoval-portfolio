@@ -139,6 +139,12 @@
   color: var(--accent);
 }
 
+/* Flotantes del caso (mobile): cuadrados estilo footer, abajo a la
+   izquierda. En desktop no van: el raíl ya trae Ver repo / Ver demo. */
+.case__floats {
+  display: none;
+}
+
 .case__main {
   min-width: 0;
 }
@@ -557,48 +563,12 @@
   line-height: 1.6;
 }
 
-/* Cortina de apertura: paralelogramo sólido que barre desde la izquierda,
-   cubre el caso y se retira hacia la derecha cuando está listo. El ancho
-   extra compensa el skew en los bordes. */
-.case__curtain {
-  position: fixed;
-  z-index: var(--z-curtain);
-  top: 0;
-  right: -120px;
-  bottom: 0;
-  left: -120px;
-  background: var(--accent);
-  transform: translateX(-112%) skewX(-10deg);
-  pointer-events: none;
-  will-change: transform;
-}
-
-.case__curtain.is-covering {
-  transform: translateX(0) skewX(-10deg);
-  transition: transform 0.5s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-.case__curtain.is-leaving {
-  transform: translateX(112%) skewX(-10deg);
-  transition: transform 0.75s cubic-bezier(0.77, 0, 0.18, 1);
-}
-
-.case__curtain.is-closing {
-  transform: translateX(0) skewX(-10deg);
-  transition: transform 0.45s cubic-bezier(0.77, 0, 0.18, 1);
-}
+/* La cortina (.case__curtain y sus estados) vive en globals.css: arranca
+   desde el home en el clic del botón, antes de que esta hoja cargue. */
 
 /* El caso no se ve hasta que la cortina terminó de cubrir la pantalla. */
 .case--overlay:not(.is-covered) .case__scroll {
   opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .case__curtain.is-covering,
-  .case__curtain.is-leaving,
-  .case__curtain.is-closing {
-    transition: none;
-  }
 }
 
 @media (max-width: 720px) {
@@ -621,12 +591,67 @@
 
   .case__section {
     padding: 36px 0 44px;
-    scroll-margin-top: 68px;
+    scroll-margin-top: calc(
+      var(--header-h) + env(safe-area-inset-top, 0px) + 12px
+    );
   }
 
   .case__subsection {
     margin-top: 36px;
-    scroll-margin-top: 68px;
+    scroll-margin-top: calc(
+      var(--header-h) + env(safe-area-inset-top, 0px) + 12px
+    );
+  }
+
+  /* La barra Volver+Índice es el header (fija, alto de header) en página
+     completa y en el overlay: el contenido compensa ese alto. */
+  .case__main {
+    padding-top: calc(var(--header-h) + env(safe-area-inset-top, 0px));
+  }
+
+  .case__floats {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: fixed;
+    left: 16px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    z-index: 30;
+  }
+
+  .case__float {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--line);
+    color: var(--paper);
+    font-size: 18px;
+    text-decoration: none;
+    transition: filter var(--dur-fast) ease;
+  }
+
+  .case__float:hover {
+    filter: brightness(1.15);
+  }
+
+  .case__float--repo {
+    background: var(--ink);
+  }
+
+  .case__float--demo {
+    background: var(--accent);
+  }
+
+  .case__float--api {
+    background: var(--wip);
+  }
+
+  /* Con el índice abierto, los flotantes quedan atrás del panel. */
+  .case[data-case-index-open="true"] .case__floats {
+    z-index: 1;
+    visibility: hidden;
   }
 
   .case__callout {

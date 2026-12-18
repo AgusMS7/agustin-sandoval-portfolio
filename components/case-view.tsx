@@ -3,14 +3,30 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, Fragment } from "react";
-import { ArrowLeft, MonitorPlay } from "lucide-react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  Fragment,
+  type MouseEvent,
+} from "react";
+import { ArrowLeft, Braces, MonitorPlay } from "lucide-react";
+import {
+  findCaseCurtain,
+  leaveCaseCurtain,
+  playCaseExitSweep,
+} from "@/components/case-curtain";
 import { CaseIndex, CaseMobileBar } from "@/components/case-index";
 import { GithubLogo } from "@/components/footer-icons";
 import { ActionButton } from "@/components/ui/action-button";
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import type { CaseBlock, CaseStudy } from "@/content/cases";
-import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import {
+  LOGO_CYCLE_MS,
+  REDUCED_MOTION_QUERY,
+} from "@/components/motion-config";
+import { LogoAnim, logoAnimHtml } from "@/components/logo-anim";
 import { scrollToY } from "@/lib/scroll";
 import "./case.css";
 
@@ -217,6 +233,10 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   const backMobileRef = useRef<HTMLButtonElement>(null);
   const closingRef = useRef(false);
   const navigatedRef = useRef(false);
+  const externalCurtainRef = useRef<HTMLElement | null>(null);
+  const ownCurtainStartRef = useRef(0);
+  const orphanTimerRef = useRef(0);
+  const [adoptedCurtain, setAdoptedCurtain] = useState(false);
   const [phase, setPhase] = useState<
     "enter" | "covering" | "covered" | "leaving" | "closing" | "done"
   >(overlay ? "enter" : "done");
@@ -227,6 +247,22 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     else router.push("/");
   }, [router]);
 
+  // Volver en página completa: barrido de salida antes de navegar (con
+  // modificadores se abre en otra pestaña y no hay barrido).
+  const handleBackLink = (event: MouseEvent<HTMLAnchorElement>) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (!playCaseExitSweep(goBack)) goBack();
+  };
+
   // Vuelta: la cortina ya cubre. Se porta una copia al body para que
   // sobreviva a la navegación, se vuelve atrás y recién cuando la home está
   // visible la copia se retira con el barrido de salida.
@@ -236,6 +272,11 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
 
     const clone = document.createElement("span");
     clone.className = "case__curtain is-covering";
+    clone.dataset.startedAt = String(performance.now());
+    clone.innerHTML = `<span class="case__curtain-logo">${logoAnimHtml(
+      "black",
+      "as-curtain-logo-close",
+    )}</span>`;
     clone.setAttribute("aria-hidden", "true");
     document.body.appendChild(clone);
 
@@ -244,13 +285,17 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       if (revealed) return;
       revealed = true;
       observer.disconnect();
-      // Micro pausa en cyan pleno: la entrada y la salida se leen como dos
-      // barridos distintos.
+      // Micro pausa en cyan pleno y mínimo un ciclo completo del logo
+      // desde que la copia entró (la entrada y la salida se leen como
+      // dos barridos distintos).
+      const elapsed =
+        performance.now() - Number(clone.dataset.startedAt ?? 0);
+      const wait = Math.max(140, LOGO_CYCLE_MS - elapsed);
       window.setTimeout(() => {
         clone.classList.remove("is-covering");
         clone.classList.add("is-leaving");
         window.setTimeout(() => clone.remove(), 800);
-      }, 140);
+      }, wait);
     };
     const observer = new MutationObserver(() => {
       if (!document.querySelector(".case--overlay")) reveal();
@@ -301,12 +346,39 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
 
   // Cortina de entrada: dos frames para que el estado inicial (fuera de
   // pantalla) pinte sin transición y recién ahí barra desde la izquierda.
+  // Si el botón ya disparó la cortina externa, el caso la adopta: el
+  // barrido de entrada ya corrió (o está corriendo) en el clic y solo
+  // falta la carga, con la pantalla cyan, hasta el barrido de salida.
   useEffect(() => {
     if (!overlay) return;
     if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
       // Un frame para no actualizar estado en el cuerpo del efecto.
       const reduced = requestAnimationFrame(() => setPhase("done"));
       return () => cancelAnimationFrame(reduced);
+    }
+    const external = findCaseCurtain();
+    if (external && external.dataset.caseCurtain !== "leaving") {
+      window.clearTimeout(orphanTimerRef.current);
+      external.dataset.caseCurtain = "adopted";
+      externalCurtainRef.current = external;
+      if (!external.classList.contains("is-covering")) {
+        requestAnimationFrame(() => external.classList.add("is-covering"));
+      }
+      const adopted = requestAnimationFrame(() => {
+        setAdoptedCurtain(true);
+        setPhase("covered");
+      });
+      return () => {
+        cancelAnimationFrame(adopted);
+        // Desmontaje real (p. ej. atrás del navegador): la cortina externa
+        // vive en el body y hay que retirarla. El timer da el margen del
+        // doble montaje de StrictMode, que readopta y lo cancela.
+        orphanTimerRef.current = window.setTimeout(() => {
+          if (external.dataset.caseCurtain === "adopted") {
+            leaveCaseCurtain(external);
+          }
+        }, 0);
+      };
     }
     let second = 0;
     const first = requestAnimationFrame(() => {
@@ -322,23 +394,34 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   // con fallback por si no dispara).
   useEffect(() => {
     if (phase !== "covering") return;
+    if (!ownCurtainStartRef.current) {
+      ownCurtainStartRef.current = performance.now();
+    }
     const timeout = window.setTimeout(() => setPhase("covered"), 700);
     return () => window.clearTimeout(timeout);
   }, [phase]);
 
-  // Listo = imagen del hero realmente cargada (con un mínimo de espera para
-  // que la cortina no parpadee). Si no carga, la cortina queda pintada.
+  // Listo = imagen del hero cargada y mínimo un ciclo completo del logo
+  // (2,8s) cumplido. Si la imagen no carga, la cortina queda pintada.
+  // Con cortina externa, el ciclo arrancó en el clic del home.
   useEffect(() => {
     if (phase !== "covered") return;
     const min = 450;
     const start = performance.now();
+    const startedAt = Number(
+      externalCurtainRef.current?.dataset.startedAt ?? 0,
+    );
+    const entryDoneAt =
+      startedAt > 0
+        ? startedAt + LOGO_CYCLE_MS
+        : ownCurtainStartRef.current + LOGO_CYCLE_MS;
+    const readyAt = Math.max(start + min, entryDoneAt);
     let frame = 0;
     const tick = (now: number) => {
-      const elapsed = now - start;
       const image =
         rootRef.current?.querySelector<HTMLImageElement>(".case__hero-img");
       const ready = image ? image.complete && image.naturalWidth > 0 : true;
-      if (elapsed >= min && ready) {
+      if (now >= readyAt && ready) {
         setPhase("leaving");
         return;
       }
@@ -348,9 +431,11 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
     return () => cancelAnimationFrame(frame);
   }, [phase]);
 
-  // La cortina salió: queda quieta fuera de pantalla.
+  // La cortina salió: queda quieta fuera de pantalla. Si la entrada fue
+  // la cortina externa del botón, su barrido de salida corre acá.
   useEffect(() => {
     if (phase !== "leaving") return;
+    leaveCaseCurtain(externalCurtainRef.current);
     const timeout = window.setTimeout(() => setPhase("done"), 780);
     return () => window.clearTimeout(timeout);
   }, [phase]);
@@ -447,7 +532,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       {backContent}
     </button>
   ) : (
-    <Link className="case__back" href="/">
+    <Link className="case__back" href="/" onClick={handleBackLink}>
       {backContent}
     </Link>
   );
@@ -462,7 +547,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
       {backContent}
     </button>
   ) : (
-    <Link className="case__back" href="/">
+    <Link className="case__back" href="/" onClick={handleBackLink}>
       {backContent}
     </Link>
   );
@@ -502,6 +587,16 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
                   icon={<MonitorPlay size={18} strokeWidth={1.5} />}
                   tone="accent"
                   href={study.demo}
+                  external
+                  fullWidth
+                />
+              ) : null}
+              {study.api ? (
+                <ActionButton
+                  label="Ver API"
+                  icon={<Braces size={18} strokeWidth={1.5} />}
+                  tone="wip"
+                  href={study.api}
                   external
                   fullWidth
                 />
@@ -630,16 +725,61 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
         </div>
       </div>
 
+      {(study.repo || study.demo || study.api) && (
+        <div className="case__floats">
+          {study.repo ? (
+            <a
+              className="case__float case__float--repo"
+              href={study.repo}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={`Repositorio de ${study.title} en GitHub (se abre en una pestaña nueva)`}
+            >
+              <GithubLogo />
+            </a>
+          ) : null}
+          {study.demo ? (
+            <a
+              className="case__float case__float--demo"
+              href={study.demo}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={`Ver demo de ${study.title} (se abre en una pestaña nueva)`}
+            >
+              <MonitorPlay size={18} strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          ) : null}
+          {study.api ? (
+            <a
+              className="case__float case__float--api"
+              href={study.api}
+              target="_blank"
+              rel="noreferrer noopener"
+              aria-label={`API de ${study.title} (se abre en una pestaña nueva)`}
+            >
+              <Braces size={18} strokeWidth={1.5} aria-hidden="true" />
+            </a>
+          ) : null}
+        </div>
+      )}
+
       {overlay && (
         <span
           className={`case__curtain${
-            phase === "covering" || phase === "covered" ? " is-covering" : ""
-          }${phase === "leaving" ? " is-leaving" : ""}${
+            !adoptedCurtain &&
+            (phase === "covering" || phase === "covered")
+              ? " is-covering"
+              : ""
+          }${!adoptedCurtain && phase === "leaving" ? " is-leaving" : ""}${
             phase === "closing" ? " is-closing" : ""
           }`}
           onTransitionEnd={onCurtainTransitionEnd}
           aria-hidden="true"
-        />
+        >
+          <span className="case__curtain-logo">
+            <LogoAnim variant="black" />
+          </span>
+        </span>
       )}
     </article>
   );

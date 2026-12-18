@@ -14,6 +14,7 @@ type Project = {
   evidence?: { value: string; label: string }[];
   href: string;
   external: boolean;
+  demo?: string;
 };
 
 type TimelineItem = {
@@ -76,6 +77,7 @@ export const projects: Project[] = [
     imageSide: "right",
     href: "/proyectos/vestoria",
     external: false,
+    demo: "https://vestoria-demo.vercel.app",
   },
   {
     index: "03",
@@ -90,6 +92,7 @@ export const projects: Project[] = [
     imageSide: "left",
     href: "/proyectos/symphoniac",
     external: false,
+    demo: "https://symphoniac-demo.vercel.app",
   },
   {
     index: "04",

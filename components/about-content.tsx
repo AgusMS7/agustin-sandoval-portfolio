@@ -7,8 +7,8 @@ import {
 import { ScrollReveal } from "@/components/ui/scroll-reveal";
 import { toolIcon } from "@/components/tool-icons";
 
-/* Config compartida de los reveals. `line: 20` activa el contenido al cruzar
-   la línea imaginaria al 20% desde abajo del viewport: por encima queda
+/* Config compartida de los reveals. `line: 25` activa el contenido al cruzar
+   la línea imaginaria al 25% desde abajo del viewport: por encima queda
    formado, por debajo sigue en formación. */
 const textReveal = {
   effect: "rise",
@@ -17,7 +17,7 @@ const textReveal = {
   duration: 0.8,
   rotation: 4,
   highlight: true,
-  line: 40,
+  line: 25,
 } as const;
 
 const unitReveal = {
@@ -25,7 +25,7 @@ const unitReveal = {
   effect: "wipe",
   baseOpacity: 0,
   duration: 0.8,
-  line: 40,
+  line: 25,
 } as const;
 
 type LinkedTextProps = {
@@ -82,7 +82,9 @@ function LinkedText({ text, links = [] }: LinkedTextProps) {
           <a
             className="about-link"
             data-target-hito={link.target.id}
-            href="#experiencia"
+            // Sin pin (mobile/reduced), el href cae justo en el nodo del
+            // hito; con pin, el handler global lo lleva a su apertura.
+            href={`#hito-${link.target.id}`}
             key={index}
           >
             {part}

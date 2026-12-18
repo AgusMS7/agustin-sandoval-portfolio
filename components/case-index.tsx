@@ -92,7 +92,6 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
   }
   const target = document.getElementById(id);
   if (!target) return;
-  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) return;
 
   // `.case__scroll` solo scrollea en el overlay: en la página completa el
   // scroll es del documento y usarlo como contenedor dejaba el índice muerto.
@@ -106,9 +105,35 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
 
   event.preventDefault();
 
-  const offset = window.matchMedia("(max-width: 720px)").matches ? 72 : 24;
-  const start = scroller ? scroller.scrollTop : window.scrollY;
+  // Offset: mobile = alto real de la barra-header (fija en ambos
+  // contextos) + aire; desktop 24.
   const containerTop = scroller ? scroller.getBoundingClientRect().top : 0;
+  const isMobile = window.matchMedia("(max-width: 720px)").matches;
+  const barHeight = isMobile
+    ? (document
+        .getElementById("case-mobile-index")
+        ?.previousElementSibling?.getBoundingClientRect().height ?? 76)
+    : 0;
+  const offset = isMobile ? barHeight + 12 : 24;
+
+  // Destino en vivo: al saltar desde el índice móvil el panel se cierra y
+  // el contenido sube; el destino se recalcula en cada frame (y en el
+  // salto instantáneo, ya con el panel cerrado) para no aterrizar corrido.
+  const liveEnd = () =>
+    target.getBoundingClientRect().top -
+    containerTop +
+    (scroller ? scroller.scrollTop : window.scrollY) -
+    offset;
+
+  if (window.matchMedia(REDUCED_MOTION_QUERY).matches) {
+    requestAnimationFrame(() => {
+      if (scroller) scroller.scrollTop = liveEnd();
+      else window.scrollTo(0, liveEnd());
+    });
+    return;
+  }
+
+  const start = scroller ? scroller.scrollTop : window.scrollY;
   const end =
     target.getBoundingClientRect().top - containerTop + start - offset;
   const distance = end - start;
@@ -139,7 +164,7 @@ function scrollToAnchor(event: MouseEvent<HTMLAnchorElement>, id: string) {
     const started = startTime ?? now;
     startTime = started;
     const p = Math.min(1, (now - started) / duration);
-    const y = start + distance * ease(p);
+    const y = start + (liveEnd() - start) * ease(p);
     if (scroller) scroller.scrollTop = y;
     else window.scrollTo(0, y);
     if (p < 1) requestAnimationFrame(step);
@@ -251,11 +276,25 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
 
+  // El estado abierto se refleja en el artículo del caso: los flotantes
+  // (GH/demo) quedan atrás del panel mientras el índice está desplegado.
+  const setIndexOpen = (next: boolean) => {
+    setOpen(next);
+    toggleRef.current
+      ?.closest(".case")
+      ?.setAttribute("data-case-index-open", String(next));
+  };
+
+  useEffect(() => {
+    const root = toggleRef.current?.closest(".case");
+    return () => root?.removeAttribute("data-case-index-open");
+  }, []);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        setOpen(false);
+        setIndexOpen(false);
         toggleRef.current?.focus();
       }
     };
@@ -268,7 +307,7 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
 
   const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     scrollToAnchor(event, id);
-    setOpen(false);
+    setIndexOpen(false);
   };
 
   return (
@@ -277,16 +316,17 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
         {back}
         <button
           ref={toggleRef}
-          className={styles.toggle}
+          className={`${styles.toggle}${open ? ` ${styles.toggleOpen}` : ""}`}
           type="button"
           aria-expanded={open}
           aria-controls="case-mobile-index"
-          onClick={() => setOpen((value) => !value)}
+          onClick={() => setIndexOpen(!open)}
         >
           <span>Índice</span>
           <span className={styles.count}>
             {current}/{total}
           </span>
+          <span className={styles.toggleIcon} aria-hidden="true" />
         </button>
       </div>
       <div

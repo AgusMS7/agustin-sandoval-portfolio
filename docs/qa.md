@@ -26,6 +26,8 @@ Una tarea de UI o contenido está terminada cuando:
 
 En la home: los reveals se activan por escena al scrollear (hero, intro, proyectos, recorrido, timeline, sobre mí y contacto).
 
+Pantalla de carga: ninguna animación del hero corre hasta que desapareció del todo (fondo, scramble, reveals y entradas del header incluidos). Con carga lenta el logo queda formado en espera y la salida es un fade a la página; en `prefers-reduced-motion`, logo estático y salida al cargar.
+
 ## Navegador
 
 - Chrome/Edge local.
@@ -50,6 +52,7 @@ En la home: los reveals se activan por escena al scrollear (hero, intro, proyect
 - RST: solo sitio público y responsabilidades confirmadas.
 - Groasis: sin datos de usuarios ni entornos reales.
 - Métricas solo si están verificadas; si no, se omiten.
+- Confirmados por el usuario el 2026-12-18: el proof «+450 Tests automatizados» de la home y el límite de 300 caracteres del mensaje de contacto (con su contador).
 
 ## Comandos
 

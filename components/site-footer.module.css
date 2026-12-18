@@ -109,7 +109,12 @@
 .cvEn {
   right: 0;
   border-left: 1px solid var(--paper);
-  background-image: url("/icons/flag-us.svg");
+}
+
+.cvEn svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .cv:hover .cvHalf,
@@ -128,24 +133,119 @@
   outline-offset: -2px;
 }
 
+/* Rótulo CV centrado sobre las banderas (solo mobile). */
+.cvLabel {
+  display: none;
+}
+
 @media (max-width: 720px) {
-  .inner {
-    padding-left: 176px;
+  /* Footer compacto: textos a la izquierda, centrados en vertical contra
+     la grilla de acciones; acciones a la derecha en 2×2. */
+  .footer .inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    /* Ancho completo: la clase .wrap global centra con su propio inset
+       lateral (16px) que, sumado al padding, dejaba 32px por lado. */
+    width: 100%;
+    margin-inline: 0;
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   }
 
+  /* Marca de agua más grande que el footer: desborda por derecha y abajo
+     y el overflow hidden la recorta (nunca se ve completa). */
   .backdrop {
-    bottom: -44px;
-    left: -40px;
-    width: 200px;
+    display: block;
+    left: auto;
+    right: -72px;
+    bottom: -56px;
+    width: 280px;
+  }
+
+  .identity {
+    flex: 0 1 auto;
+    min-width: 0;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .name {
+    font-size: 15px;
+  }
+
+  .role,
+  .meta {
+    font-size: 11px;
+    line-height: 1.5;
   }
 
   .actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
+    gap: 8px;
+    flex: 1 1 auto;
+    max-width: 320px;
+    width: auto;
+    margin-top: 0;
   }
 
   .actions > * {
     width: 100%;
+    height: 52px;
+  }
+
+  /* Solo icono: sin texto visible (el nombre accesible va por aria-label);
+     el bloque de icono ocupa todo el botón. */
+  .actions [data-action-text] {
+    display: none;
+  }
+
+  .actions [data-action-text] + span {
+    width: 100%;
+  }
+
+  /* CV directo: las dos mitades (ES/EN) siempre visibles y tocables,
+     sin hover ni despliegue. */
+  .cvHalf {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .cvLabel {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    z-index: 3;
+    transform: translate(-50%, -50%);
+    display: block;
+    padding: 3px 8px;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ibm-plex-mono), monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    pointer-events: none;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 760px) {
+  .footer .inner {
+    padding-top: 13px;
+    padding-inline: 14px;
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .name {
+    font-size: 14px;
+  }
+
+  .actions {
+    margin-top: 0;
+  }
+
+  .actions > * {
+    height: 48px;
   }
 }
 

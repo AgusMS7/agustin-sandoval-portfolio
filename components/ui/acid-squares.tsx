@@ -729,6 +729,9 @@ const AcidSquares = ({
     // Pausa por visibilidad de la escena (fuera de A0 el canvas sigue en el
     // viewport pinneado pero GSAP lo dejó opaco: no hace falta renderizar).
     let hiddenPaused = false;
+    // La pantalla de carga inicial manda: ni el loop ni la intro del fondo
+    // arrancan hasta que desapareció del todo (body.app-ready).
+    let loaderPaused = !document.body.classList.contains("app-ready");
 
     const toRgb = (value: string, fallback: number[]) => {
       if (!probeContext || !value) return fallback;
@@ -869,7 +872,10 @@ const AcidSquares = ({
       const s = settingsRef.current;
       const width = Math.max(1, container.clientWidth);
       const height = Math.max(1, container.clientHeight);
-      const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, 2);
+      const coarseCap = window.matchMedia("(pointer: coarse)").matches
+        ? 1.5
+        : 2;
+      const baseDpr = Math.min(s.dpr || window.devicePixelRatio || 1, coarseCap);
       const longest = Math.max(width, height) * baseDpr;
       const ratio = longest > MAX_RENDER_DIM ? (baseDpr * MAX_RENDER_DIM) / longest : baseDpr;
       const pixelWidth = Math.max(1, Math.round(width * ratio));
@@ -908,11 +914,11 @@ const AcidSquares = ({
 
     const frame = (now: number) => {
       raf = 0;
-      if (!alive || !visible || document.hidden) return;
+      if (!alive || !visible || document.hidden || loaderPaused) return;
       const s = settingsRef.current;
       const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
       last = now;
-      const moving = !s.paused && !hiddenPaused && !reduce;
+      const moving = !s.paused && !hiddenPaused && !loaderPaused && !reduce;
       if (moving) {
         state.frame += 1;
         state.clock += dt;
@@ -973,7 +979,7 @@ const AcidSquares = ({
     };
 
     const wake = () => {
-      if (!raf && alive && visible && !document.hidden) raf = requestAnimationFrame(frame);
+      if (!raf && alive && visible && !loaderPaused && !document.hidden) raf = requestAnimationFrame(frame);
     };
 
     const onPointerMove = (event: PointerEvent) => {
@@ -1047,6 +1053,17 @@ const AcidSquares = ({
     document.documentElement.addEventListener("pointerleave", onPointerLeave);
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("hero:visibility", onHeroVisibility);
+    const appReadyObserver = new MutationObserver(() => {
+      if (!document.body.classList.contains("app-ready")) return;
+      loaderPaused = false;
+      appReadyObserver.disconnect();
+      last = 0;
+      wake();
+    });
+    appReadyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     resize();
     wake();
 
@@ -1066,6 +1083,7 @@ const AcidSquares = ({
       document.documentElement.removeEventListener("pointerleave", onPointerLeave);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("hero:visibility", onHeroVisibility);
+      appReadyObserver.disconnect();
       gl.deleteBuffer(gridBuffer);
       gl.deleteBuffer(indexBuffer);
       gl.deleteVertexArray(vao);

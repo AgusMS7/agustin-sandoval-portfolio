@@ -34,49 +34,76 @@ export function ScrambleText({
     }
 
     const characters = text.split("");
-    let frame = 0;
-    let timeout = 0;
-    let start = 0;
-    let lastPaint = 0;
+    let cleanupStart: (() => void) | undefined;
+    let observer: MutationObserver | undefined;
 
-    node.textContent = characters
-      .map((character) => {
-        if (character === " ") return " ";
-        return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-      })
-      .join("");
+    const startScramble = () => {
+      let frame = 0;
+      let timeout = 0;
+      let start = 0;
+      let lastPaint = 0;
 
-    const paint = (now: number) => {
-      if (!start) start = now;
+      node.textContent = characters
+        .map((character) => {
+          if (character === " ") return " ";
+          return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+        })
+        .join("");
 
-      const progress = Math.min((now - start) / duration, 1);
-      const revealed = Math.floor(progress * characters.length);
+      const paint = (now: number) => {
+        if (!start) start = now;
 
-      if (now - lastPaint >= 40 || progress === 1) {
-        lastPaint = now;
-        node.textContent = characters
-          .map((character, index) => {
-            if (character === " ") return " ";
-            if (index < revealed) return character;
-            return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
-          })
-          .join("");
-      }
+        const progress = Math.min((now - start) / duration, 1);
+        const revealed = Math.floor(progress * characters.length);
 
-      if (progress < 1) {
+        if (now - lastPaint >= 40 || progress === 1) {
+          lastPaint = now;
+          node.textContent = characters
+            .map((character, index) => {
+              if (character === " ") return " ";
+              if (index < revealed) return character;
+              return GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+            })
+            .join("");
+        }
+
+        if (progress < 1) {
+          frame = requestAnimationFrame(paint);
+        } else {
+          node.textContent = text;
+        }
+      };
+
+      timeout = window.setTimeout(() => {
         frame = requestAnimationFrame(paint);
-      } else {
+      }, delay);
+
+      return () => {
+        window.clearTimeout(timeout);
+        cancelAnimationFrame(frame);
         node.textContent = text;
-      }
+      };
     };
 
-    timeout = window.setTimeout(() => {
-      frame = requestAnimationFrame(paint);
-    }, delay);
+    if (document.body.classList.contains("app-ready")) {
+      cleanupStart = startScramble();
+    } else {
+      // La entrada del hero espera a que la pantalla de carga desaparezca
+      // del todo: el scramble arranca recién con app-ready.
+      observer = new MutationObserver(() => {
+        if (!document.body.classList.contains("app-ready")) return;
+        observer?.disconnect();
+        cleanupStart = startScramble();
+      });
+      observer.observe(document.body, {
+        attributes: true,
+        attributeFilter: ["class"],
+      });
+    }
 
     return () => {
-      window.clearTimeout(timeout);
-      cancelAnimationFrame(frame);
+      observer?.disconnect();
+      cleanupStart?.();
       node.textContent = text;
     };
   }, [delay, duration, text]);

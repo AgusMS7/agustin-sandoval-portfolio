@@ -1,24 +1,95 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { MOTION_QUERY } from '@/components/motion-config';
+import { MOTION_QUERY, REDUCED_MOTION_QUERY } from '@/components/motion-config';
 import TextType from './text-type';
 
 export function IntroHeading() {
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
-  // Sin motion (reduced motion o mobile) el título se lee completo y
-  // estático: el typewriter lo maneja el pin del hero, que no existe ahí.
-  const [staticMode, setStaticMode] = useState(false);
+  // Reduced motion: título completo y estático. Desktop con motion: el
+  // typewriter lo maneja el pin del hero (evento intro:visibility). Mobile
+  // sin pin: el typewriter se dispara cuando la intro entra en pantalla.
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [desktopMotion, setDesktopMotion] = useState(false);
   const startedRef = useRef(false);
 
   useEffect(() => {
-    const query = window.matchMedia(MOTION_QUERY);
-    const sync = () => setStaticMode(!query.matches);
+    const motion = window.matchMedia(MOTION_QUERY);
+    const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
+    const sync = () => {
+      setReducedMotion(reduced.matches);
+      setDesktopMotion(motion.matches);
+    };
     sync();
-    query.addEventListener?.('change', sync);
-    return () => query.removeEventListener?.('change', sync);
+    motion.addEventListener?.('change', sync);
+    reduced.addEventListener?.('change', sync);
+    return () => {
+      motion.removeEventListener?.('change', sync);
+      reduced.removeEventListener?.('change', sync);
+    };
   }, []);
+
+  useEffect(() => {
+    if (reducedMotion || desktopMotion) return;
+    const target = document.querySelector('.intro-copy');
+    if (!target) return;
+    // Reentrada: cada vez que la intro vuelve a verse, el typewriter
+    // arranca de nuevo; al salir del todo, se reinicia.
+    let inside = false;
+    const stopInside = () => {
+      inside = false;
+      if (startedRef.current) {
+        startedRef.current = false;
+        setActive(false);
+      }
+    };
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry.intersectionRatio >= 0.35) {
+          if (!inside) {
+            inside = true;
+            if (!startedRef.current) {
+              startedRef.current = true;
+              setRun((value) => value + 1);
+              setActive(true);
+            }
+          }
+        } else if (
+          entry.boundingClientRect.bottom < -40 ||
+          entry.boundingClientRect.top > window.innerHeight + 40
+        ) {
+          stopInside();
+        }
+      },
+      { threshold: [0, 0.35] },
+    );
+    observer.observe(target);
+
+    // El IO no vuelve a disparar ya fuera de pantalla: la descarga bien
+    // fuera (40px de margen) también se chequea en scroll.
+    let ticking = false;
+    const checkOut = () => {
+      ticking = false;
+      const rect = target.getBoundingClientRect();
+      if (rect.bottom < -40 || rect.top > window.innerHeight + 40) {
+        stopInside();
+      }
+    };
+    const onScroll = () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(checkOut);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [reducedMotion, desktopMotion]);
 
   useEffect(() => {
     const start = () => {
@@ -36,7 +107,23 @@ export function IntroHeading() {
     const onVisibility = (event: Event) => {
       const detail = (event as CustomEvent<{ visible?: boolean }>).detail;
       if (detail?.visible) start();
-      else if (detail && detail.visible === false) stop();
+      else if (detail && detail.visible === false) {
+        // La proof (arriba) sale antes que el heading: no apagar el título
+        // mientras la intro todavía se está leyendo en pantalla. En
+        // desktop el pin manda con su propio evento, sin esta guarda.
+        const desktop = window.matchMedia(MOTION_QUERY).matches;
+        const rect = document
+          .querySelector('.intro-copy')
+          ?.getBoundingClientRect();
+        if (
+          desktop ||
+          !rect ||
+          rect.bottom < -40 ||
+          rect.top > window.innerHeight + 40
+        ) {
+          stop();
+        }
+      }
     };
 
     window.addEventListener('intro:visibility', onVisibility);
@@ -44,7 +131,7 @@ export function IntroHeading() {
       window.removeEventListener('intro:visibility', onVisibility);
   }, []);
 
-  if (staticMode) {
+  if (reducedMotion) {
     return (
       <span className="intro-heading__fallback">
         Te presento <em>mis proyectos.</em>

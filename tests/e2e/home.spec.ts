@@ -19,6 +19,12 @@ test("skip link: foco visible y salto a #contenido", async ({
     testInfo.project.name === "webkit-iphone",
     "WebKit/iOS: Tab no enfoca links sin Full Keyboard Access",
   );
+  // El salto efectivo se prueba tras el loader (scroll desbloqueado): antes
+  // de app-ready el Tab enfoca el skip link, pero el ancla no puede mover
+  // la vista con el scroll bloqueado.
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
   await page.keyboard.press("Tab");
   const skip = page.locator(".skip-link");
   await expect(skip).toBeFocused();
@@ -45,6 +51,11 @@ test("snap de la región A: la rueda asienta en intro y luego en proyectos", asy
   test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
   const stage = page.locator(".hero-stage");
   await expect(stage).toHaveAttribute("data-state", "hero");
+  // Sin esta espera la rueda cae durante el loader (scroll bloqueado) y se
+  // pierde: en producción `load` llega antes de que el loader libere.
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
 
   await page.mouse.move(720, 450);
   await page.mouse.wheel(0, 900);
@@ -64,6 +75,9 @@ test("en proyectos, los paneles no activos quedan inert", async ({
 }, testInfo) => {
   test.skip(testInfo.project.name !== "chromium", "solo desktop con pin");
   const stage = page.locator(".hero-stage");
+  await page.waitForFunction(() =>
+    document.body.classList.contains("app-ready"),
+  );
   await page.mouse.move(720, 450);
   for (let i = 0; i < 4; i++) {
     await page.mouse.wheel(0, 900);

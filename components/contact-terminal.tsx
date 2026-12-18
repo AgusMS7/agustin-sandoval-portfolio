@@ -6,6 +6,7 @@ import {
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type FormEvent,
   type KeyboardEvent,
   type RefObject,
@@ -58,7 +59,7 @@ const FIELDS: FieldConfig[] = [
     type: "text",
     placeholder: "describime tu idea",
     multiline: true,
-    maxLength: 2000,
+    maxLength: 300,
   },
 ];
 
@@ -97,6 +98,7 @@ function TerminalField({
   const caretRef = useRef<HTMLSpanElement>(null);
   const errorId = useId();
   const [filled, setFilled] = useState(false);
+  const [count, setCount] = useState(0);
 
   const syncCaret = useCallback(() => {
     const input = inputRef.current;
@@ -192,6 +194,7 @@ function TerminalField({
             onInput={(event) => {
               grow(event.currentTarget);
               setFilled(Boolean(event.currentTarget.value));
+              setCount(event.currentTarget.value.length);
               onInputField(name);
               syncCaret();
             }}
@@ -225,6 +228,11 @@ function TerminalField({
           className={`${styles.mirror}${multiline ? "" : ` ${styles.mirrorSingle}`}`}
           aria-hidden="true"
         />
+        {multiline ? (
+          <span className={styles.counter} aria-hidden="true">
+            {count}/{maxLength}
+          </span>
+        ) : null}
       </span>
       {error ? (
         <span className={styles.srOnly} id={errorId}>
@@ -376,6 +384,53 @@ export function ContactTerminalPanel() {
             ? { label: "ERROR", value: "envío", error: true }
             : { label: "INSERT", value: active, error: false };
 
+  // Si el texto del estado supera su campo, se desplaza tipo banda adentro
+  // (medido contra el ancho real disponible) en vez de estirar la terminal.
+  const modeRef = useRef<HTMLSpanElement>(null);
+  const [modeShift, setModeShift] = useState(0);
+  useEffect(() => {
+    const measure = () => {
+      const el = modeRef.current;
+      if (!el) return;
+      setModeShift(Math.max(0, el.scrollWidth - el.clientWidth));
+    };
+    measure();
+    window.addEventListener("resize", measure);
+    return () => window.removeEventListener("resize", measure);
+  }, [mode.label, mode.value, mode.error]);
+
+  // El correo de la línea de comando hace lo mismo que el modo: si no entra
+  // en su campo, se desplaza tipo banda adentro sin partirse en dos líneas.
+  const mailRef = useRef<HTMLAnchorElement>(null);
+  const mailTextRef = useRef<HTMLSpanElement>(null);
+  const [mailShift, setMailShift] = useState(0);
+  useEffect(() => {
+    const measureMail = () => {
+      const box = mailRef.current;
+      const text = mailTextRef.current;
+      if (!box || !text) return;
+      // scrollWidth no aplica a elementos inline: se mide el rango del texto.
+      const range = document.createRange();
+      range.selectNodeContents(text);
+      const textWidth = range.getBoundingClientRect().width;
+      const overflow = Math.max(0, Math.round(textWidth) - box.clientWidth);
+      // Recorrido extra al final: que se note aunque desborde poco.
+      setMailShift(overflow > 0 ? overflow + 24 : 0);
+    };
+    measureMail();
+    // La fuente web puede cargar después de la primera medición y cambiar
+    // el ancho real: re-medir al terminar de cargar y ante cambios de ancho.
+    document.fonts?.ready.then(measureMail).catch(() => undefined);
+    const box = mailRef.current;
+    const observer = box ? new ResizeObserver(measureMail) : null;
+    observer?.observe(box as HTMLAnchorElement);
+    window.addEventListener("resize", measureMail);
+    return () => {
+      observer?.disconnect();
+      window.removeEventListener("resize", measureMail);
+    };
+  }, [status]);
+
   return (
     <div className={styles.terminal} data-terminal data-open="true">
       <div className={styles.chrome}>
@@ -391,8 +446,22 @@ export function ContactTerminalPanel() {
             <>
               <span className={styles.errorTag}>[ERR]</span>
               <span>no se pudo enviar, escribime a</span>
-              <a className={styles.mail} href={`mailto:${site.email}`}>
-                {site.email}
+              <a
+                ref={mailRef}
+                className={styles.mail}
+                href={`mailto:${site.email}`}
+              >
+                <span
+                  ref={mailTextRef}
+                  className={mailShift > 0 ? styles.mailBand : undefined}
+                  style={
+                    mailShift > 0
+                      ? ({ "--mail-shift": `${mailShift}px` } as CSSProperties)
+                      : undefined
+                  }
+                >
+                  {site.email}
+                </span>
               </a>
             </>
           ) : (
@@ -402,8 +471,22 @@ export function ContactTerminalPanel() {
               </span>
               <span className={styles.command}>send</span>
               <span className={styles.flag}>--mail</span>
-              <a className={styles.mail} href={`mailto:${site.email}`}>
-                {site.email}
+              <a
+                ref={mailRef}
+                className={styles.mail}
+                href={`mailto:${site.email}`}
+              >
+                <span
+                  ref={mailTextRef}
+                  className={mailShift > 0 ? styles.mailBand : undefined}
+                  style={
+                    mailShift > 0
+                      ? ({ "--mail-shift": `${mailShift}px` } as CSSProperties)
+                      : undefined
+                  }
+                >
+                  {site.email}
+                </span>
               </a>
             </>
           )}
@@ -466,15 +549,25 @@ export function ContactTerminalPanel() {
 
       <div className={styles.statusbar} data-terminal-content>
         <span
+          ref={modeRef}
           className={`${styles.mode}${mode.error ? ` ${styles.modeError}` : ""}`}
         >
-          -- {mode.label}
-          {mode.value ? (
-            <>
-              : <b>{mode.value}</b>
-            </>
-          ) : null}{" "}
-          --
+          <span
+            className={modeShift > 0 ? styles.modeBand : undefined}
+            style={
+              modeShift > 0
+                ? ({ "--mode-shift": `${modeShift}px` } as CSSProperties)
+                : undefined
+            }
+          >
+            -- {mode.label}
+            {mode.value ? (
+              <>
+                : <b>{mode.value}</b>
+              </>
+            ) : null}{" "}
+            --
+          </span>
         </span>
         <button
           className={styles.send}

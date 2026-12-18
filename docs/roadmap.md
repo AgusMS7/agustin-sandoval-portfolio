@@ -2,26 +2,23 @@
 
 ## Estado para nueva sesión
 
-**Fecha:** 2026-11-30  
-**Fase actual:** Fase 1 cerrada; Fase 2 en curso.  
-**Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — `main` = `8498864`, CI verde.  
+**Fecha:** 2026-12-18  
+**Fase actual:** Fase 2 en curso — hito 6 re-revisado y aprobado; PR #6 abierta, pendiente merge del usuario.  
+**Repo:** https://github.com/AgusMS7/agustin-sandoval-portfolio — rama `feat/fase-2-home` pusheada; PR #6 contra `main`.  
 **Preview del sistema:** `_portfolio/drafts/previews/q-design-system.html` (fuera del repo).  
-**Preview del portfolio:** https://agustin-sandoval-portfolio.vercel.app/ — Vercel, 2026-11-30.  
-**Trabajo en curso:** Fase 2 — home definitiva contra `DESIGN.md`. Fase 1 cerrada el 2026-11-30: 5 fichas, 5 casos bosquejados (incluido RST), rutas y links definidos; plantilla de caso, navegación y metadata pasan al diseño.
+**Preview del portfolio:** https://agustin-sandoval-portfolio.vercel.app/ — Vercel, 2026-11-30 (previo al hito 6).  
+**Trabajo en curso:** Hito 6 de la Fase 2 implementado y verificado: home responsive (hero, intro, proyectos, experiencia, sobre mí y contacto), pantallas de carga (inicial con logo formado y fade de entrada; cortina de casos con logo negro) y gate total de animaciones del hero hasta que el loader desaparece. La revisión dejó cambios solicitados y las correcciones ya están aplicadas: skip link restaurado, nav activo calibrado (desktop por estado del pin y mobile/reduced por línea de lectura), limpieza fina, verificaciones de landscape/storage/gate y aterrizajes mobile de Proyectos y Experiencia. Re-revisión aprobada y comportamiento en dispositivos reales confirmado por el usuario (2026-12-18); PR #6 abierta contra `main`, pendiente merge del usuario. `npm run check` verde (2026-12-18).
 
 ### Qué hacer en la próxima sesión
 
 1. Leer `AGENTS.md`, `DESIGN.md`, `docs/roadmap.md`, `docs/content.md`, `docs/qa.md` y `docs/decisions.md`.
-2. Fase 2: rehacer la home desde cero contra `DESIGN.md`; no copiar el HTML del preview Q.
-3. Resolver en diseño: estructura de secciones, plantilla de caso, navegación desktop/mobile, metadata base y proof strip.
-4. Usar los links y estados de `docs/content.md`; reconciliar Vestoria, Symphoniac y RST durante el diseño, no antes.
-5. Implementar en rama `feat/fase-2-home`; PR; revisión; merge del usuario. No pushear sin autorización.
-6. QA 360/480/768/1440 + `npm run check` antes de cerrar. No tocar UI ni código de los repos de proyectos.
+2. Merge del PR por el usuario; recién ahí cerrar la Fase 2 en este archivo.
+4. QA 360/480/768/1440 + `npm run check` antes de publicar. No tocar UI ni código de los repos de proyectos.
 
 ### No hacer
 
 - No copiar el HTML del preview Q: implementar con los tokens y reglas de `DESIGN.md`.
-- No escribir todavía las páginas de caso: eso es Fase 3.
+- No dar por cerrada la Fase 2 hasta la revisión y el merge del usuario.
 - No quitar el link de la demo de Vestoria.
 - No mostrar nombre, datos reales, métricas internas ni capturas del cliente de Vestoria.
 - No inventar métricas, responsabilidades ni resultados.
@@ -99,16 +96,16 @@ Plantilla de caso, navegación desktop/mobile y metadata base pasan a Fase 2
 
 **Objetivo:** rehacer la home desde cero contra `DESIGN.md`, resolver la plantilla de caso, la navegación desktop/mobile y la metadata base; sin copiar el HTML del preview Q.
 
-- [ ] Estructura final de secciones.
-- [ ] Plantilla de caso de estudio.
+- [x] Estructura final de secciones.
+- [x] Plantilla de caso de estudio.
 - [x] Navegación desktop/mobile.
-- [ ] Metadata base por página.
-- [ ] Proof strip final.
-- [ ] Links de proyectos según Fase 1.
-- [ ] QA 360/480/768/1440.
-- [ ] `npm run check`.
+- [x] Metadata base por página.
+- [x] Proof strip final.
+- [x] Links de proyectos según Fase 1.
+- [x] QA 360/480/768/1440 (matriz sin overflow y smoke de consolas; 2026-12-18).
+- [x] `npm run check` (lint, typecheck y build en verde; 2026-12-18).
 
-**Salida:** home final, sin overflow, reveals 10/10 y sin datos sensibles.
+**Salida:** home final, sin overflow, reveals 10/10 y sin datos sensibles. En curso: re-revisión aprobada; PR #6 abierta, pendiente merge del usuario.
 
 ## Fase 3 — Casos de estudio
 

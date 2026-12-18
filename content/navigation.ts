@@ -12,7 +12,9 @@ export const sections = [
   {
     id: "sobre-mi",
     label: "Sobre mí",
-    href: "#sobre-mi",
+    // Sin pin, el ancla cae en la preview (foto + título), la misma parada
+    // «preview» de desktop; la sección de lectura conserva id="sobre-mi".
+    href: "#sobre-mi-preview",
   },
   {
     id: "contacto",
