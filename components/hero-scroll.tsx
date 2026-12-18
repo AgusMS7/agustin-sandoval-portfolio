@@ -124,7 +124,10 @@ export function HeroScroll({
       flag = sessionStorage.getItem(CASE_EXIT_FLAG) === "1";
       if (flag) sessionStorage.removeItem(CASE_EXIT_FLAG);
     } catch {
-      return;
+      // Sin storage (bloqueado): no hay marca que leer, pero una cortina
+      // exit-home viva en el DOM se adopta igual abajo. Sin marca ni
+      // cortina, este efecto no interviene y manda el loader inicial.
+      flag = false;
     }
     const existing = findCaseCurtain();
     const mine =

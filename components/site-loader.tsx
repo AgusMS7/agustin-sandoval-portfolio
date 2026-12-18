@@ -42,21 +42,25 @@ export function SiteLoader() {
     const prevRootOverflow = root.style.overflow;
     const prevBodyOverflow = document.body.style.overflow;
 
+    // Vuelta de un caso con navegación de documento: la cortina de salida
+    // recreada en la home ya cubre la pantalla (su efecto corre antes que
+    // este, hijo antes que padre); no sumar el loader inicial. El marcador
+    // DOM se lee fuera del try: con el storage bloqueado, el getItem lanza
+    // y el marcador es el único respaldo contra el apilamiento.
+    const exitCurtain = document.querySelector(
+      '[data-case-curtain="exit-home"]',
+    );
+    let seen = false;
     try {
-      // Vuelta de un caso con navegación de documento: la cortina de
-      // salida recreada en la home ya cubre la pantalla (su efecto corre
-      // antes que este, hijo antes que padre); no sumar el loader inicial.
-      if (
-        window.sessionStorage.getItem(SEEN_KEY) ||
-        document.querySelector('[data-case-curtain="exit-home"]')
-      ) {
-        document.body.classList.add("app-ready");
-        // Un frame para no actualizar estado en el cuerpo del efecto.
-        const frame = requestAnimationFrame(() => setGone(true));
-        return () => cancelAnimationFrame(frame);
-      }
+      seen = Boolean(window.sessionStorage.getItem(SEEN_KEY));
     } catch {
-      /* storage bloqueado: la pantalla se muestra igual */
+      /* storage bloqueado: sin marca de sesión, se muestra la pantalla */
+    }
+    if (seen || exitCurtain) {
+      document.body.classList.add("app-ready");
+      // Un frame para no actualizar estado en el cuerpo del efecto.
+      const frame = requestAnimationFrame(() => setGone(true));
+      return () => cancelAnimationFrame(frame);
     }
 
     root.style.overflow = "hidden";
