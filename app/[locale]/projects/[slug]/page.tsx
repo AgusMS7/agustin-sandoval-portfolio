@@ -6,6 +6,7 @@ import { CaseView } from "@/components/case-view";
 import { caseSlugs, getCaseStudy } from "@/content/cases";
 import { site } from "@/content/site";
 import { routing, type Locale } from "@/i18n/routing";
+import { articleSchema, serializeJsonLd } from "@/lib/structured-data";
 
 type CasePageProps = {
   params: Promise<{ locale: string; slug: string }>;
@@ -65,5 +66,20 @@ export default async function CasePage({ params }: CasePageProps) {
   setRequestLocale(locale as Locale);
   const study = getCaseStudy(slug, locale as Locale);
   if (!study) notFound();
-  return <CaseView study={study} />;
+  const canonicalPath =
+    locale === "es"
+      ? `/es/proyectos/${study.slug}`
+      : `/en/projects/${study.slug}`;
+  const jsonLd = serializeJsonLd(
+    articleSchema(study, locale as Locale, canonicalPath),
+  );
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
+      <CaseView study={study} />
+    </>
+  );
 }
