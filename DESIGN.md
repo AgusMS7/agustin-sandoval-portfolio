@@ -143,6 +143,9 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - El panel no es un drawer: sin overlay, sin sombra, sin radios. Cierra con
   `Esc`, clic en un link y al pasar a desktop. `aria-expanded`,
   `aria-controls` y foco visible son obligatorios.
+- Entrada tras el loader: la marca entra desde la izquierda y el CTA (o el
+  toggle en mobile) desde la derecha, recién cuando la pantalla de carga
+  desapareció del todo (`body.app-ready`); hasta ese momento están ocultos.
 - No usar “Inicio” ni “Hero” en el nav: el logo vuelve al inicio y el hero es
   contenido, no un destino de navegación.
 
@@ -211,6 +214,26 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
 - El botón CV se parte en dos banderas (ES/EN) al hover o al recibir foco.
 - Mobile: una columna; las acciones ocupan todo el ancho.
 - Sin redes sociales decorativas; solo links reales.
+
+### Pantallas de carga — loader inicial y cortina
+
+- **Inicial** (`site-loader`): fondo `--paper`, logo animado cyan centrado
+  (`logo-anim--cyan`, tokens `--accent`/`--ink`), sin texto. Bloquea el
+  scroll mientras está puesta. El logo se forma una sola vez (2,8s,
+  `LOGO_CYCLE_MS`) y queda formado sin despintarse hasta que la página
+  termina de cargar; ahí el logo se expande y se desvanece (0,55s)
+  mientras toda la pantalla se funde en fade hacia la página (0,8s) y,
+  recién al completarse, marca `app-ready` (libera las animaciones de
+  entrada del hero, que nunca corren antes) y desbloquea el scroll.
+  Ninguna animación del hero corre antes de ese momento: CSS pausado y fondo, scramble y reveals gateados por `app-ready`. Tope duro de 8s. Se salta en visitas siguientes de la misma sesión.
+- **Cortina de casos** (`case__curtain`): logo animado negro centrado
+  sobre el barrido cyan (`logo-anim--black`; el `#1d1d1b` es color del
+  asset, excepción de marca de §2), derecho contra el skew. Mínimo un
+  ciclo completo antes de abrir, en ambos sentidos (entrar y volver).
+- **Logo** (`components/logo-anim.tsx`): monograma A.S inline con ciclo
+  CSS en globals (contorno + barrido de relleno); ids de clip únicos por
+  instancia. Con `prefers-reduced-motion`: relleno estático sin trazo y
+  sin piso de ciclo (la cortina no existe y se navega directo).
 
 ## 6. Movimiento
 
@@ -338,6 +361,8 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Scroll instantáneo | `lib/scroll.ts` (único escritor de `scroll-behavior`) |
 | Reveal | `components/ui/scroll-reveal.tsx` (hasta el spike CSS) |
 | Crosshair | `components/crosshair-cursor.tsx` + `components/crosshair-config.ts` + `.crosshair-canvas` | Esquema `mixto`; variantes en la config, nunca en el componente. |
+| Loader inicial | `components/site-loader.tsx` + `.site-loader` | Formación única del logo, salida expand+fade, libera el hero (`app-ready`) al desaparecer. |
+| Logo animado / cortina | `components/logo-anim.tsx` + `.logo-anim`; cortina en `case-curtain.ts` / `case-view.tsx` | Color por variante; negro sobre la cortina cyan en ambos sentidos. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
 | Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
 
