@@ -139,31 +139,35 @@
 }
 
 @media (max-width: 720px) {
-  /* Footer compacto: identidad en bloque y acciones en una sola fila.
-     Sin marca de fondo gigante ni padding heredado de desktop. */
+  /* Footer compacto: textos a la izquierda, centrados en vertical contra
+     la grilla de acciones; acciones a la derecha en 2×2. */
   .footer .inner {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     /* Ancho completo: la clase .wrap global centra con su propio inset
        lateral (16px) que, sumado al padding, dejaba 32px por lado. */
     width: 100%;
     margin-inline: 0;
-    /* Los cuatro márgenes internos iguales (18px en total por lado,
-       borde incluido arriba). */
-    padding: 17px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom, 0px));
   }
 
-  /* Logo transparente desbordando el footer, a la derecha como en
-     desktop pero espejado (la identidad va a la izquierda). */
+  /* Marca de agua más grande que el footer: desborda por derecha y abajo
+     y el overflow hidden la recorta (nunca se ve completa). */
   .backdrop {
     display: block;
     left: auto;
-    right: -40px;
-    bottom: -44px;
-    width: 200px;
+    right: -72px;
+    bottom: -56px;
+    width: 280px;
   }
 
   .identity {
-    gap: 2px;
+    flex: 0 1 auto;
+    min-width: 0;
+    justify-content: center;
+    gap: 6px;
   }
 
   .name {
@@ -177,10 +181,12 @@
   }
 
   .actions {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
-    width: 100%;
-    margin-top: 16px;
+    flex: 1 1 auto;
+    max-width: 320px;
+    width: auto;
+    margin-top: 0;
   }
 
   .actions > * {
@@ -235,7 +241,7 @@
   }
 
   .actions {
-    margin-top: 12px;
+    margin-top: 0;
   }
 
   .actions > * {
