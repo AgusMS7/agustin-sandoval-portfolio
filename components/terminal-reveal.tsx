@@ -30,9 +30,27 @@ export function TerminalReveal({ children }: { children: ReactNode }) {
         el.classList.remove("is-in");
       }
     };
+    // Gate del loader (igual que en FoldTitle/Reveal): intersectar antes
+    // del app-ready deja la apertura pendiente hasta que la pantalla de
+    // carga desaparezca del todo.
+    let pending = false;
+    const bodyObserver = new MutationObserver(() => {
+      if (!pending || !document.body.classList.contains("app-ready")) return;
+      bodyObserver.disconnect();
+      pending = false;
+      el.classList.add("is-in");
+    });
+    bodyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
+          if (!document.body.classList.contains("app-ready")) {
+            pending = true;
+            return;
+          }
           el.classList.add("is-in");
         } else {
           dischargeIfWellOut();
@@ -52,6 +70,7 @@ export function TerminalReveal({ children }: { children: ReactNode }) {
 
     return () => {
       observer.disconnect();
+      bodyObserver.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
   }, []);

@@ -54,9 +54,28 @@ export function FoldTitle({ prefix, accent, className = "", id }: FoldTitleProps
       return;
     }
     el.classList.add("fold-armed");
+    // Gate del loader: si el título ya intersecta antes del app-ready
+    // (escenas apiladas del stage o llegada por ancla), el despliegue
+    // espera a que la pantalla de carga desaparezca del todo, igual que
+    // en Reveal. Debajo del fold el detector normal no cambia.
+    let pending = false;
+    const bodyObserver = new MutationObserver(() => {
+      if (!pending || !document.body.classList.contains("app-ready")) return;
+      bodyObserver.disconnect();
+      pending = false;
+      el.classList.add("is-in");
+    });
+    bodyObserver.observe(document.body, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
+          if (!document.body.classList.contains("app-ready")) {
+            pending = true;
+            return;
+          }
           el.classList.add("is-in");
         }
       },
@@ -86,6 +105,7 @@ export function FoldTitle({ prefix, accent, className = "", id }: FoldTitleProps
 
     return () => {
       observer.disconnect();
+      bodyObserver.disconnect();
       window.removeEventListener("scroll", onScroll);
     };
   }, []);
