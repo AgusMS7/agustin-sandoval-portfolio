@@ -4,6 +4,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { Analytics } from "@vercel/analytics/next";
 import { SiteLoader } from "@/components/site-loader";
 import { CrosshairCursor } from "@/components/crosshair-cursor";
 import { site } from "@/content/site";
@@ -164,6 +165,7 @@ export default async function RootLayout({
         {children}
         {modal}
         <CrosshairCursor />
+        <Analytics />
         </NextIntlClientProvider>
       </body>
     </html>
