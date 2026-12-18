@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import styles from "./about-index.module.css";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import { beginInstantScroll } from "@/lib/scroll";
+import { useTranslations } from "next-intl";
 
 type AboutIndexItem = {
   id: string;
@@ -21,6 +22,7 @@ type AboutIndexProps = {
  * sección está fija y el valor no salta; al liberarse acompaña al contenido.
  */
 export function AboutIndex({ items }: AboutIndexProps) {
+  const t = useTranslations("about");
   const [active, setActive] = useState(0);
   const [hovered, setHovered] = useState<number | null>(null);
   const fillRef = useRef<HTMLSpanElement>(null);
@@ -143,7 +145,7 @@ export function AboutIndex({ items }: AboutIndexProps) {
   return (
     <nav
       className={styles.index}
-      aria-label="Índice de Sobre mí"
+      aria-label={t("indexAria")}
       data-about-rail
     >
       <div className={styles.rail}>

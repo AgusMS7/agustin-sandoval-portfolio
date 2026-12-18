@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Image from "next/image";
+import { useTranslations } from "next-intl";
 
 /**
  * Retrato de "Sobre mí" con revelado sincronizado al sistema de títulos:
@@ -11,6 +12,7 @@ import Image from "next/image";
  * Sin JS o con reduced-motion la imagen se ve normal.
  */
 export function AboutPortrait() {
+  const t = useTranslations("about");
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export function AboutPortrait() {
       <span className="about-portrait-line about-portrait-line--bottom" aria-hidden="true" />
       <span className="about-portrait-line about-portrait-line--left" aria-hidden="true" />
       <Image
-        alt="Retrato de Agustín Sandoval"
+        alt={t("portraitAlt")}
         height={920}
         priority
         sizes="(max-width: 720px) 78vw, 38vw"

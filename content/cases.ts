@@ -4,7 +4,9 @@
  * desincronizarse del copy.
  */
 
-type CaseFigure = {
+import { caseStudiesEn } from "./cases.en";
+
+export type CaseFigure = {
   /** Referencia corta del recurso. Opcional: el epígrafe va solo en caption. */
   label?: string;
   caption: string;
@@ -1172,6 +1174,14 @@ const caseStudies: Partial<Record<CaseSlug, CaseStudy>> = {
   sabroso,
 };
 
-export function getCaseStudy(slug: string): CaseStudy | undefined {
-  return caseStudies[slug as CaseSlug];
+export function getCaseStudy(
+  slug: string,
+  locale: "es" | "en" = "es",
+): CaseStudy | undefined {
+  const study = caseStudies[slug as CaseSlug];
+  if (!study) return undefined;
+  if (locale === "en") {
+    return caseStudiesEn[slug] ?? study;
+  }
+  return study;
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import {
   useCallback,
@@ -226,6 +227,7 @@ function CaseBlocks({ blocks }: { blocks: CaseBlock[] }) {
 }
 
 export function CaseView({ study, overlay = false }: CaseViewProps) {
+  const t = useTranslations("case");
   const router = useRouter();
   const rootRef = useRef<HTMLElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -518,7 +520,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
   const backContent = (
     <>
       <ArrowLeft size={16} strokeWidth={1.5} aria-hidden="true" />
-      <span>Volver</span>
+      <span>{t("back")}</span>
     </>
   );
 
@@ -573,7 +575,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
             <div className="case__rail-actions">
               {study.repo ? (
                 <ActionButton
-                  label="Ver repo"
+                  label={t("viewRepo")}
                   icon={<GithubLogo />}
                   tone="ink"
                   href={study.repo}
@@ -583,7 +585,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               ) : null}
               {study.demo ? (
                 <ActionButton
-                  label="Ver demo"
+                  label={t("viewDemo")}
                   icon={<MonitorPlay size={18} strokeWidth={1.5} />}
                   tone="accent"
                   href={study.demo}
@@ -593,7 +595,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               ) : null}
               {study.api ? (
                 <ActionButton
-                  label="Ver API"
+                  label={t("viewApi")}
                   icon={<Braces size={18} strokeWidth={1.5} />}
                   tone="wip"
                   href={study.api}
@@ -733,7 +735,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               href={study.repo}
               target="_blank"
               rel="noreferrer noopener"
-              aria-label={`Repositorio de ${study.title} en GitHub (se abre en una pestaña nueva)`}
+              aria-label={t("repoAria", { title: study.title })}
             >
               <GithubLogo />
             </a>
@@ -744,7 +746,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               href={study.demo}
               target="_blank"
               rel="noreferrer noopener"
-              aria-label={`Ver demo de ${study.title} (se abre en una pestaña nueva)`}
+              aria-label={t("demoAria", { title: study.title })}
             >
               <MonitorPlay size={18} strokeWidth={1.5} aria-hidden="true" />
             </a>
@@ -755,7 +757,7 @@ export function CaseView({ study, overlay = false }: CaseViewProps) {
               href={study.api}
               target="_blank"
               rel="noreferrer noopener"
-              aria-label={`API de ${study.title} (se abre en una pestaña nueva)`}
+              aria-label={t("apiAria", { title: study.title })}
             >
               <Braces size={18} strokeWidth={1.5} aria-hidden="true" />
             </a>

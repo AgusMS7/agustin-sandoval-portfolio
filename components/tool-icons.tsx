@@ -287,6 +287,12 @@ const toolIcons: Record<string, ReactNode> = {
   ),
 };
 
+// Alias EN: los textos de herramientas se localizan (site.en.ts) y el lookup
+// es por prefijo del ítem; mismos glifos para ES y EN.
+toolIcons["Advanced Excel"] = toolIcons["Excel avanzado"];
+toolIcons["Arduino and robotics"] = toolIcons["Arduino y robótica"];
+toolIcons["B2 English"] = toolIcons["Inglés B2"];
+
 const keys = Object.keys(toolIcons).sort((a, b) => b.length - a.length);
 
 export function toolIcon(item: string): ReactNode {

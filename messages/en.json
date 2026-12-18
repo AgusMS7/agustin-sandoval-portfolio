@@ -1,0 +1,115 @@
+{
+  "metadata": {
+    "title": "Agustín Sandoval — Full-stack",
+    "description": "Full-stack developer with a product mindset and a design eye. Complete systems for real businesses."
+  },
+  "skip": "Skip to content",
+  "nav": {
+    "mainAria": "Main navigation",
+    "homeAria": "{name}, home",
+    "projects": "Projects",
+    "experience": "Experience & education",
+    "about": "About",
+    "contact": "Contact",
+    "sections": "Sections",
+    "openIndex": "Open index",
+    "closeIndex": "Close index"
+  },
+  "language": {
+    "label": "Language",
+    "current": "Language: {language}",
+    "es": "Español",
+    "en": "English"
+  },
+  "hero": {
+    "words": ["Make", "it", "look", "simple."],
+    "scramble": "Make it actually work.",
+    "lead": "A business idea to build, a system to improve, or a problem to solve?",
+    "body": "From the foundations to the facade, from the logic behind every project to the experience of the people who use it. It all belongs to the same solution.",
+    "cta": "My projects"
+  },
+  "proof": {
+    "aria": "Verified proof",
+    "inDevelopment": "Projects in development",
+    "tests": "Automated tests",
+    "projects": "Projects",
+    "inProduction": "System in production"
+  },
+  "intro": {
+    "title": "Let me show you my projects.",
+    "accent": "my projects."
+  },
+  "history": {
+    "prefix": "A look at my",
+    "accent": "experience and education."
+  },
+  "aboutPreview": {
+    "prefix": "A bit more",
+    "accent": "about me."
+  },
+  "contactPreview": {
+    "prefix": "Tell me what you have",
+    "accent": "in mind.",
+    "line1": "Tell me what you have",
+    "line2": "in mind.",
+    "full": "Tell me what you have in mind."
+  },
+  "timeline": {
+    "experienceAria": "Experience and education",
+    "viewMore": "See more"
+  },
+  "projectsPanel": {
+    "caseStudy": "Case study",
+    "viewCase": "View case",
+    "viewDemo": "View demo",
+    "demoAria": "View the {title} demo (opens in a new tab)"
+  },
+  "about": {
+    "aria": "About me",
+    "indexAria": "About me index",
+    "portraitAlt": "Portrait of Agustín Sandoval"
+  },
+  "case": {
+    "indexAria": "Case index",
+    "index": "Index",
+    "back": "Back",
+    "viewRepo": "View repo",
+    "viewDemo": "View demo",
+    "viewApi": "View API",
+    "repoAria": "{title} repository on GitHub (opens in a new tab)",
+    "demoAria": "View the {title} demo (opens in a new tab)",
+    "apiAria": "{title} API (opens in a new tab)"
+  },
+  "contact": {
+    "chromeTitle": "contacto.sh",
+    "errorIntro": "could not send it, write to me at",
+    "required": "required field",
+    "invalidEmail": "invalid email",
+    "sendFailed": "send",
+    "sentLive": "Message sent at {time}. I will reply to {email}.",
+    "errorLive": "The message could not be sent.",
+    "sentTitle": "[ OK ] mail sent · {time}",
+    "sentOutput": "> thanks, {name}. I will reply to {email}.",
+    "send": "send",
+    "sending": "sending…",
+    "again": "again",
+    "fields": {
+      "nombre": { "label": "name", "placeholder": "your name" },
+      "email": { "label": "email", "placeholder": "you@domain.com" },
+      "asunto": { "label": "subject", "placeholder": "what is it about" },
+      "mensaje": { "label": "message", "placeholder": "describe your idea" }
+    }
+  },
+  "footer": {
+    "contactLinksAria": "Contact links",
+    "mitLicense": "MIT License",
+    "cvEsAria": "Download CV in Spanish",
+    "cvEnAria": "Download CV in English"
+  },
+  "notFound": {
+    "error": "Error",
+    "aria": "Page not found",
+    "message": "The address you are looking for does not exist on this site or has moved.",
+    "back": "Back to home"
+  }
+}

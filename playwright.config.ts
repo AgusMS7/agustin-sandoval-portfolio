@@ -16,6 +16,9 @@ export default defineConfig({
   use: {
     baseURL: externalBaseURL ?? "http://localhost:3100",
     trace: "retain-on-failure",
+    // La suite existente asume el sitio en español: con locale es-AR la raíz
+    // redirige a /es (default del sitio) y los textos esperados coinciden.
+    locale: "es-AR",
   },
   projects: [
     {

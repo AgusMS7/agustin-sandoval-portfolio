@@ -1,6 +1,13 @@
-type ProjectStatus = "live" | "demo" | "wip" | "closed";
+import type { Locale } from "@/i18n/routing";
+import {
+  aboutBlocks as aboutBlocksEn,
+  projects as projectsEn,
+  timelineMilestones as timelineMilestonesEn,
+} from "./site.en";
 
-type Project = {
+export type ProjectStatus = "live" | "demo" | "wip" | "closed";
+
+export type Project = {
   index: string;
   title: string;
   status: ProjectStatus;
@@ -17,7 +24,7 @@ type Project = {
   demo?: string;
 };
 
-type TimelineItem = {
+export type TimelineItem = {
   year: string;
   title: string;
   description: string;
@@ -28,7 +35,7 @@ type TimelineItem = {
 
 const hospitalMilitarUrl = "https://hospital-militar.fullsalud.com.ar/";
 
-type TimelineMilestone = {
+export type TimelineMilestone = {
   id: string;
   width: number;
   items: TimelineItem[];
@@ -470,3 +477,16 @@ export const aboutBlocks: AboutBlock[] = [
     ],
   },
 ];
+
+/** Contenido de la home por locale. El ES es el arreglo de arriba (fuente). */
+export function getProjects(locale: Locale): Project[] {
+  return locale === "en" ? projectsEn : projects;
+}
+
+export function getTimelineMilestones(locale: Locale): TimelineMilestone[] {
+  return locale === "en" ? timelineMilestonesEn : timelineMilestones;
+}
+
+export function getAboutBlocks(locale: Locale): AboutBlock[] {
+  return locale === "en" ? aboutBlocksEn : aboutBlocks;
+}

@@ -20,25 +20,40 @@ import { SiteFooter } from "@/components/site-footer";
 import { TerminalReveal } from "@/components/terminal-reveal";
 import { SiteHeader } from "@/components/site-header";
 import {
-  aboutBlocks,
-  timelineMilestones,
+  getAboutBlocks,
+  getProjects,
+  getTimelineMilestones,
 } from "@/content/site";
+import { hasLocale } from "next-intl";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { routing, type Locale } from "@/i18n/routing";
 
-const proof = [
-  { value: "01", label: "Proyectos en desarrollo" },
-  { value: "+450", label: "Tests automatizados" },
-  { value: "04", label: "Proyectos" },
-  { value: "01", label: "Sistema en producción" },
-];
+export default async function Home({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale as Locale);
 
-export default function Home() {
+  const t = await getTranslations({ locale });
+  const heroWords = t.raw("hero.words") as string[];
+  const proof = [
+    { value: "01", label: t("proof.inDevelopment") },
+    { value: "+450", label: t("proof.tests") },
+    { value: "04", label: t("proof.projects") },
+    { value: "01", label: t("proof.inProduction") },
+  ];
+  const aboutBlocks = getAboutBlocks(locale as Locale);
+  const timelineMilestones = getTimelineMilestones(locale as Locale);
   return (
     <div className="page-shell">
       <SiteHeader />
 
       <main id="contenido" className="page-main">
-        <HeroScroll
-          hero={
+        <HeroScroll projects={getProjects(locale as Locale)} hero={
             <section className="hero" aria-labelledby="hero-title">
               <AcidSquares
                 className="hero-acid"
@@ -78,44 +93,34 @@ export default function Home() {
                 <Reveal>
                   <h1 className="hero-title" id="hero-title">
                     <span className="hero-title-line" data-hero-text>
-                      <span
-                        className="hero-word"
-                        style={{ animationDelay: "0ms" }}
-                      >
-                        Que
-                      </span>{" "}
-                      <span
-                        className="hero-word"
-                        style={{ animationDelay: "70ms" }}
-                      >
-                        parezca
-                      </span>{" "}
-                      <span
-                        className="hero-word"
-                        style={{ animationDelay: "140ms" }}
-                      >
-                        simple.
-                      </span>
+                      {heroWords.map((word, index) => (
+                        <span key={index}>
+                          <span
+                            className="hero-word"
+                            style={{ animationDelay: `${index * 70}ms` }}
+                          >
+                            {word}
+                          </span>
+                          {index < heroWords.length - 1 ? " " : null}
+                        </span>
+                      ))}
                     </span>
                     <span
                       className="hero-title-line hero-title-line--scramble"
                       data-hero-text
                     >
                       <em>
-                        <ScrambleText text="Que funcione en serio." />
+                        <ScrambleText text={t("hero.scramble")} />
                       </em>
                     </span>
                   </h1>
                   <p className="hero-sub hero-sub--lead" data-hero-text>
                     <strong className="hero-lead-inner">
-                      ¿Una idea de negocio por desarrollar, un sistema por mejorar
-                      o un problema por resolver?
+                      {t("hero.lead")}
                     </strong>
                   </p>
                   <p className="hero-sub hero-sub--body" data-hero-text>
-                    Desde los cimientos hasta la fachada, desde la lógica que
-                    sostiene cada proyecto hasta la experiencia de quienes lo
-                    usan. Todo forma parte de una misma solución.
+                    {t("hero.body")}
                   </p>
                   <div className="hero-actions">
                     <a
@@ -125,7 +130,7 @@ export default function Home() {
                     >
                       <span className="cta-wipe__fill" aria-hidden="true" />
                       <span className="cta-wipe__content">
-                        <span className="text">Mis proyectos</span>
+                        <span className="text">{t("hero.cta")}</span>
                         <span className="cta-arrow" aria-hidden="true">
                           <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
                         </span>
@@ -147,8 +152,8 @@ export default function Home() {
           historyIntro={
             <div className="wrap history-intro">
               <FoldTitle
-                prefix="Un recorrido por mi"
-                accent="experiencia y formación."
+                prefix={t("history.prefix")}
+                accent={t("history.accent")}
                 className="history-intro__title"
                 id="history-title"
               />
@@ -219,7 +224,7 @@ export default function Home() {
                               target="_blank"
                               rel="noreferrer noopener"
                             >
-                              {milestone.linkLabel ?? "Ver más"}
+                              {milestone.linkLabel ?? t("timeline.viewMore")}
                               <ArrowUpRight size={14} aria-hidden="true" />
                             </a>
                           )}
@@ -236,8 +241,8 @@ export default function Home() {
             <div className="wrap about-intro about-preview-scene">
               <AboutPortrait />
               <FoldTitle
-                prefix="Un poco más"
-                accent="sobre mí."
+                prefix={t("aboutPreview.prefix")}
+                accent={t("aboutPreview.accent")}
                 className="about-title"
                 id="about-title"
               />
@@ -263,8 +268,8 @@ export default function Home() {
         >
           <div className="wrap">
             <FoldTitle
-              prefix="Contame qué tenés"
-              accent="en mente."
+              prefix={t("contactPreview.prefix")}
+              accent={t("contactPreview.accent")}
               className="contact-preview__title contact-h2-mobile"
             />
             <ContactPreviewTitle />

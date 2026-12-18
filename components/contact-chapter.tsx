@@ -38,6 +38,10 @@ const DOCK_AT = FORM_SPAN;
 // outline. Valores editables.
 const FINISH_DURATION = 2; // segundos
 const FINISH_EASE = "power1.out";
+// El snap puede asentar apenas por debajo de previewAt (tolerancia de snap y
+// re-medidas de layout): con umbral exacto 1 el finish nunca disparaba y el
+// título quedaba solo en outline. 0.99 deja el disparo a ~1% del tramo.
+const FINISH_AT = 0.99;
 
 // Formación del ícono dentro del tramo de scroll (fracciones de drawQ/iconT).
 const ICON_START = 0.25; // punto de drawQ donde arranca el ícono
@@ -468,16 +472,17 @@ export function ContactChapter({ children, terminal }: ContactChapterProps) {
               painted.lead = lead;
               setLead(lead);
             }
-            if (drawQ >= 1) playFinish();
+            if (drawQ >= FINISH_AT) playFinish();
           } else if (finishMode === "running" || finishMode === "done") {
             // Solo se deshace al volver hacia 09. Entre 10 y 11 el texto
-            // queda formado aunque suba el scroll.
-            if (!movingDown && q < FORM_SPAN) {
+            // queda formado aunque suba el scroll. El umbral con tolerancia
+            // evita que el resto de asentamiento del snap lo revierta.
+            if (!movingDown && q < FORM_SPAN * FINISH_AT) {
               finishTween?.reverse();
               finishMode = "back";
             }
           } else if (finishMode === "back") {
-            if (movingDown || q >= FORM_SPAN) {
+            if (movingDown || q >= FORM_SPAN * FINISH_AT) {
               finishTween?.play();
               finishMode = "running";
             }

@@ -132,6 +132,18 @@ No todo px necesita token: sí lo que se repite o define ritmo (gaps, paddings d
   accent, mono 12px, padding `15px 24px` y flecha `↓`. Hover/focus: fondo accent,
   texto paper y flecha desplazada 3px hacia abajo. Es un link a `#contacto`, no un
   `mailto`. No existe un CTA separado “Hablemos”.
+- **Selector de idioma** (hito 7): junto a la izquierda de Contacto, sin
+  caja ni fondo — tile de bandera 24×16px con borde de 1px (excepción de
+  color de §2), código `ES`/`EN` en mono `--fs-nav` y chevron; el texto va
+  en `--ink` y solo el hover/foco pasa a accent. Es un disclosure con links
+  reales a la misma página en el otro locale (`/es` ↔ `/en`); dentro del
+  desplegable, la opción activa se marca únicamente con el texto en accent
+  y `aria-current` (sin punto ni barra). Vive **solo en la primera vista del
+  hero**: entra desde la derecha con el CTA tras el loader y se apaga
+  (opacity + `x: 24`, mismo tramo que la salida de la meta) sincronizado
+  con la aparición de los links de navegación; al volver arriba reaparece
+  con el scrub. En mobile/reduced motion manda el modo compacto (se apaga
+  con el primer scroll). No aparece en header de casos ni en el footer.
 - Mobile (`≤720px`): marca + toggle hamburguesa de tres líneas (24×2px, target
   de 44×44px, sin borde); al abrir, la línea del medio se retira y las otras dos
   se pliegan en X. El nombre accesible es dinámico («Abrir índice» / «Cerrar
@@ -384,10 +396,11 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Pieza | Archivo / clase |
 |---|---|
 | Tokens | `app/globals.css` → `:root` |
-| Tipografía | `app/layout.tsx` + `--fs-*` |
+| Tipografía | `app/[locale]/layout.tsx` + `--fs-*` |
 | Header | `components/site-header.tsx` + `.nav` |
 | Estado activo del nav | `components/use-active-section.ts` | Desktop por `data-state` del pin; mobile/reduced por línea de lectura (§5). |
-| Skip link | `app/layout.tsx` + `.skip-link` | Primer foco del body; `#contenido`, o `#case-overlay` con el caso abierto. |
+| Skip link | `app/[locale]/layout.tsx` + `.skip-link` | Primer foco del body; `#contenido`, o `#case-overlay` con el caso abierto. |
+| Idioma (i18n) | `i18n/routing.ts`, `i18n/request.ts`, `i18n/navigation.ts`, `proxy.ts`, `messages/{es,en}.json` | Routing simétrico `/es`/`/en` con pathnames localizados; el swap del header lo maneja el timeline del hero (`data-language-switch`). |
 | Scrollytelling | `components/hero-scroll.tsx` + `motion-config.ts` |
 | Títulos fold | `components/fold-title.tsx` + `.fold-title` (globals) | Despliegue por caracteres con detector IO, gateado por `app-ready`. |
 | Retrato de Sobre mí | `components/about-portrait.tsx` + `.about-intro__portrait` | Revelado por clip-path y línea accent, gateado por `app-ready`. |
@@ -402,7 +415,7 @@ Las duraciones del scrollytelling viven en `motion-config.ts` (números, no CSS)
 | Loader inicial | `components/site-loader.tsx` + `.site-loader` | Formación única del logo, salida expand+fade, libera el hero (`app-ready`) al desaparecer. Precarga y decodifica las imágenes de paneles: es el único warm-up. |
 | Logo animado / cortina | `components/logo-anim.tsx` + `.logo-anim`; cortina en `case-curtain.ts` / `case-view.tsx` | Color por variante; negro sobre la cortina cyan en ambos sentidos. |
 | Footer | `components/site-footer.tsx` + `ui/action-button.tsx` |
-| Datos | `content/site.ts`, `content/cases.ts`, `content/navigation.ts` |
+| Datos | `content/site.ts`, `content/site.en.ts`, `content/cases.ts`, `content/cases.en.ts`, `content/cases/*.en.ts`, `content/navigation.ts` |
 
 ## 12. Checklist de cierre
 

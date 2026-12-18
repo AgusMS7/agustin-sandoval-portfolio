@@ -1,10 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { SiteLoader } from "@/components/site-loader";
 import { CrosshairCursor } from "@/components/crosshair-cursor";
 import { site } from "@/content/site";
-import "./globals.css";
+import { routing, type Locale } from "@/i18n/routing";
+import "../globals.css";
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
@@ -19,51 +23,70 @@ const ibmPlexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-const title = "Agustín Sandoval — Full-stack";
-const description =
-  "Full-stack con ojo de producto y criterio de diseño. Sistemas completos para negocios reales.";
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  const t = await getTranslations({ locale, namespace: "metadata" });
+  const title = t("title");
+  const description = t("description");
+  const base = locale === "es" ? "/es" : "/en";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(site.url),
-  title: {
-    default: title,
-    template: "%s — Agustín Sandoval",
-  },
-  description,
-  applicationName: "Agustín Sandoval",
-  authors: [{ name: "Agustín Sandoval", url: site.url }],
-  creator: "Agustín Sandoval",
-  keywords: [
-    "Agustín Sandoval",
-    "full-stack developer",
-    "desarrollador full-stack",
-    "Next.js",
-    "React",
-    "TypeScript",
-    "Mendoza",
-    "Argentina",
-  ],
-  alternates: {
-    canonical: "/",
-  },
-  openGraph: {
-    type: "website",
-    locale: "es_AR",
-    url: site.url,
-    siteName: "Agustín Sandoval",
-    title,
+  return {
+    metadataBase: new URL(site.url),
+    title: {
+      default: title,
+      template: "%s — Agustín Sandoval",
+    },
     description,
-  },
-  twitter: {
-    card: "summary_large_image",
-    title,
-    description,
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
-};
+    applicationName: "Agustín Sandoval",
+    authors: [{ name: "Agustín Sandoval", url: site.url }],
+    creator: "Agustín Sandoval",
+    keywords: [
+      "Agustín Sandoval",
+      "full-stack developer",
+      "desarrollador full-stack",
+      "Next.js",
+      "React",
+      "TypeScript",
+      "Mendoza",
+      "Argentina",
+    ],
+    alternates: {
+      canonical: base,
+      languages: {
+        es: "/es",
+        en: "/en",
+        "x-default": "/es",
+      },
+    },
+    openGraph: {
+      type: "website",
+      locale: locale === "es" ? "es_AR" : "en_US",
+      alternateLocale: [locale === "es" ? "en_US" : "es_AR"],
+      url: `${site.url}${base}`,
+      siteName: "Agustín Sandoval",
+      title,
+      description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+    },
+    robots: {
+      index: true,
+      follow: true,
+    },
+  };
+}
+
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -72,18 +95,30 @@ export const viewport: Viewport = {
   colorScheme: "dark",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
   modal,
+  params,
 }: {
   children: ReactNode;
   modal: ReactNode;
+  params: Promise<{ locale: string }>;
 }) {
+  const { locale } = await params;
+  if (!hasLocale(routing.locales, locale)) notFound();
+  setRequestLocale(locale as Locale);
+  const messages = await getMessages({ locale });
+  const t = await getTranslations({ locale });
+
   return (
-    <html lang="es-AR" className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
+    <html
+      lang={locale === "es" ? "es-AR" : "en-US"}
+      className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}
+    >
       <body>
+        <NextIntlClientProvider locale={locale} messages={messages}>
         <a className="skip-link" href="#contenido">
-          Saltar al contenido
+          {t("skip")}
         </a>
         <SiteLoader />
         <noscript>
@@ -112,11 +147,13 @@ export default function RootLayout({
             .hero-scene--hero,.hero-scene--hero *{animation-play-state:running!important}
             .hero-title-line--scramble{visibility:visible!important}
             .brand,.nav-contact,.nav-toggle{opacity:1!important}
+            [data-language-switch]{display:none!important}
           `}</style>
         </noscript>
         {children}
         {modal}
         <CrosshairCursor />
+        </NextIntlClientProvider>
       </body>
     </html>
   );

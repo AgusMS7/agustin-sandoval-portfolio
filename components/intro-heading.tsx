@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { MOTION_QUERY, REDUCED_MOTION_QUERY } from '@/components/motion-config';
 import TextType from './text-type';
+import { useTranslations } from 'next-intl';
 
 export function IntroHeading() {
+  const t = useTranslations('intro');
   const [active, setActive] = useState(false);
   const [run, setRun] = useState(0);
   // Reduced motion: título completo y estático. Desktop con motion: el
@@ -134,7 +136,7 @@ export function IntroHeading() {
   if (reducedMotion) {
     return (
       <span className="intro-heading__fallback">
-        Te presento <em>mis proyectos.</em>
+        {t('title').split(t('accent'))[0]}<em>{t('accent')}</em>
       </span>
     );
   }
@@ -142,7 +144,7 @@ export function IntroHeading() {
   if (!active) {
     return (
       <>
-        <span className="text-type__sr">Te presento mis proyectos.</span>
+        <span className="text-type__sr">{t('title')}</span>
         <span aria-hidden="true" />
       </>
     );
@@ -151,7 +153,7 @@ export function IntroHeading() {
   return (
     <TextType
       key={run}
-      text={['Te presento mis proyectos.']}
+      text={[t('title')]}
       as="span"
       typingSpeed={30}
       pauseDuration={3200}
@@ -163,7 +165,7 @@ export function IntroHeading() {
       cursorColor="currentColor"
       prefixColor="currentColor"
       prefix=""
-      accentText="mis proyectos."
+      accentText={t('accent')}
     />
   );
 }
