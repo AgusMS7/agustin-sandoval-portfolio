@@ -10,6 +10,7 @@
 }
 
 html {
+  overflow-x: clip;
   -webkit-text-size-adjust: 100%;
   line-height: 1.5;
   scroll-behavior: smooth;
@@ -215,6 +216,238 @@ body::before {
   top: 16px;
 }
 
+/* Pantalla de carga inicial (components/site-loader.tsx): fondo oscuro
+   y logo animado centrado en todos los tamaños. El logo se forma una
+   sola vez y queda formado hasta que la página termina de cargar; ahí
+   se expande y se desvanece sobre el fondo, y al desaparecer del todo
+   libera la entrada del hero (body.app-ready). */
+.site-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 1500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+}
+
+.site-loader-logo {
+  width: clamp(96px, 28vw, 140px);
+}
+
+/* Salida (entrada al sitio): el logo se expande y se desvanece a la vez
+   que toda la pantalla se funde en fade hacia la página. Al terminar,
+   el loader marca app-ready y el hero arranca. */
+.site-loader.is-exiting {
+  animation: site-loader-out 0.8s var(--ease-out) both;
+}
+
+.site-loader.is-exiting .site-loader-logo {
+  animation: site-loader-logo-out 0.55s var(--ease-out) both;
+}
+
+@keyframes site-loader-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes site-loader-logo-out {
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(1.22); opacity: 0; }
+}
+
+/* Nada del hero se mueve hasta que la pantalla de carga desapareció del
+   todo (body.app-ready): toda animación CSS de la escena A0 queda
+   pausada y la línea scramble oculta hasta que su animación JS arranca.
+   El fondo WebGL, el scramble y el Reveal se gatean en JS. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.app-ready) .hero-scene--hero,
+  body:not(.app-ready) .hero-scene--hero * {
+    animation-play-state: paused !important;
+  }
+
+  /* visibility y no opacity: el timeline de GSAP lee la opacidad
+     computada al crearse y un 0 acá quedaría grabado como inicio. */
+  body:not(.app-ready) .hero-title-line--scramble {
+    visibility: hidden;
+  }
+
+  /* Entrada del header desde el borde lateral cercano (marca desde la
+     izquierda; CTA/toggle desde la derecha), recién con app-ready. */
+  /* El header arranca oculto tras el loader: sin esto se ve un frame
+     antes de que su animación tome el control. */
+  body:not(.app-ready) .brand,
+  body:not(.app-ready) .nav-contact,
+  body:not(.app-ready) .nav-toggle {
+    opacity: 0;
+  }
+
+  body.app-ready .brand {
+    animation: nav-from-left 600ms var(--ease-out) both;
+  }
+
+  body.app-ready .nav-contact,
+  body.app-ready .nav-toggle {
+    animation: nav-from-right 600ms 80ms var(--ease-out) both;
+  }
+}
+
+/* Logo animado A.S (components/logo-anim.tsx): el contorno se dibuja, el
+   relleno sube en un barrido y se retira antes de que el contorno se
+   desarme. Ciclo de 2,8s, espejo de LOGO_CYCLE_MS en motion-config.ts. */
+.logo-anim {
+  display: block;
+  line-height: 0;
+}
+
+.logo-anim svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.logo-anim .as-fill .as-p1,
+.logo-anim .as-fill .as-p3 {
+  fill: var(--accent);
+}
+
+.logo-anim .as-fill .as-p2 {
+  fill: var(--ink);
+}
+
+.logo-anim .as-stroke .as-p1,
+.logo-anim .as-stroke .as-p3 {
+  stroke: var(--accent);
+}
+
+.logo-anim .as-stroke .as-p2 {
+  stroke: var(--ink);
+}
+
+/* Negro del asset sobre la cortina cyan (excepción de marca, §2). */
+.logo-anim.logo-anim--black .as-fill path {
+  fill: #1d1d1b;
+}
+
+.logo-anim.logo-anim--black .as-stroke path {
+  stroke: #1d1d1b;
+}
+
+.logo-anim .as-stroke path {
+  fill: none;
+  stroke-width: 12;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: as-draw-stroke 2.8s cubic-bezier(.45, 0, .25, 1) infinite both;
+}
+
+.logo-anim .as-sweep-rect {
+  animation: as-sweep 2.8s cubic-bezier(.45, 0, .25, 1) infinite both;
+}
+
+/* Loader inicial: el logo se forma una sola vez y queda formado (no se
+   despinta ni recicla) hasta la salida. La cortina conserva el ciclo. */
+.site-loader .as-stroke path {
+  animation-name: as-draw-stroke-in;
+  animation-iteration-count: 1;
+}
+
+.site-loader .as-sweep-rect {
+  animation-name: as-sweep-in;
+  animation-iteration-count: 1;
+}
+
+@keyframes as-draw-stroke-in {
+  0%, 6% { stroke-dashoffset: 1; }
+  40%, 100% { stroke-dashoffset: 0; }
+}
+
+@keyframes as-sweep-in {
+  0%, 36% { transform: translateY(803.9px); }
+  58%, 100% { transform: translateY(0px); }
+}
+
+@keyframes as-draw-stroke {
+  0%, 6% { stroke-dashoffset: 1; }
+  40%, 88% { stroke-dashoffset: 0; }
+  100% { stroke-dashoffset: 1; }
+}
+
+@keyframes as-sweep {
+  0%, 36% { transform: translateY(803.9px); }
+  58%, 76% { transform: translateY(0px); }
+  90%, 100% { transform: translateY(803.9px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .logo-anim .as-stroke {
+    display: none;
+  }
+
+  .logo-anim .as-sweep-rect {
+    animation: none;
+    transform: translateY(0px);
+  }
+}
+
+/* Cortina cyan del caso (components/case-curtain.ts + case-view.tsx):
+   paralelogramo sólido que barre desde la izquierda, cubre el caso y se
+   retira hacia la derecha cuando está listo. Vive en el body y arranca en
+   el clic del home, antes de que cargue el chunk del caso: por eso está en
+   esta hoja global y no en case.css. El ancho extra compensa el skew en
+   los bordes. */
+.case__curtain {
+  position: fixed;
+  z-index: var(--z-curtain);
+  top: 0;
+  right: -120px;
+  bottom: 0;
+  left: -120px;
+  background: var(--accent);
+  transform: translateX(-112%) skewX(-10deg);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.case__curtain.is-covering {
+  transform: translateX(0) skewX(-10deg);
+  transition: transform 0.5s cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+.case__curtain.is-leaving {
+  transform: translateX(112%) skewX(-10deg);
+  transition: transform 0.75s cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+.case__curtain.is-closing {
+  transform: translateX(0) skewX(-10deg);
+  transition: transform 0.45s cubic-bezier(0.77, 0, 0.18, 1);
+}
+
+/* Logo negro centrado sobre la cortina: aparece con el barrido y se
+   mantiene derecho (contrarresta el skew de la cortina). */
+.case__curtain-logo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: skewX(10deg);
+}
+
+.case__curtain-logo .logo-anim {
+  width: clamp(84px, 24vw, 124px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .case__curtain.is-covering,
+  .case__curtain.is-leaving,
+  .case__curtain.is-closing {
+    transition: none;
+  }
+}
+
 .wrap {
   width: min(var(--wrap), calc(100% - var(--gutter) * 2));
   margin: 0 auto;
@@ -351,7 +584,6 @@ body::before {
   gap: 14px;
   text-decoration: none;
   white-space: nowrap;
-  animation: nav-from-left 600ms var(--ease-out) both;
 }
 
 .brand-logo {
@@ -481,7 +713,6 @@ body::before {
   transition:
     border-color var(--dur-fast),
     color var(--dur-fast);
-  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 .nav-toggle {
@@ -497,7 +728,6 @@ body::before {
   color: var(--ink);
   cursor: pointer;
   transition: color var(--dur-fast);
-  animation: nav-from-right 600ms 80ms var(--ease-out) both;
 }
 
 /* Tres líneas de plano: 24px × 2px, sin radios. Al abrir, la del medio se
@@ -715,6 +945,14 @@ body::before {
   height: 100%;
   align-content: center;
   grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr);
+}
+
+/* El grupo se centra en el área visible bajo el header fijo, no en el
+   alto completo del stage (que lo corría 38px hacia abajo). */
+@media (min-width: 721px) {
+  .about-preview-scene {
+    padding-top: var(--header-h);
+  }
 }
 
 .about-preview-scene .about-intro__portrait {
@@ -1049,8 +1287,7 @@ body::before {
   position: absolute;
   left: 0;
   bottom: 32px;
-  display: grid;
-  gap: 18px;
+  overflow: hidden;
   width: min(var(--milestone-width, 360px), calc(100vw - 48px));
   opacity: 0;
   transform: translateY(8px);
@@ -1064,6 +1301,32 @@ body::before {
   opacity: 1;
   transform: translateY(0);
   pointer-events: auto;
+}
+
+.timeline-milestones__inner {
+  display: grid;
+  gap: 18px;
+}
+
+/* Desborde vertical: banda con mesetas (pausa al leer arriba y abajo).
+   El tope y el recorrido los mide el refresh del timeline. */
+.timeline-milestones__inner--band {
+  animation-name: milestones-band;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: transform;
+}
+
+@keyframes milestones-band {
+  0%,
+  18% {
+    transform: translateY(0);
+  }
+  82%,
+  100% {
+    transform: translateY(calc(-1 * var(--milestones-shift, 0px)));
+  }
 }
 
 .timeline-milestone {
@@ -1163,19 +1426,43 @@ body::before {
 }
 
 .proof-stats {
-  display: flex;
-  flex-wrap: nowrap;
-  align-self: flex-start;
-  width: fit-content;
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 24px,
+    black calc(100% - 24px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0%,
+    black 24px,
+    black calc(100% - 24px),
+    transparent 100%
+  );
 }
 
-.proof-stats::-webkit-scrollbar {
-  display: none;
+.proof-stats__track {
+  display: flex;
+  flex-wrap: nowrap;
+  width: max-content;
+  min-width: 100%;
+  justify-content: space-between;
+}
+
+/* Desborde: banda tipo INSERT (clase y desplazamiento los pone el
+   componente al medir; la duración llega inline según el recorrido). */
+.proof-stats__track--band {
+  animation-name: proof-stats-band;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+  will-change: transform;
 }
 
 .proof-stats__item {
@@ -1183,7 +1470,7 @@ body::before {
   flex: 0 0 auto;
   align-items: baseline;
   gap: 10px;
-  padding: 14px 20px;
+  padding: 12px 20px;
   white-space: nowrap;
 }
 
@@ -1193,7 +1480,7 @@ body::before {
 
 .proof-stats__value {
   color: var(--ink);
-  font-size: 1.75rem;
+  font-size: 1.375rem;
   font-weight: 600;
   letter-spacing: -0.04em;
   line-height: 1;
@@ -1209,6 +1496,15 @@ body::before {
   text-transform: uppercase;
 }
 
+@keyframes proof-stats-band {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(-1 * var(--band-shift, 0px)));
+  }
+}
+
 .intro-heading__fallback em,
 .intro-heading .text-type__char--accent {
   color: var(--accent);
@@ -1217,11 +1513,11 @@ body::before {
 @media (max-width: 720px) {
   .history-intro {
     grid-template-columns: 1fr;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
     column-gap: 16px;
-    row-gap: 16px;
+    row-gap: 0;
     min-height: auto;
-    padding: 96px 0 64px;
+    padding: 32px 0 0;
   }
 
   .history-intro__title {
@@ -1231,12 +1527,11 @@ body::before {
     max-width: 100%;
   }
 
-  .history-arrow {
-    grid-column: 1;
-    grid-row: 2;
-    justify-self: start;
-    width: 72px;
-    height: 72px;
+  /* Sin nave en mobile: no viaja a ningún lado (en desktop es el vehículo
+     del scrub horizontal; acá el viaje lo marca el riel vertical).
+     Especificidad extra: el módulo de ParticleShip pone display:block. */
+  .history-intro .history-arrow {
+    display: none;
   }
 
   .hero-scene--timeline {
@@ -1309,6 +1604,67 @@ body::before {
     opacity: 1;
     transform: none;
     pointer-events: auto;
+    /* Sin esto, el overflow hidden desktop queda como ancestro
+       scrolleable y el view() del armado resuelve contra este
+       contenedor (que nunca scrollea): el progreso queda fijo a medio
+       armar. Visible => el view() usa el viewport. */
+    overflow: visible;
+  }
+
+  /* Ruta A · timeline vertical: la escena, el track y los nodos reciben
+     eventos (V-01) y el viaje se lee como un riel vertical con marcadores
+     por estación. */
+  .hero-scene--timeline,
+  .timeline-track,
+  .timeline-node {
+    pointer-events: auto;
+  }
+
+  .timeline-node {
+    padding-left: 28px;
+    margin-bottom: 40px;
+  }
+
+  .timeline-node:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Una sola línea continua (como el riel desktop): blanca de base, de la
+     primera estación al fin del track. El progreso accent es un segundo
+     trazo idéntico encima (ver Ruta A.3 en el bloque @supports). */
+  .timeline-track::before {
+    content: "";
+    position: absolute;
+    top: 9px;
+    bottom: 0;
+    left: 5px;
+    width: 2px;
+    background: var(--ink);
+  }
+
+  .timeline-node__square {
+    display: block;
+    top: 4px;
+    left: 0;
+    /* Hueco hasta que la estación queda atrás y se enciende (ver Ruta A.2). */
+    background: transparent;
+  }
+
+  .timeline-milestone {
+    border-left: 0;
+    padding-left: 0;
+  }
+
+  /* El link del milestone es un target de 44px en su propia fila. */
+  .timeline-milestone__link {
+    display: flex;
+    width: fit-content;
+    min-height: 44px;
+    align-items: center;
+    margin-top: 4px;
+    margin-left: 0;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
   }
 
   .about-intro {
@@ -1320,13 +1676,28 @@ body::before {
     order: -1;
   }
 
-  .about-intro__portrait {
-    justify-self: start;
+  .about-preview-scene .about-intro__portrait {
+    justify-self: center;
     width: min(78vw, 360px);
   }
 
   .about-title {
     max-width: 100%;
+  }
+
+  /* Herramientas: hairline divisoria a media altura del título, a la
+     derecha. Vive dentro del grupo: hereda el develado wipe (unitReveal). */
+  .about-tool-group__title {
+    display: flex;
+    align-items: center;
+  }
+
+  .about-tool-group__title::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-left: 12px;
+    background: var(--line);
   }
 
   .about-block {
@@ -1337,20 +1708,455 @@ body::before {
     transform: none;
   }
 
-  .proof-stats {
-    width: 100%;
-  }
-
+  /* Una sola línea: si la fila no entra, se desplaza tipo banda adentro
+     de su campo (lo activa ProofStats al medir). */
   .proof-stats__item {
-    padding: 12px 16px;
+    padding: 10px 14px;
+    gap: 7px;
   }
 
   .proof-stats__value {
-    font-size: 1.5rem;
+    font-size: 1.125rem;
+  }
+
+  .proof-stats__label {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+  }
+
+  /* Intro mobile compacta: sin pantalla forzada ni espacio muerto. La
+     proof band va primera (una sola fila justo debajo del hero) y el
+     heading la sigue; en desktop el orden visual lo restaura el bloque
+     del pin. */
+  .intro-copy {
+    min-height: 0;
+    justify-content: flex-start;
+    padding-bottom: 120px;
+  }
+
+  /* Alto fijo reservado (2 líneas tipográficas): al escribirse la segunda
+     línea del typewriter nada se desplaza, y los descendentes (y, p) no
+     quedan recortados por ningún clip. */
+  .intro-heading {
+    min-height: calc(var(--fs-display) * 1.88);
+  }
+
+  /* H2 de Experiencia: piezas del fold (el estado armado/disparado vive
+     en el bloque no-preference posterior). */
+  .history-intro__title,
+  .fold-title {
+    perspective: 700px;
+  }
+
+  .fold-word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
+  .fold-char {
+    display: inline-block;
+    transform-origin: 50% 100%;
+  }
+
+  /* Banda de una línea sobre el H2: mismo aire que bajo el H2 hasta la
+     primera card (padding-bottom de .intro-copy): gap 20 + margen 100. */
+  .intro-copy .proof-stats {
+    margin-bottom: 100px;
+  }
+
+  /* Ruta A · la acción del panel tiene target de 44px. (El stack estático y
+     el pacing de contacto viven en el bloque ≤720 tardío, después de las
+     reglas base que deben perder en cascada.) */
+  .project-panel__case--link {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+/* Ruta A · reveals de entrada como mejora progresiva: solo ≤720, solo sin
+   reduced motion y solo si el navegador soporta view-timeline. El estado
+   base (sin soporte) es el contenido completo y visible. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes route-a-in {
+      from {
+        opacity: 0;
+        transform: translateY(14px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .project-panel__head,
+    .project-panel__main,
+    .contact-preview__title,
+    .about-intro__portrait,
+    .about-title,
+    .proof-stats {
+      animation: route-a-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+
+    /* Milestones con doble capa scrubbed: el bloque sube desde abajo y el
+       texto se desliza desde el lado del riel, sincronizados con la
+       frontera (60% desde arriba) donde se enciende el marcador. */
+    @keyframes route-a-milestone-block {
+      from {
+        opacity: 0;
+        transform: translateY(28px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* El texto entra desde el lado del riel por clip-path, nunca por
+       transform horizontal: un translateX positivo expande el overflow
+       del documento y en mobile eso estira la página. */
+    @keyframes route-a-milestone-side {
+      from {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+      }
+      to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+      }
+    }
+
+    .timeline-milestone {
+      animation: route-a-milestone-block linear both;
+      animation-timeline: view();
+      animation-range: cover 14% cover 44%;
+    }
+
+    .timeline-milestone__year {
+      display: block;
+    }
+
+    .timeline-milestone__year,
+    .timeline-milestone__title,
+    .timeline-milestone__description,
+    .timeline-milestone__meta,
+    .timeline-milestone__link {
+      animation: route-a-milestone-side linear both;
+      animation-timeline: view();
+      animation-range: cover 22% cover 42%;
+    }
+
+    /* El H2 de Experiencia entra con el Reveal one-shot del sistema
+       (components/reveal.tsx): una sola vez, consistente de ida y de
+       vuelta, sin clip ni desplazamiento horizontal. */
+
+    /* Ruta A.3 · scrub de la timeline como una sola línea: el trazo accent
+       cubre progresivamente la línea blanca completa, y cada marcador se
+       enciende cuando la frontera pasa por él. La frontera vive al 60% del
+       viewport desde arriba (40% desde abajo): el rango cover 8%→88% del
+       track aproxima esa recta para el alto real del timeline (scroll
+       recorrido ≈ alto del track + viewport). Al volver hacia arriba, el
+       pintado se deshace: el scroll manda, sin pin. */
+    @keyframes route-a-segment {
+      from {
+        transform: scaleY(0);
+      }
+      to {
+        transform: scaleY(1);
+      }
+    }
+
+    /* El encendido va por opacidad de un relleno ::after (compositor),
+       no por background-color (paint en main thread). */
+    @keyframes route-a-node-on {
+      from {
+        opacity: 0;
+      }
+      to {
+        opacity: 1;
+      }
+    }
+
+    .timeline-track::after {
+      content: "";
+      position: absolute;
+      top: 9px;
+      bottom: 0;
+      left: 5px;
+      width: 2px;
+      background: var(--accent);
+      transform-origin: top center;
+      animation: route-a-segment linear both;
+      animation-timeline: view();
+      animation-range: cover 8% cover 88%;
+    }
+
+    /* El cuadrado termina de encenderse al cruzar la frontera del 60%
+       desde arriba (40% desde abajo): su centro la cruza al 40% de cover. */
+    .timeline-node__square::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      animation: route-a-node-on linear both;
+      animation-timeline: view();
+      animation-range: cover 32% cover 40%;
+    }
+
+    /* El parallax de la media del panel se probó y se descartó: el
+       view-timeline quedó clavado (el track/paneles conviven con el
+       sistema inert de GSAP). Sin código muerto en producción. */
+  }
+}
+
+/* Terminal de contacto: el wrapper ocupa el ancho de la terminal (en
+   mobile lo pisa la regla ≤720 más abajo). Sin esto, en desktop el
+   wrapper se encoge a su contenido y la terminal queda angosta. */
+.terminal-reveal {
+  width: min(960px, 100%);
+}
+
+@media (min-width: 721px) and (max-width: 1000px) {
+  .terminal-reveal {
+    width: min(960px, calc(100% - 48px));
+  }
+}
+
+/* H2 de Experiencia: armado temporal al aparecer (no scrubbed). */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  @keyframes route-a-fold-in {
+    from {
+      opacity: 0;
+      transform: rotateX(-72deg);
+    }
+    to {
+      opacity: 1;
+      transform: rotateX(0deg);
+    }
+  }
+
+  .fold-title.fold-armed .fold-char {
+    opacity: 0;
+    transform: rotateX(-72deg);
+  }
+
+  .fold-title.is-in .fold-char {
+    animation: route-a-fold-in 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+    animation-delay: calc(var(--fold-i) * 28ms);
+  }
+
+  /* Terminal: se abre de arriba hacia abajo al aparecer (como el dock de
+     desktop), con animación temporal disparada por TerminalReveal. */
+  .terminal-reveal.fold-armed {
+    opacity: 0;
+    transform: translateY(28px);
+    clip-path: inset(0 0 100% 0);
+  }
+
+  .terminal-reveal.is-in {
+    animation: route-a-terminal-in 0.7s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes route-a-terminal-in {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* Retrato de Sobre mí: emerge desde el centro mientras su línea accent
+     se dibuja progresivamente, en la misma coreografía del título. */
+  .about-intro__portrait {
+    position: relative;
+  }
+
+  .about-intro__portrait.fold-armed img {
+    clip-path: inset(50% 50% 50% 50%);
+  }
+
+  .about-intro__portrait.is-in img {
+    animation: route-a-img-center 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  @keyframes route-a-img-center {
+    from {
+      clip-path: inset(50% 50% 50% 50%);
+      transform: scale(1.06);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+      transform: scale(1);
+    }
+  }
+
+  /* El borde blanco del marco se apaga al armar y se dibuja progresivamente
+     por tramos (arriba → derecha → abajo → izquierda) en su propio color. */
+  .about-intro__portrait.fold-armed {
+    border-color: transparent;
+  }
+
+  .about-portrait-line {
+    position: absolute;
+    background: var(--ink);
+    pointer-events: none;
+  }
+
+  .about-portrait-line--top,
+  .about-portrait-line--bottom {
+    right: -1px;
+    left: -1px;
+    height: 2px;
+    transform: scaleX(0);
+  }
+
+  .about-portrait-line--top {
+    top: -1px;
+    transform-origin: left center;
+  }
+
+  .about-portrait-line--bottom {
+    bottom: -1px;
+    transform-origin: right center;
+  }
+
+  .about-portrait-line--left,
+  .about-portrait-line--right {
+    top: -1px;
+    bottom: -1px;
+    width: 2px;
+    transform: scaleY(0);
+  }
+
+  .about-portrait-line--right {
+    right: -1px;
+    transform-origin: top center;
+  }
+
+  .about-portrait-line--left {
+    left: -1px;
+    transform-origin: bottom center;
+  }
+
+  .about-intro__portrait.is-in .about-portrait-line--top,
+  .about-intro__portrait.is-in .about-portrait-line--bottom {
+    animation: route-a-img-line-x 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .about-intro__portrait.is-in .about-portrait-line--right,
+  .about-intro__portrait.is-in .about-portrait-line--left {
+    animation: route-a-img-line-y 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+  }
+
+  .about-intro__portrait.is-in .about-portrait-line--right {
+    animation-delay: 0.35s;
+  }
+
+  .about-intro__portrait.is-in .about-portrait-line--bottom {
+    animation-delay: 0.65s;
+  }
+
+  .about-intro__portrait.is-in .about-portrait-line--left {
+    animation-delay: 0.95s;
+  }
+
+  @keyframes route-a-img-line-x {
+    from {
+      transform: scaleX(0);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @keyframes route-a-img-line-y {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+}
+
+/* Transición hero → intro (sin pin): parallax de salida con scroll(root) —
+   sin argumento, scroll() tomaría el contenedor más cercano (.hero con
+   overflow hidden) y el progreso quedaría clavado en 0. Sin fade de texto:
+   las capas derivan a velocidades distintas y salen por arriba; el fondo
+   Acid deriva más lento y se escala apenas. Rangos en px de scroll. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: scroll(root)) and (animation-range: 0px 100px)) {
+    @keyframes route-a-hero-drift {
+      from {
+        transform: translateY(0);
+      }
+      to {
+        transform: translateY(var(--hero-drift, -36px));
+      }
+    }
+
+    @keyframes route-a-hero-bg {
+      from {
+        transform: translateY(0) scale(1);
+      }
+      to {
+        transform: translateY(48px) scale(1.05);
+      }
+    }
+
+    .hero-title {
+      --hero-drift: -56px;
+      animation: route-a-hero-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 360px;
+    }
+
+    .hero-sub--lead {
+      --hero-drift: -40px;
+      animation: route-a-hero-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 30px 390px;
+    }
+
+    .hero-sub--body {
+      --hero-drift: -28px;
+      animation: route-a-hero-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 60px 420px;
+    }
+
+    .hero-actions {
+      --hero-drift: 20px;
+      animation: route-a-hero-drift linear both;
+      animation-timeline: scroll(root);
+      animation-range: 90px 450px;
+    }
+
+    .hero .hero-acid {
+      animation: route-a-hero-bg linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0px 700px;
+    }
   }
 }
 
 @media (min-width: 721px) and (prefers-reduced-motion: no-preference) {
+  /* En el pin desktop el heading encabeza la intro (el proof primero es
+     solo del orden mobile en flujo). */
+  .intro-copy .intro-heading {
+    order: -1;
+  }
+
   .hero-stage {
     height: 100vh;
     height: var(--screen);
@@ -1481,6 +2287,13 @@ body::before {
   flex-wrap: wrap;
   gap: 12px;
   margin-top: 26px;
+}
+
+/* Centrado solo en mobile; en desktop queda a la izquierda. */
+@media (max-width: 720px) {
+  .hero-actions {
+    justify-content: center;
+  }
 }
 
 .project-cta {
@@ -1699,6 +2512,12 @@ section {
   will-change: transform;
 }
 
+/* En desktop el wrapper es transparente al layout; en mobile es la card
+   que se escala (el article sticky nunca recibe transforms). */
+.project-panel__card {
+  display: contents;
+}
+
 .project-panel {
   --project-gutter: 24px;
   --project-content: min(560px, 48vw);
@@ -1737,7 +2556,7 @@ section {
   z-index: 2;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  justify-content: flex-start;
   height: 100%;
 }
 
@@ -1775,15 +2594,26 @@ section {
 
 .project-panel__body {
   display: grid;
+  flex: 1;
+  min-height: 0;
   grid-template-columns: minmax(0, 1fr) 320px;
   gap: clamp(32px, 6vw, 96px);
-  align-items: end;
+  align-items: stretch;
+}
+
+.project-panel__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 .project-panel--image .project-panel__body {
-  display: block;
-  min-height: 62vh;
-  min-height: 62svh;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
 }
 
 .project-panel--image .project-panel__head,
@@ -1805,8 +2635,15 @@ section {
 }
 
 .project-panel__description {
+  flex: 1 1 auto;
+  min-height: 0;
   max-width: 620px;
   margin-top: 24px;
+  margin-bottom: 0.35em;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
   color: var(--ink);
   font-size: var(--fs-body-lg);
   line-height: 1.55;
@@ -1816,7 +2653,7 @@ section {
   --marquee-fade: 48px;
   width: 100%;
   height: 36px;
-  margin-top: 20px;
+  margin-top: auto;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
 }
@@ -1834,6 +2671,7 @@ section {
 .project-panel__actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 18px;
   margin-top: 24px;
   color: var(--ink);
@@ -1854,6 +2692,80 @@ section {
 .project-panel__demo {
   gap: 8px;
 }
+
+/* Secundario junto al CTA: demo con texto + GitHub solo ícono. */
+.project-panel__demo-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px;
+  border: 1px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-ibm-plex-mono), monospace;
+  font-size: var(--fs-nav);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-decoration: none;
+  transition:
+    border-color var(--dur-fast) ease,
+    color var(--dur-fast) ease;
+}
+
+.project-panel__demo-btn:hover,
+.project-panel__demo-btn:focus-visible {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Desktop: copia del link "Ver caso" (mismo underline accent al hover),
+   sin cajita. La caja outline blanca queda solo en mobile. */
+@media (min-width: 721px) {
+  .project-panel__demo-btn {
+    position: relative;
+    height: auto;
+    padding: 10px 0;
+    border: 0;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .project-panel__demo-btn::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 4px;
+    left: 0;
+    height: 1px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.25s var(--ease-snap);
+  }
+
+  .project-panel__demo-btn:hover,
+  .project-panel__demo-btn:focus-visible {
+    color: var(--accent);
+  }
+
+  .project-panel__demo-btn:hover::after,
+  .project-panel__demo-btn:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+
+  .project-panel__demo-btn .inline-icon {
+    transition: transform var(--dur-fast);
+  }
+
+  .project-panel__demo-btn:hover .inline-icon,
+  .project-panel__demo-btn:focus-visible .inline-icon {
+    transform: translate(2px, -2px);
+  }
+}
+
+
 
 .project-panel--image {
   overflow: hidden;
@@ -1900,6 +2812,30 @@ section {
 .project-panel--image-right .project-panel__image-label {
   right: 20px;
   left: auto;
+}
+
+/* Landscape corto en desktop (celu rotado): el padding y el min-height
+   del panel pinneado superan el alto útil y el contenido se recorta
+   arriba y abajo. Paso compacto para que todo entre en una pantalla. */
+@media (min-width: 721px) and (max-height: 600px) {
+  .project-panel {
+    /* Abajo hay lugar para la barra de progreso (nunca pisada). */
+    padding: calc(var(--header-h) + 8px) 0 64px;
+  }
+
+  .project-panel--image .project-panel__body {
+    min-height: 0;
+  }
+
+  .project-panel__head {
+    margin-bottom: 8px;
+  }
+
+  /* La descripción ya no se capa acá: la recorta el clamp fluido (JS)
+     según el alto disponible, y banda+botones quedan anclados abajo. */
+  .proof-band--stack {
+    height: 28px;
+  }
 }
 
 .projects-progress {
@@ -1971,7 +2907,6 @@ section {
   min-height: 100vh;
   min-height: 100svh;
   padding: 88px 0;
-  border-top: 1px solid var(--line);
 }
 
 .contact-chapter__terminal {
@@ -1994,6 +2929,11 @@ section {
   line-height: 0.94;
   /* La escena aparece desde su centro: escala sutil, sin desplazamiento. */
   transform-origin: center center;
+}
+
+/* H2 de contacto mobile (fold): solo ≤720; en desktop manda el de trazos. */
+.contact-h2-mobile {
+  display: none;
 }
 
 /* Seed de terminal en 10: el germen de la escena 11, a la derecha de la
@@ -2050,9 +2990,14 @@ section {
 
   .contact-chapter__terminal {
     z-index: 2;
-    /* Aire arriba para el H2 anclado, abajo para el footer, y la terminal
-       centrada en el medio. */
-    padding: 140px 0 160px;
+    /* Zonas: arriba el H2 dockeado en una línea (top 108 + su alto real +
+       margen), abajo el footer (su alto + margen); en el medio, la
+       terminal centrada con tope y scroll interno si el alto no alcanza.
+       La fila única ocupa la zona media (alto definido) para que el tope
+       muerda. */
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    padding: calc(116px + var(--fs-h2) * 0.94) 0 168px;
   }
 
   .contact-chapter__footer {
@@ -2069,13 +3014,19 @@ section {
   }
 
   /* Se revela cuando la terminal terminó de abrirse. Puro CSS: sin umbrales
-     de JS que puedan dejar los botones inertes. */
-  .contact-chapter__terminal
-    [data-terminal][data-ready="true"]
-    ~ .contact-chapter__footer {
+     de JS que puedan dejar los botones inertes. :has() porque la terminal
+     vive dentro de .terminal-reveal y ya no es hermana del footer. */
+  .contact-chapter:has([data-terminal][data-ready="true"])
+    .contact-chapter__footer {
     transform: none;
     opacity: 1;
     pointer-events: auto;
+  }
+
+  /* Sin hairline del header sobre el H2 dockeado. */
+  body:has(.contact-chapter [data-terminal][data-ready="true"])
+    .nav.is-compact {
+    border-bottom-color: transparent;
   }
 
   /* Estado inicial antes de que el efecto escriba el primer frame. */
@@ -2085,6 +3036,26 @@ section {
 
   .contact-chapter__terminal [data-terminal] {
     visibility: hidden;
+    /* Tope explícito = zona media (el % contra el wrapper no resuelve
+       porque su alto depende del contenido). */
+    max-height: calc(100svh - 116px - var(--fs-h2) * 0.94 - 168px);
+  }
+
+  /* La terminal vive en la zona media: ni el wrapper ni la caja la
+     exceden (adentro scrollea el cuerpo si el alto no alcanza). */
+  .terminal-reveal {
+    max-height: 100%;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 900px) and (prefers-reduced-motion: no-preference) {
+  /* Footer angosto más alto (se apila): su zona crece en consecuencia. */
+  .contact-chapter__terminal {
+    padding-bottom: 255px;
+  }
+
+  .contact-chapter__terminal [data-terminal] {
+    max-height: calc(100svh - 116px - var(--fs-h2) * 0.94 - 255px);
   }
 }
 
@@ -2100,6 +3071,14 @@ section {
 .reveal.in {
   opacity: 1;
   transform: none;
+}
+
+/* Ventana chica de escritorio: la meta de la marca cede el aire y el
+   CTA Contacto respira (≤980 ya achica separaciones). */
+@media (max-width: 1100px) {
+  .brand-meta {
+    display: none;
+  }
 }
 
 @media (max-width: 980px) {
@@ -2179,6 +3158,223 @@ section {
     min-height: calc(100svh - 188px);
   }
 
+  /* Ruta A / Bloque 2 · Scroll Stack mobile (adaptación Q del patrón
+     React Bits): slots sticky con offset por índice; la escala y el
+     oscurecimiento por profundidad los aplica ProjectStackMobile.
+     Sin radios ni sombras: borde de 1px y shade por variable. */
+  .projects-track > .project-panel {
+    --stack-i: 0;
+    position: sticky;
+    top: calc(
+      var(--header-h) + env(safe-area-inset-top, 0px) + var(--scene-air) +
+        var(--stack-i) * 16px
+    );
+    /* Alto dockeado completo: la card entera (con su botón) entra en el
+       viewport aunque sea la última del mazo (offset máximo 3×16px).
+       El min-height:100svh de la regla mobile genérica se anula acá.
+       Fallback vh primero: sin svh (navegadores viejos) la card no debe
+       quedar a alto de contenido variable. */
+    height: calc(
+      100vh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 64px
+    );
+    height: calc(
+      100svh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 64px
+    );
+    min-height: 0;
+    margin-bottom: 24px;
+    padding: 20px 0 24px;
+    transform-origin: top center;
+    /* Sin will-change permanente: 4 capas enormes siempre residentes
+       agotan la memoria GPU en mobile. Lo activa el JS solo mientras la
+       card se está transformando. */
+  }
+
+  .projects-track > .project-panel:nth-child(2) {
+    --stack-i: 1;
+  }
+
+  .projects-track > .project-panel:nth-child(3) {
+    --stack-i: 2;
+  }
+
+  .projects-track > .project-panel:nth-child(4) {
+    --stack-i: 3;
+  }
+
+  .projects-track > .project-panel:last-child {
+    margin-bottom: 0;
+  }
+
+  /* End spacer (holdDistance del original): sin este tramo después de la
+     última card, su sticky nunca llega a pinnear porque termina justo al
+     límite del track. Con 200px de hold, la última card también se clava
+     y el mazo completo se retira recién al agotar el tramo. */
+  .projects-track::after {
+    content: "";
+    display: block;
+    height: 200px;
+  }
+
+  .projects-track > .project-panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    background: var(--paper);
+    opacity: var(--scroll-stack-dim, 0);
+    pointer-events: none;
+  }
+
+  .projects-track > .project-panel .project-panel__inner {
+    min-height: 0;
+  }
+
+  /* Anatomía A11 en el panel real: card con borde, media arriba en bloque
+     propio y cuerpo sobre papel. Sin badge de índice sobre la media y sin
+     el label «Hero / …» en mobile (en desktop quedan como están). */
+  .projects-track > .project-panel {
+    padding: 0;
+  }
+
+  /* La card visual vive en el wrapper: es lo que se escala al apilar. El
+     article (slot sticky) nunca recibe transforms. */
+  .projects-track > .project-panel .project-panel__card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--line);
+    background: var(--paper);
+    transform-origin: top center;
+  }
+
+  /* El track no debe crear containing block en mobile: sin will-change
+     permanente (en desktop GSAP ya anima el track por su cuenta). */
+  .projects-track {
+    will-change: auto;
+  }
+
+  .projects-track > .project-panel::before {
+    display: none;
+  }
+
+  .projects-track > .project-panel .project-panel__media {
+    position: relative;
+    inset: auto;
+    flex: none;
+    height: clamp(132px, 26svh, 210px);
+    background-position: center;
+    background-size: cover;
+  }
+
+  /* La media se funde con el papel del cuerpo (fade funcional). */
+  .projects-track > .project-panel .project-panel__media::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 55%;
+    background: linear-gradient(to top, var(--paper), transparent);
+    pointer-events: none;
+  }
+
+  .projects-track > .project-panel .project-panel__image-label {
+    display: none;
+  }
+
+  .projects-track > .project-panel .project-panel__inner {
+    flex: 1;
+    justify-content: flex-start;
+    padding: 16px 16px 20px;
+  }
+
+  .projects-track > .project-panel .project-panel__head {
+    width: 100%;
+    margin: 0 0 14px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .projects-track > .project-panel .project-panel__main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    width: 100%;
+    margin: 0;
+  }
+
+  .projects-track > .project-panel.project-panel--image .project-panel__body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+  }
+
+
+  /* Descripción teaser en la card: el texto completo vive en el caso. El
+     recorte es visual; el lector de pantalla sigue leyendo el texto entero. */
+  .projects-track > .project-panel .project-panel__description {
+    display: -webkit-box;
+    overflow: hidden;
+    margin-top: 16px;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 7;
+  }
+
+  /* La banda queda pegada al botón (grupo anclado al pie de la card): el
+     aire sobrante lo absorbe el margen superior de la banda, no el botón. */
+  .projects-track > .project-panel .proof-band--stack {
+    margin-top: auto;
+  }
+
+  /* «Ver caso» como primario pleno: ancho completo al pie de la card
+     (zona de pulgar al dockear), sólido accent que se invierte al tocar. */
+  .projects-track > .project-panel .project-panel__actions {
+    margin-top: 12px;
+    padding-top: 0;
+    gap: 12px;
+  }
+
+  /* Ver demo en mobile: outline transparente junto al CTA, mismo alto. */
+  .project-panel__demo-btn {
+    height: 56px;
+    padding: 0 16px;
+    font-size: var(--fs-button);
+    letter-spacing: 0.1em;
+  }
+
+  .projects-track > .project-panel .project-panel__case--link {
+    flex: 1 1 auto;
+    min-height: 56px;
+    justify-content: center;
+    padding: 0 18px;
+    border: 1px solid var(--accent);
+    background: var(--accent);
+    color: var(--paper);
+    font-size: var(--fs-button);
+    letter-spacing: 0.1em;
+    transition:
+      background-color 0.25s var(--ease-snap),
+      color 0.25s var(--ease-snap);
+  }
+
+  .projects-track > .project-panel .project-panel__case--link::after {
+    display: none;
+  }
+
+  .projects-track > .project-panel .project-panel__case--link:hover,
+  .projects-track > .project-panel .project-panel__case--link:focus-visible,
+  .projects-track > .project-panel .project-panel__case--link:active {
+    background: transparent;
+    color: var(--accent);
+  }
+
+  .projects-track > .project-panel .project-panel__case--link:active .project-panel__case-arrow {
+    transform: translateX(4px);
+  }
+
   .project-panel__name {
     font-size: var(--fs-project);
   }
@@ -2249,6 +3445,10 @@ section {
     gap: 12px;
   }
 
+  .brand {
+    min-height: 44px;
+  }
+
   .brand-name {
     font-size: var(--fs-small);
   }
@@ -2311,6 +3511,96 @@ section {
     opacity: 0;
   }
 
+  /* Ruta A · el stack del panel se lee estático: sin marquee, sin máscaras
+     laterales y sin los grupos duplicados del loop. Va antes de .proof-band
+     pero con mayor especificidad de clase compuesta. */
+  .proof-band.proof-band--stack {
+    height: auto;
+    padding: 8px 0;
+    overflow: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .proof-band--stack .proof-band__track {
+    width: 100%;
+    height: auto;
+    animation: none;
+  }
+
+  .proof-band--stack .proof-band__group {
+    flex-wrap: wrap;
+    flex-shrink: 1;
+    min-width: 0;
+    height: auto;
+  }
+
+  .proof-band--stack .proof-band__group:not(:first-child) {
+    display: none;
+  }
+
+  .proof-band--stack .proof-band__item {
+    height: auto;
+    padding: 6px 12px 6px 0;
+  }
+
+  /* Ruta A · pacing de contacto: sin la pantalla vacía forzada de 100svh;
+     el H2 encabeza la terminal en el mismo tramo de scroll. */
+  .contact-chapter .contact-chapter__preview {
+    min-height: 0;
+    /* Los 3 márgenes del tramo Sobre mí→footer: 24px / 20px / 20px.
+       Valores en código compensados: el título desplegado baja sobre
+       la terminal y el fold suma offset propio, por eso el margin-top
+       es negativo y el padding lleva aire extra. */
+    margin-top: -11px;
+    padding: 0 0 22px;
+  }
+
+  .contact-chapter__preview .contact-preview__title:not(.contact-h2-mobile) {
+    display: none;
+  }
+
+  .contact-h2-mobile {
+    display: block;
+  }
+
+  /* «en mente.» en accent, sin cursiva (como en desktop). */
+  .contact-h2-mobile em {
+    color: var(--accent);
+    font-style: normal;
+  }
+
+  .contact-chapter__terminal {
+    /* Sin aire después del footer: ese sobrante se leía como margen
+       inferior del footer más grande que el superior. */
+    padding-bottom: 0;
+  }
+
+  /* Ancho estable: la terminal nunca se estira por contenido (el texto
+     largo del estado se desplaza adentro de la banda, no empuja). */
+  .terminal-reveal {
+    width: min(calc(100% - 32px), 358px);
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  /* El footer vive en la grilla de la terminal (justify-items: center):
+     sin esto se encoge a su contenido y la fila de botones queda mínima. */
+  .contact-chapter__footer {
+    justify-self: stretch;
+    width: 100%;
+    /* Margen entre bloques: aire negro entre la terminal y la línea
+       superior del footer (el otro tramo va adentro, ver site-footer).
+       Margen fijo de 20px, igual que H2→terminal (el primero,
+       Sobre mí→H2, es de 24px). */
+    margin-top: 20px;
+  }
+
+  /* El seed (ícono de terminal del título desktop) no va en mobile. */
+  .contact-preview__seed-wrap {
+    display: none;
+  }
+
   .proof-band {
     --marquee-fade: 24px;
     height: 36px;
@@ -2335,6 +3625,13 @@ section {
 
   .nav-panel {
     display: block;
+  }
+
+  /* Con zoom 200% o pantallas cortas el contenido supera el alto útil: el
+     hero crece con su contenido en vez de recortarlo (overflow hidden). */
+  .hero {
+    height: auto;
+    padding-top: calc(var(--header-h) + 20px);
   }
 
   .hero-title {
@@ -2367,6 +3664,185 @@ section {
     );
   }
 
+}
+
+/* Líneas de descripción visibles según el alto útil de la card (el resto
+   se corta con puntos suspensivos; el texto completo vive en el caso). */
+@media (max-width: 720px) and (max-height: 820px) {
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 6;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 740px) {
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 5;
+  }
+}
+
+/* Composición de contacto en pantallas cortas: H2 + terminal + footer
+   deben caber juntos en el viewport. */
+@media (max-width: 720px) and (max-height: 760px) {
+  .contact-chapter .contact-chapter__preview {
+    margin-top: -11px;
+    padding: 0 0 24px;
+  }
+
+  .contact-h2-mobile {
+    font-size: clamp(32px, 9vw, 40px);
+  }
+
+  .contact-chapter__terminal {
+    padding-bottom: 0;
+  }
+
+  .contact-chapter__footer {
+    margin-top: 20px;
+  }
+}
+
+/* Pantallas cortas: paso compacto para que el contenido (con botón) entre
+   en el alto dockeado sin desbordar. */
+@media (max-width: 720px) and (max-height: 680px) {
+  .projects-track > .project-panel .project-panel__media {
+    height: 120px;
+  }
+
+  .projects-track > .project-panel .project-panel__description {
+    margin-top: 12px;
+    -webkit-line-clamp: 3;
+  }
+
+  .projects-track > .project-panel .proof-band--stack {
+    margin-top: auto;
+  }
+}
+
+/* Pantallas muy cortas (zoom alto / landscape bajo): la card vuelve a alto
+   natural para que el botón nunca quede clipeado; el stack sigue porque
+   las alturas las mide el JS por cobertura. */
+@media (max-width: 720px) and (max-height: 600px) {
+  .projects-track > .project-panel {
+    height: auto;
+    min-height: 0;
+  }
+
+  .projects-track > .project-panel .project-panel__media {
+    height: 120px;
+  }
+
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 3;
+  }
+}
+
+/* Banda del stack en movimiento, como en desktop: solo sin reduced-motion.
+   Con reduced-motion (o sin esta media) queda la versión estática de un
+   solo grupo del bloque ≤720. Los grupos duplicados del loop ya vienen
+   aria-hidden desde el componente Marquee. */
+@media (max-width: 720px) and (prefers-reduced-motion: no-preference) {
+  .proof-band.proof-band--stack {
+    height: 36px;
+    padding: 0;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black var(--marquee-fade, 24px),
+      black calc(100% - var(--marquee-fade, 24px)),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      black var(--marquee-fade, 24px),
+      black calc(100% - var(--marquee-fade, 24px)),
+      transparent 100%
+    );
+  }
+
+  .proof-band--stack .proof-band__track {
+    width: max-content;
+    height: 100%;
+    animation: proof-band-marquee 60s linear infinite;
+  }
+
+  /* Solo se mueve la banda de la card de arriba: las enterradas (inert)
+     quedan pausadas y no consumen frames. */
+  .project-panel[inert] .proof-band__track {
+    animation-play-state: paused;
+  }
+
+  .proof-band--stack .proof-band__group {
+    display: flex;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    min-width: auto;
+    height: 100%;
+  }
+
+  .proof-band--stack .proof-band__group:not(:first-child) {
+    display: flex;
+  }
+
+  .proof-band--stack .proof-band__item {
+    height: 100%;
+    padding: 0 16px;
+  }
+}
+
+/* Pantallas cortas: escalones reducidos (14px) en vez de un pin único.
+   Sin escalones no se ve el mazo apilado; el presupuesto descuenta el
+   offset máximo (3×14px) más el aire inferior, así la última card
+   también dockea con su botón adentro. */
+@media (max-width: 720px) and (max-height: 700px) {
+  .projects-track > .project-panel {
+    top: calc(
+      var(--header-h) + env(safe-area-inset-top, 0px) + var(--scene-air) +
+        var(--stack-i) * 14px
+    );
+    height: calc(
+      100vh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 58px
+    );
+    height: calc(
+      100svh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 58px
+    );
+  }
+
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 4;
+  }
+}
+
+/* Más cortas todavía: descripción a 3 líneas (≤680) y a 2 líneas con
+   escalones de 8px (≤600, bloque siguiente). */
+@media (max-width: 720px) and (max-height: 680px) {
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 3;
+  }
+}
+
+@media (max-width: 720px) and (max-height: 600px) {
+  .projects-track > .project-panel {
+    top: calc(
+      var(--header-h) + env(safe-area-inset-top, 0px) + var(--scene-air) +
+        var(--stack-i) * 8px
+    );
+    height: calc(
+      100vh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 40px
+    );
+    height: calc(
+      100svh - var(--header-h) - env(safe-area-inset-top, 0px) -
+        var(--scene-air) - 40px
+    );
+  }
+
+  .projects-track > .project-panel .project-panel__description {
+    -webkit-line-clamp: 2;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
   type RefObject,
 } from "react";
@@ -111,21 +112,32 @@ export function ProofStats({ items }: ProofStatsProps) {
   const [display, setDisplay] = useState(() =>
     items.map((item) => formatValue(parseValue(item.value), 0)),
   );
-  // Sin motion (reduced motion o mobile) no hay pin que dispare el conteo:
-  // los números se muestran en su valor final, como pide el contrato.
-  const [staticMode, setStaticMode] = useState(false);
+  // Reduced motion y mobile sin pin: valores finales directos. Desktop con
+  // motion: el pin dispara el conteo (intro:visibility). En mobile no hay
+  // conteo: la banda se desplaza y contar ahí es ruido.
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [staticValues, setStaticValues] = useState(false);
   const frameRef = useRef<number | null>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const parsedItems = useMemo(
     () => items.map((item) => parseValue(item.value)),
     [items],
   );
 
   useEffect(() => {
-    const query = window.matchMedia(MOTION_QUERY);
-    const sync = () => setStaticMode(!query.matches);
+    const motion = window.matchMedia(MOTION_QUERY);
+    const reduced = window.matchMedia(REDUCED_MOTION_QUERY);
+    const sync = () => {
+      setReducedMotion(reduced.matches);
+      setStaticValues(reduced.matches || !motion.matches);
+    };
     sync();
-    query.addEventListener?.("change", sync);
-    return () => query.removeEventListener?.("change", sync);
+    motion.addEventListener?.("change", sync);
+    reduced.addEventListener?.("change", sync);
+    return () => {
+      motion.removeEventListener?.("change", sync);
+      reduced.removeEventListener?.("change", sync);
+    };
   }, []);
 
 
@@ -169,29 +181,67 @@ export function ProofStats({ items }: ProofStatsProps) {
     };
   }, [items, parsedItems]);
 
-  const shown = staticMode
-    ? items.map((item) => item.value)
-    : display;
+  // Sin efecto de entrada en mobile: los valores ya vienen finales
+  // (staticValues) y la banda se desplaza sola si desborda.
+
+  const shown =
+    reducedMotion || staticValues
+      ? items.map((item) => item.value)
+      : display;
+
+  // Una sola línea: si la fila entra, queda estática; si desborda, se
+  // desplaza tipo banda adentro (mismo mecanismo que el INSERT).
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [shift, setShift] = useState(0);
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const track = trackRef.current;
+    if (!root || !track) return;
+    const measure = () => {
+      const overflow = track.scrollWidth - root.clientWidth;
+      setShift(overflow > 4 ? Math.round(overflow) : 0);
+    };
+    measure();
+    document.fonts?.ready.then(measure).catch(() => undefined);
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    observer.observe(track);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
+      ref={rootRef}
       className="proof-stats"
       role="group"
       aria-label="Pruebas verificadas"
       tabIndex={0}
     >
-      {items.map((item, index) => (
-        <div
-          className="proof-stats__item"
-          key={item.label}
-          aria-label={`${item.value} ${item.label}`}
-        >
-          <b className="proof-stats__value" aria-hidden="true">
-            {shown[index]}
-          </b>
-          <span className="proof-stats__label">{item.label}</span>
-        </div>
-      ))}
+      <div
+        ref={trackRef}
+        className={`proof-stats__track${shift > 0 ? " proof-stats__track--band" : ""}`}
+        style={
+          shift > 0
+            ? ({
+                "--band-shift": `${shift}px`,
+                animationDuration: `${Math.max(3.5, shift / 45)}s`,
+              } as CSSProperties)
+            : undefined
+        }
+      >
+        {items.map((item, index) => (
+          <div
+            className="proof-stats__item"
+            key={item.label}
+            aria-label={`${item.value} ${item.label}`}
+          >
+            <b className="proof-stats__value" aria-hidden="true">
+              {shown[index]}
+            </b>
+            <span className="proof-stats__label">{item.label}</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

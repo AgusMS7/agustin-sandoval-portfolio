@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Mono, Space_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { SiteLoader } from "@/components/site-loader";
 import { CrosshairCursor } from "@/components/crosshair-cursor";
 import { site } from "@/content/site";
 import "./globals.css";
@@ -81,6 +82,7 @@ export default function RootLayout({
   return (
     <html lang="es-AR" className={`${spaceGrotesk.variable} ${ibmPlexMono.variable}`}>
       <body>
+        <SiteLoader />
         <a className="skip-link" href="#contenido">
           Saltar al contenido
         </a>
@@ -106,6 +108,10 @@ export default function RootLayout({
             .timeline-rail,.timeline-node__square{display:none!important}
             .timeline-node{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important;margin-bottom:32px}
             .timeline-milestones{position:relative!important;left:auto!important;bottom:auto!important;width:100%!important;opacity:1!important;transform:none!important;pointer-events:auto!important}
+            .site-loader{display:none!important}
+            .hero-scene--hero,.hero-scene--hero *{animation-play-state:running!important}
+            .hero-title-line--scramble{visibility:visible!important}
+            .brand,.nav-contact,.nav-toggle{opacity:1!important}
           `}</style>
         </noscript>
         {children}

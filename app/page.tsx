@@ -1,12 +1,16 @@
 import type { CSSProperties } from "react";
-import Image from "next/image";
+
 import AboutStory from "@/components/about-story";
 import { ArrowDown, ArrowUpRight } from "lucide-react";
 import { HeroScroll } from "@/components/hero-scroll";
 import ParticleShip from "@/components/particle-ship";
 import { IntroHeading } from "@/components/intro-heading";
 import { Icon } from "@/components/icon";
+import { AboutPortrait } from "@/components/about-portrait";
+import { FoldTitle } from "@/components/fold-title";
 import { ProofStats } from "@/components/proof-band";
+import { ProjectStackMobile } from "@/components/project-stack-mobile";
+import { ResourceWarmup } from "@/components/resource-warmup";
 import { Reveal } from "@/components/reveal";
 import { ScrambleText } from "@/components/scramble-text";
 import { ContactChapter } from "@/components/contact-chapter";
@@ -14,34 +18,18 @@ import { ContactPreviewTitle } from "@/components/contact-preview-title";
 import { ContactTerminalPanel } from "@/components/contact-terminal";
 import AcidSquares from "@/components/ui/acid-squares";
 import { SiteFooter } from "@/components/site-footer";
+import { TerminalReveal } from "@/components/terminal-reveal";
 import { SiteHeader } from "@/components/site-header";
 import {
   aboutBlocks,
-  projects,
   timelineMilestones,
 } from "@/content/site";
 
-const count = (value: number) => String(value).padStart(2, "0");
-
-const groasis = projects.find(
-  (project) => project.href === "/proyectos/groasis",
-);
-
 const proof = [
-  { value: count(projects.length), label: "proyectos en el portfolio" },
-  {
-    value: count(projects.filter((project) => project.status === "live").length),
-    label: "sistemas en producción",
-  },
-  {
-    value: count(projects.filter((project) => project.status === "wip").length),
-    label: "producto en desarrollo",
-  },
-  {
-    value:
-      groasis?.evidence?.find((item) => item.label === "tests")?.value ?? "0",
-    label: "tests en Groasis",
-  },
+  { value: "01", label: "Proyectos en desarrollo" },
+  { value: "+450", label: "Tests automatizados" },
+  { value: "04", label: "Proyectos" },
+  { value: "01", label: "Sistema en producción" },
 ];
 
 export default function Home() {
@@ -151,17 +139,20 @@ export default function Home() {
           }
           intro={
             <div className="wrap intro-copy">
+              <ProofStats items={proof} />
               <h2 className="intro-heading">
                 <IntroHeading />
               </h2>
-              <ProofStats items={proof} />
             </div>
           }
           historyIntro={
             <div className="wrap history-intro">
-              <h2 className="history-intro__title" id="history-title">
-                Un recorrido por mi <em>experiencia y formación.</em>
-              </h2>
+              <FoldTitle
+                prefix="Un recorrido por mi"
+                accent="experiencia y formación."
+                className="history-intro__title"
+                id="history-title"
+              />
               <ParticleShip className="history-arrow" />
             </div>
           }
@@ -203,6 +194,7 @@ export default function Home() {
                       aria-hidden="true"
                     />
                     <div className="timeline-milestones">
+                      <div className="timeline-milestones__inner">
                       {node.items.map((milestone) => (
                         <article
                           className="timeline-milestone"
@@ -233,6 +225,7 @@ export default function Home() {
                           )}
                         </article>
                       ))}
+                      </div>
                     </div>
                   </div>
                 ))}
@@ -241,28 +234,28 @@ export default function Home() {
           }
           aboutIntro={
             <div className="wrap about-intro about-preview-scene">
-              <div className="about-intro__portrait">
-                <Image
-                  alt="Retrato de Agustín Sandoval"
-                  height={920}
-                  sizes="(max-width: 720px) 78vw, 38vw"
-                  src="/images/agustin-sandoval/portrait.webp"
-                  width={920}
-                />
-              </div>
-              <h2 className="about-title" id="about-title">
-                Un poco más <em>sobre mí.</em>
-              </h2>
+              <AboutPortrait />
+              <FoldTitle
+                prefix="Un poco más"
+                accent="sobre mí."
+                className="about-title"
+                id="about-title"
+              />
             </div>
           }
         />
+
+        <ProjectStackMobile />
+        <ResourceWarmup />
 
         <AboutStory blocks={aboutBlocks} />
 
         <ContactChapter
           terminal={
             <>
-              <ContactTerminalPanel />
+              <TerminalReveal>
+                <ContactTerminalPanel />
+              </TerminalReveal>
               <div className="contact-chapter__footer" data-footer-scene>
                 <SiteFooter />
               </div>
@@ -270,6 +263,11 @@ export default function Home() {
           }
         >
           <div className="wrap">
+            <FoldTitle
+              prefix="Contame qué tenés"
+              accent="en mente."
+              className="contact-preview__title contact-h2-mobile"
+            />
             <ContactPreviewTitle />
           </div>
         </ContactChapter>

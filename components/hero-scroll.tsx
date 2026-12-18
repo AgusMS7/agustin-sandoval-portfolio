@@ -8,6 +8,7 @@ import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { projects } from "@/content/site";
 import { Icon } from "@/components/icon";
 import {
+  LOGO_CYCLE_MS,
   MOTION_QUERY,
   REDUCED_MOTION_QUERY,
   SCROLL_SCRUB,
@@ -17,6 +18,12 @@ import {
   SNAP_EPS,
   headerHeight,
 } from "@/components/motion-config";
+import {
+  CASE_EXIT_FLAG,
+  findCaseCurtain,
+  startCaseCurtain,
+} from "@/components/case-curtain";
+import { logoAnimHtml } from "@/components/logo-anim";
 import { Marquee } from "@/components/proof-band";
 import { createResizeAnchor, isResizeSuppressed, keepProgressOnResize } from "@/components/resize-anchor";
 import { createDebugPainter } from "@/components/debug-paint";
@@ -35,7 +42,7 @@ const displayProjects = projects.slice(0, 4);
 
 const MILESTONE_GAP = 24;
 const DEFAULT_NODE_WIDTH = 360;
-const HEADER_OFFSET = 108;
+const HEADER_OFFSET = 96;
 const TITLE_FINAL_SCALE = 0.62;
 const SHIP_FINAL_SCALE = 0.6;
 
@@ -47,6 +54,119 @@ export function HeroScroll({
   aboutIntro,
 }: HeroScrollProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+
+  // La descripción absorbe el alto disponible: se recorta con ellipsis
+  // según las líneas que entran en su caja (medido por ResizeObserver),
+  // para que banda + botones nunca queden fuera de la card.
+  useEffect(() => {
+    const descs = Array.from(
+      document.querySelectorAll<HTMLElement>(".project-panel__description"),
+    );
+    if (!descs.length || typeof ResizeObserver === "undefined") return;
+
+    const apply = (el: HTMLElement) => {
+      const lh =
+        Number.parseFloat(getComputedStyle(el).lineHeight) ||
+        (Number.parseFloat(getComputedStyle(el).fontSize) || 17) * 1.55;
+      if (!lh) return;
+      const band = el.parentElement?.querySelector<HTMLElement>(
+        ".proof-band--stack",
+      );
+      // Natural: sin clamp y sin crecer, el scrollHeight es el contenido
+      // real (con la caja crecida daría el alto asignado, no el texto).
+      el.style.webkitLineClamp = "";
+      el.style.maxHeight = "";
+      el.style.flexGrow = "0";
+      if (band) band.style.marginTop = "24px";
+      const total = Math.ceil(el.scrollHeight / lh);
+      // Asignado: con la caja crecida y la banda sin margen extra.
+      el.style.flexGrow = "1";
+      if (band) band.style.marginTop = "";
+      const lines = Math.max(1, Math.floor(el.clientHeight / lh));
+      // Completa solo si entra con la banda en su lugar (margen 24px ya
+      // descontado); si no, se recorta al alto anclado (sin ese margen).
+      const completeLines = Math.max(
+        1,
+        Math.floor((el.clientHeight - 24) / lh),
+      );
+      const truncated = total > completeLines;
+      // Si entra completa, sin ellipsis: el límite es la banda, no antes.
+      el.style.webkitLineClamp = truncated ? String(lines) : "";
+      // Tope físico de la caja: tras los … no asoma ningún texto.
+      el.style.maxHeight = truncated ? `${lines * lh}px` : "";
+      // Texto completo: la banda (y los botones) suben hasta el final de
+      // la descripción. Recortado: la banda queda anclada abajo.
+      el.style.flexGrow = truncated ? "1" : "0";
+      if (band) band.style.marginTop = truncated ? "" : "24px";
+    };
+
+    const ro = new ResizeObserver((entries) => {
+      entries.forEach((entry) => apply(entry.target as HTMLElement));
+    });
+    descs.forEach((el) => {
+      apply(el);
+      ro.observe(el);
+    });
+    // La fuente web cambia anchos/altos: re-medir al terminar de cargar.
+    document.fonts?.ready
+      .then(() => descs.forEach(apply))
+      .catch(() => undefined);
+    return () => ro.disconnect();
+  }, []);
+
+  // Vuelta con navegación de documento completo (back entre cargas): la
+  // cortina de salida murió con el documento anterior. Si quedó la marca,
+  // se recrea cubierta y barre su salida acá. Con navegación suave ya hay
+  // una cortina viva en el body y esta no interviene.
+  useEffect(() => {
+    let flag = false;
+    try {
+      flag = sessionStorage.getItem(CASE_EXIT_FLAG) === "1";
+      if (flag) sessionStorage.removeItem(CASE_EXIT_FLAG);
+    } catch {
+      return;
+    }
+    const existing = findCaseCurtain();
+    const mine =
+      existing?.dataset.caseCurtain === "exit-home" ? existing : null;
+    if (!flag && !mine) return;
+    if (!mine && existing) return;
+
+    const curtain =
+      mine ??
+      (() => {
+        const el = document.createElement("span");
+        el.className = "case__curtain is-covering";
+        el.dataset.caseCurtain = "exit-home";
+        el.innerHTML = `<span class="case__curtain-logo">${logoAnimHtml(
+          "black",
+          "as-curtain-logo-home",
+        )}</span>`;
+        el.setAttribute("aria-hidden", "true");
+        document.body.appendChild(el);
+        return el;
+      })();
+
+    let removeTimer = 0;
+    // Mínimo un ciclo completo del logo: si la cortina ya venía viva, el
+    // ciclo arrancó en su creación; si se recrea acá, arranca ahora.
+    const swapDelay = mine
+      ? Math.max(
+          140,
+          LOGO_CYCLE_MS -
+            (performance.now() - Number(mine.dataset.startedAt ?? 0)),
+        )
+      : LOGO_CYCLE_MS;
+    const swap = window.setTimeout(() => {
+      curtain.classList.remove("is-covering");
+      curtain.classList.add("is-leaving");
+      removeTimer = window.setTimeout(() => curtain.remove(), 800);
+    }, swapDelay);
+    return () => {
+      window.clearTimeout(swap);
+      window.clearTimeout(removeTimer);
+    };
+  }, []);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -355,6 +475,99 @@ export function HeroScroll({
           trailingGap +
           48;
 
+        // Fuente del título ya dockeado en timeline: va en una sola línea
+        // con el mayor tamaño que entra en el stage (medido con sonda), en
+        // cualquier alto; la preview previa no se toca.
+        const dockedTitleFont = () => {
+          if (!historyTitle) return 85;
+          const displayFont =
+            Number.parseFloat(getComputedStyle(historyTitle).fontSize) || 85;
+          if (window.innerHeight > 820) return displayFont;
+          const probe = document.createElement("span");
+          probe.style.cssText =
+            "position:absolute;left:-9999px;top:-9999px;visibility:hidden;white-space:nowrap;font-weight:600;letter-spacing:-0.06em;font-size:100px";
+          probe.textContent = historyTitle.textContent ?? "";
+          document.body.appendChild(probe);
+          const emWidth = probe.offsetWidth / 100 || 23;
+          probe.remove();
+          const avail = stage.offsetWidth - HEADER_OFFSET - 24;
+          return Math.min(
+            displayFont,
+            Math.max(24, avail / (TITLE_FINAL_SCALE * emWidth)),
+          );
+        };
+
+        // Alto final del H2 dockeado: centrado entre el header y el
+        // límite de los bloques (mismo margen de ambos lados).
+        let dockTopValue = HEADER_OFFSET;
+        // Corrección medida al entrar a timeline: el tween la reaplica en
+        // cada frame (si no, su propio render la pisa).
+        let dockCorrY = 0;
+        let dockCorrApplied = 0;
+
+        // Zona de hitos: nunca pisa el H2. El tope es la distancia entre
+        // la base del título dockeado y el riel (78% del stage, menos el
+        // offset inferior de la columna); si el contenido desborda, la
+        // columna se desplaza en vertical adentro de su campo.
+        const measureMilestones = () => {
+          const stageRect = stage.getBoundingClientRect();
+          if (!stageRect.height) return;
+          const railY = stage.offsetHeight * 0.78;
+          // Base dockeada del título: alto ya escalado con descendentes
+          // incluidos, no su caja en preview (centrada, mucho más abajo).
+          // El top se centra entre el header y el límite de los bloques:
+          // mismo margen de ambos lados (mínimo 20px del lado del header).
+          const headerBottom = headerHeight() + 1;
+          const dockedTitleH =
+            (window.innerHeight <= 820
+              ? dockedTitleFont() * 0.94
+              : (historyTitle?.offsetHeight ?? 0)) *
+            TITLE_FINAL_SCALE;
+          // Las palabras sobresalen por arriba de la caja (offset negativo).
+          const inkTopOff = -dockedTitleFont() * 0.12 * TITLE_FINAL_SCALE;
+          const contentH = Math.max(
+            0,
+            ...timelineNodes.map(
+              (node) =>
+                node.querySelector<HTMLElement>(".timeline-milestones__inner")
+                  ?.scrollHeight ?? 0,
+            ),
+          );
+          const naturalTop = railY - 32 - contentH;
+          dockTopValue = Math.max(
+            headerBottom + 24 - inkTopOff,
+            (naturalTop + headerBottom - inkTopOff - dockedTitleH) / 2,
+          );
+          const titleBottom = dockTopValue + dockedTitleH;
+          const cap = Math.max(0, railY - 32 - (titleBottom + 24));
+          timelineNodes.forEach((node) => {
+            const box =
+              node.querySelector<HTMLElement>(".timeline-milestones");
+            const inner = box?.querySelector<HTMLElement>(
+              ".timeline-milestones__inner",
+            );
+            if (!box || !inner) return;
+            box.style.maxHeight = `${Math.round(cap)}px`;
+            const overflow = inner.scrollHeight - box.clientHeight;
+            if (overflow > 4) {
+              inner.style.setProperty(
+                "--milestones-shift",
+                `${Math.round(overflow)}px`,
+              );
+              inner.style.animationDuration = `${Math.max(4, overflow / 30)}s`;
+              inner.classList.add("timeline-milestones__inner--band");
+            } else {
+              inner.classList.remove("timeline-milestones__inner--band");
+            }
+          });
+        };
+
+        // La fuente web puede cambiar los altos después del primer refresh:
+        // re-medir al cargar para que la banda se active con el contenido real.
+        document.fonts?.ready
+          .then(() => measureMilestones())
+          .catch(() => undefined);
+
         const hitoProgress = (id: string) => {
           const index = timelineNodes.findIndex(
             (node) => node.dataset.hitoId === id,
@@ -533,6 +746,7 @@ export function HeroScroll({
               // El refresh termina con el scroll real restaurado: se
               // reafirma el driver según el progreso verdadero.
               cachedTrackWidth = trackWidth();
+              measureMilestones();
               cachedShipLead = historyArrow
                 ? layoutOffsetWithinStage(historyArrow, "offsetLeft") +
                   historyArrow.offsetWidth / 2 -
@@ -712,6 +926,22 @@ export function HeroScroll({
                           : "revealed";
           if (stage.dataset.state !== nextState) {
             stage.dataset.state = nextState;
+            if (nextState === "timeline" && historyTitle) {
+              // El scrub puede seguir acomodándose: medir y corregir recién
+              // asentado; el onUpdate del dock lo mantiene sin acumular.
+              window.setTimeout(() => {
+                if (stage.dataset.state !== "timeline" || !historyTitle) return;
+                const rect = historyTitle.getBoundingClientRect();
+                dockCorrY = dockTopValue - rect.top;
+                if (Math.abs(dockCorrY) > 0.5) {
+                  gsap.set(historyTitle, { y: `+=${dockCorrY.toFixed(2)}` });
+                  dockCorrApplied = dockCorrY;
+                }
+              }, 400);
+            } else if (nextState !== "timeline") {
+              dockCorrY = 0;
+              dockCorrApplied = 0;
+            }
           }
 
           // El CTA del hero se desvanece al salir de A0: si sigue focusable
@@ -777,6 +1007,25 @@ export function HeroScroll({
               node
                 .querySelector<HTMLElement>(".timeline-milestones")
                 ?.toggleAttribute("inert", !nextMilestoneActive);
+              // Al activarse, el desplazamiento (si lo hay) arranca de
+              // arriba: el primer bloque se lee entero desde el inicio.
+              if (nextMilestoneActive) {
+                // Medición fresca al activar (fuentes y layout ya estables):
+                // activa el desplazamiento solo si este nodo llega al límite.
+                measureMilestones();
+                const inner = node.querySelector<HTMLElement>(
+                  ".timeline-milestones__inner",
+                );
+                if (inner?.classList.contains("timeline-milestones__inner--band")) {
+                  // El shorthand al reiniciar borra el duration inline recién
+                  // medido: se preserva para que el arrastre sea suave.
+                  const duration = inner.style.animationDuration;
+                  inner.style.animation = "none";
+                  void inner.offsetWidth;
+                  inner.style.animation = "";
+                  inner.style.animationDuration = duration;
+                }
+              }
               if (nextMilestoneActive && timelineStatus) {
                 const title = node
                   .querySelector(".timeline-milestone__title")
@@ -1018,6 +1267,38 @@ export function HeroScroll({
 
         if (historyTitle) {
           gsap.set(historyTitle, { transformOrigin: "center center" });
+          // Pantallas bajas: solo durante esta transformación la segunda
+          // línea (el <em> accent) se corre junto a la primera, como el
+          // tspan de contacto; la preview anterior queda intacta y al
+          // volver se restaura sola.
+          const accentEl = historyTitle.querySelector<HTMLElement>("em");
+          if (accentEl) {
+            tl.to(
+              accentEl,
+              {
+                display: "inline-block",
+                y: () =>
+                  window.innerHeight <= 820 ? -dockedTitleFont() * 0.94 : 0,
+                x: () => {
+                  if (window.innerHeight > 820) return 0;
+                  const ctx = document.createElement("canvas").getContext("2d");
+                  if (!ctx) return 0;
+                  const cs = getComputedStyle(historyTitle);
+                  const target = dockedTitleFont();
+                  ctx.font = `${cs.fontWeight} ${target}px ${cs.fontFamily}`;
+                  ctx.letterSpacing = `${target * -0.06}px`;
+                  const prefixText = [...historyTitle.childNodes]
+                    .filter((n) => n !== accentEl)
+                    .map((n) => n.textContent ?? "")
+                    .join("");
+                  return ctx.measureText(prefixText).width;
+                },
+                duration: transitionDuration,
+                ease: "none",
+              },
+              "depart",
+            );
+          }
           tl.to(
             historyTitle,
             {
@@ -1031,14 +1312,32 @@ export function HeroScroll({
                     historyTitle.offsetWidth / 2)
                 );
               },
-              y: () =>
-                HEADER_OFFSET +
-                (historyTitle.offsetHeight * TITLE_FINAL_SCALE) / 2 -
-                (layoutOffsetWithinStage(historyTitle, "offsetTop") +
-                  historyTitle.offsetHeight / 2),
+              y: () => {
+                // La caja no cambia de alto con el join (es transform del
+                // <em>): aterrizaje clásico sobre el top centrado.
+                const fullH = historyTitle.offsetHeight;
+                return (
+                  dockTopValue +
+                  (fullH * TITLE_FINAL_SCALE) / 2 -
+                  (layoutOffsetWithinStage(historyTitle, "offsetTop") +
+                    fullH / 2)
+                );
+              },
+              fontSize: () =>
+                window.innerHeight <= 820
+                  ? `${dockedTitleFont()}px`
+                  : window.getComputedStyle(historyTitle).fontSize,
               scale: TITLE_FINAL_SCALE,
               duration: transitionDuration,
               ease: "none",
+              onUpdate: () => {
+                if (!dockCorrY) return;
+                const tweenY =
+                  (gsap.getProperty(historyTitle, "y") as number) -
+                  dockCorrApplied;
+                gsap.set(historyTitle, { y: tweenY + dockCorrY });
+                dockCorrApplied = dockCorrY;
+              },
             },
             "depart",
           );
@@ -1059,7 +1358,10 @@ export function HeroScroll({
           tl.to(
             historyArrow,
             {
-              scale: SHIP_FINAL_SCALE,
+              scale: () =>
+                window.innerHeight <= 820
+                  ? SHIP_FINAL_SCALE * 0.65
+                  : SHIP_FINAL_SCALE,
               x: () =>
                 stage.offsetWidth / 2 -
                 (layoutOffsetWithinStage(historyArrow, "offsetLeft") +
@@ -1322,9 +1624,11 @@ export function HeroScroll({
         };
 
         const ctaLink = heroCta as HTMLAnchorElement | null;
+        // El CTA del hero entra por la vista de presentación («Te presento
+        // mis proyectos»), la misma a la que aterriza el nav.
         const goToProjects = (event: Event) => {
           event.preventDefault();
-          goToProgress((tl.labels.projects ?? 0) / (tl.duration() || 1));
+          goToProgress((tl.labels.intro ?? 0) / (tl.duration() || 1));
         };
 
         // Único handler de anclas del sitio (fase de captura): mapea los
@@ -1357,9 +1661,11 @@ export function HeroScroll({
             }
             return;
           }
+          // «Proyectos» aterriza en la vista de presentación (intro), no
+          // en el primer panel: desde ahí el recorrido sigue a los proyectos.
           const sectionLabel =
             section === "projects"
-              ? "projects"
+              ? "intro"
               : section === "experience"
                 ? "timeline"
                 : section === "about"
@@ -1492,14 +1798,14 @@ export function HeroScroll({
         {hero}
       </div>
 
-      <div className="hero-scene hero-scene--next">
+      {/* El ancla #proyectos marca el inicio de la sección: la vista de
+          presentación. En mobile/reduced-motion, sin pin, es el fallback
+          nativo de los links a proyectos. */}
+      <div className="hero-scene hero-scene--next" id="proyectos">
         {intro}
       </div>
 
-      <div
-        className="hero-scene hero-scene--projects"
-        id="proyectos"
-      >
+      <div className="hero-scene hero-scene--projects">
         <div className="projects-viewport">
           <div className="projects-track">
             {displayProjects.map((project) => (
@@ -1514,6 +1820,7 @@ export function HeroScroll({
                 }`}
                 id={`proyecto-${project.index}`}
               >
+                <div className="project-panel__card">
                 {project.image && (
                   <>
                     <div
@@ -1564,6 +1871,24 @@ export function HeroScroll({
                             className="project-panel__case project-panel__case--link"
                             href={project.href}
                             prefetch={false}
+                            onClick={(event) => {
+                              // El primer barrido arranca en el clic, sin
+                              // esperar a que monte el caso: la carga va en
+                              // el medio, con la pantalla cyan (desktop y
+                              // mobile comparten este link). Con
+                              // modificadores se abre en otra pestaña y en
+                              // esta vista no debe aparecer ninguna cortina.
+                              if (
+                                event.button !== 0 ||
+                                event.metaKey ||
+                                event.ctrlKey ||
+                                event.shiftKey ||
+                                event.altKey
+                              ) {
+                                return;
+                              }
+                              startCaseCurtain();
+                            }}
                           >
                             Ver caso
                             <span
@@ -1574,6 +1899,20 @@ export function HeroScroll({
                             </span>
                           </Link>
                         )}
+                        {project.demo ? (
+                          <a
+                            className="project-panel__demo-btn"
+                            href={project.demo}
+                            target="_blank"
+                            rel="noreferrer noopener"
+                            aria-label={`Ver demo de ${project.title} (se abre en una pestaña nueva)`}
+                          >
+                            Ver demo
+                            <span className="inline-icon" aria-hidden="true">
+                              <Icon icon={ArrowUpRight} size={14} />
+                            </span>
+                          </a>
+                        ) : null}
                         {project.external && (
                           <a
                             className="nav-link project-panel__demo"
@@ -1590,6 +1929,7 @@ export function HeroScroll({
                       </div>
                     </div>
                   </div>
+                </div>
                 </div>
               </article>
             ))}

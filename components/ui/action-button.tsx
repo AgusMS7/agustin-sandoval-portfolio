@@ -13,6 +13,8 @@ const TONE_CLASS: Record<ActionTone, string> = {
 
 type ActionButtonProps = {
   label: string;
+  /** Nombre accesible cuando el label visible se oculta (footer mobile). */
+  ariaLabel?: string;
   /** Aclaración secundaria al lado del label (ej. "(Próximamente)"). */
   hint?: string;
   icon: ReactNode;
@@ -34,6 +36,7 @@ type ActionButtonProps = {
  */
 export function ActionButton({
   label,
+  ariaLabel,
   hint,
   icon,
   tone = "accent",
@@ -72,6 +75,7 @@ export function ActionButton({
     return (
       <a
         className={classes}
+        aria-label={ariaLabel}
         href={href}
         target={external ? "_blank" : undefined}
         rel={external ? "noreferrer noopener" : undefined}
@@ -90,6 +94,7 @@ export function ActionButton({
     <button
       type="button"
       className={classes}
+      aria-label={ariaLabel}
       disabled={disabled}
       aria-disabled={disabled || undefined}
     >
