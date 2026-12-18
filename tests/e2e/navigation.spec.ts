@@ -52,6 +52,22 @@ test("nav activo mobile: al cruzar #proyectos se activa Proyectos y al fondo, Co
     page.locator('.nav-panel-link[href="#proyectos"]'),
   ).toHaveAttribute("aria-current", "location");
 
+  // Cada botón del índice activa su zona en la posición a la que lleva.
+  for (const [href, current] of [
+    ["#experiencia", ".nav-panel-link[href=\"#experiencia\"]"],
+    ["#sobre-mi-preview", ".nav-panel-link[href=\"#sobre-mi-preview\"]"],
+    ["#contacto", ".nav-panel-contact[href=\"#contacto\"]"],
+  ] as const) {
+    await page.locator("button.nav-toggle").click();
+    await page.locator(
+      `.nav-panel-link[href="${href}"], .nav-panel-contact[href="${href}"]`,
+    ).click();
+    await expect(page.locator(current)).toHaveAttribute(
+      "aria-current",
+      "location",
+    );
+  }
+
   await page.evaluate(() => {
     window.scrollTo({
       top: document.documentElement.scrollHeight,

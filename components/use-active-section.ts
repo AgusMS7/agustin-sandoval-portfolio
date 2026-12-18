@@ -12,8 +12,9 @@ import { MOTION_QUERY, headerHeight } from '@/components/motion-config';
  *
  * Mobile o reduced motion (sin pin): el stage queda en `data-state="hero"`
  * fijo, así que manda la línea de lectura (`header + 24px`): activo es la
- * última zona cuyo inicio ya la cruzó. Sin histéresis: la misma línea vale
- * bajando y subiendo.
+ * última zona cuyo inicio ya la cruzó o ya llegó a su posición de
+ * aterrizaje (el `scroll-margin-top` de su ancla). Sin histéresis: la misma
+ * regla vale bajando y subiendo.
  */
 export function useActiveSection() {
   const [active, setActive] = useState('');
@@ -71,7 +72,17 @@ export function useActiveSection() {
       let current = '';
       for (const [id, selector] of zones) {
         const element = document.querySelector<HTMLElement>(selector);
-        if (element && element.getBoundingClientRect().top <= line) {
+        if (!element) continue;
+        // Umbral por zona: la línea de lectura o la posición de aterrizaje
+        // del ancla, lo que ocurra primero. Sin esto, las zonas que aterrizan
+        // bajo la línea (Sobre mí y Contacto, a 116px) nunca se activan en
+        // la posición a la que lleva su botón.
+        const landingTop =
+          Number.parseFloat(getComputedStyle(element).scrollMarginTop) || 0;
+        // +1px de tolerancia por el resto subpíxel del aterrizaje (WebKit
+        // puede dejar la zona en 116,4px frente a un umbral de 116px).
+        const threshold = Math.max(line, landingTop) + 1;
+        if (element.getBoundingClientRect().top <= threshold) {
           current = id;
         }
       }
