@@ -28,6 +28,11 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { routing, type Locale } from "@/i18n/routing";
+import {
+  personSchema,
+  serializeJsonLd,
+  websiteSchema,
+} from "@/lib/structured-data";
 
 export default async function Home({
   params,
@@ -48,8 +53,19 @@ export default async function Home({
   ];
   const aboutBlocks = getAboutBlocks(locale as Locale);
   const timelineMilestones = getTimelineMilestones(locale as Locale);
+  const jsonLd = serializeJsonLd({
+    "@context": "https://schema.org",
+    "@graph": [
+      websiteSchema(locale as Locale),
+      personSchema(locale as Locale),
+    ],
+  });
   return (
     <div className="page-shell">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLd }}
+      />
       <SiteHeader />
 
       <main id="contenido" className="page-main">
