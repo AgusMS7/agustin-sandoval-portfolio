@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, ArrowUpRight } from "lucide-react";
-import { projects } from "@/content/site";
+import type { Project } from "@/content/site";
 import { Icon } from "@/components/icon";
 import {
   LOGO_CYCLE_MS,
@@ -31,14 +32,13 @@ import { setRevealLineDriver } from "@/components/ui/scroll-reveal";
 import { scrollToY } from "@/lib/scroll";
 
 type HeroScrollProps = {
+  projects: Project[];
   hero: ReactNode;
   intro: ReactNode;
   historyIntro: ReactNode;
   timelineIntro: ReactNode;
   aboutIntro: ReactNode;
 };
-
-const displayProjects = projects.slice(0, 4);
 
 const MILESTONE_GAP = 24;
 const DEFAULT_NODE_WIDTH = 360;
@@ -47,12 +47,15 @@ const TITLE_FINAL_SCALE = 0.62;
 const SHIP_FINAL_SCALE = 0.6;
 
 export function HeroScroll({
+  projects,
   hero,
   intro,
   historyIntro,
   timelineIntro,
   aboutIntro,
 }: HeroScrollProps) {
+  const t = useTranslations();
+  const displayProjects = projects.slice(0, 4);
   const stageRef = useRef<HTMLDivElement>(null);
 
   // La descripción absorbe el alto disponible: se recorta con ellipsis
@@ -1920,12 +1923,17 @@ export function HeroScroll({
                       <div className="project-panel__actions mono-label">
                         {project.external ? (
                           <span className="project-panel__case">
-                            Caso de estudio
+                            {t("projectsPanel.caseStudy")}
                           </span>
                         ) : (
                           <Link
                             className="project-panel__case project-panel__case--link"
-                            href={project.href}
+                            href={{
+                              pathname: "/projects/[slug]",
+                              params: {
+                                slug: project.href.split("/").pop() ?? "",
+                              },
+                            }}
                             prefetch={false}
                             onClick={(event) => {
                               // El primer barrido arranca en el clic, sin
@@ -1946,7 +1954,7 @@ export function HeroScroll({
                               startCaseCurtain();
                             }}
                           >
-                            Ver caso
+                            {t("projectsPanel.viewCase")}
                             <span
                               className="project-panel__case-arrow"
                               aria-hidden="true"
@@ -1961,9 +1969,9 @@ export function HeroScroll({
                             href={project.demo}
                             target="_blank"
                             rel="noreferrer noopener"
-                            aria-label={`Ver demo de ${project.title} (se abre en una pestaña nueva)`}
+                            aria-label={t("projectsPanel.demoAria", { title: project.title })}
                           >
-                            Ver demo
+                            {t("projectsPanel.viewDemo")}
                             <span className="inline-icon" aria-hidden="true">
                               <Icon icon={ArrowUpRight} size={14} />
                             </span>
@@ -2014,7 +2022,7 @@ export function HeroScroll({
       <div
         className="hero-scene hero-scene--timeline"
         role="region"
-        aria-label="Experiencia y formación"
+        aria-label={t("timeline.experienceAria")}
       >
         {timelineIntro}
       </div>

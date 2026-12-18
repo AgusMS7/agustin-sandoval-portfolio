@@ -6,6 +6,7 @@ import {
 } from "@/components/footer-icons";
 import { ActionButton } from "@/components/ui/action-button";
 import { site } from "@/content/site";
+import { getTranslations } from "next-intl/server";
 import styles from "./site-footer.module.css";
 
 const CVS = [
@@ -41,7 +42,8 @@ const CVS = [
   },
 ] as const;
 
-export function SiteFooter() {
+export async function SiteFooter() {
+  const t = await getTranslations("footer");
   const year = new Date().getFullYear();
 
   return (
@@ -60,12 +62,12 @@ export function SiteFooter() {
               target="_blank"
               rel="noreferrer noopener"
             >
-              Licencia MIT
+              {t("mitLicense")}
             </a>
           </p>
         </div>
 
-        <nav className={styles.actions} aria-label="Links de contacto">
+        <nav className={styles.actions} aria-label={t("contactLinksAria")}>
           <ActionButton
             label="Email"
             ariaLabel="Email"
@@ -89,7 +91,7 @@ export function SiteFooter() {
                 className={`${styles.cvHalf} ${cv.flag}`}
                 href={`/cv/${cv.slug}`}
                 download={cv.downloadName}
-                aria-label={`Descargar CV en ${cv.lang === "ES" ? "español" : "inglés"}`}
+                aria-label={cv.lang === "ES" ? t("cvEsAria") : t("cvEnAria")}
               >
                 {cv.flagSvg}
               </a>

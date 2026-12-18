@@ -1,7 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import NextLink from "next/link";
+import { Link as LocaleLink } from "@/i18n/navigation";
 import { ArrowDown } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { Icon } from "@/components/icon";
 import { MOTION_QUERY } from "@/components/motion-config";
@@ -11,13 +13,23 @@ import { site } from "@/content/site";
 import { scrollToY } from "@/lib/scroll";
 
 export function SiteHeader() {
+  const t = useTranslations("nav");
   const active = useActiveSection();
+  const labelFor = (id: string) =>
+    id === "proyectos"
+      ? t("projects")
+      : id === "experiencia"
+        ? t("experience")
+        : id === "sobre-mi"
+          ? t("about")
+          : t("contact");
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [compact, setCompact] = useState(false);
 
   useEffect(() => {
-    const isHome = window.location.pathname === "/";
+    const path = window.location.pathname;
+    const isHome = path === "/" || path === "/es" || path === "/en";
     if (!isHome) {
       const frame = requestAnimationFrame(() => setCompact(true));
       return () => cancelAnimationFrame(frame);
@@ -81,7 +93,8 @@ export function SiteHeader() {
     ) {
       return;
     }
-    if (window.location.pathname !== "/") return;
+    const path = window.location.pathname;
+    if (path !== "/" && path !== "/es" && path !== "/en") return;
     setOpen(false);
     if (event.defaultPrevented || window.matchMedia(MOTION_QUERY).matches) {
       return;
@@ -107,11 +120,11 @@ export function SiteHeader() {
     <header className={`nav${compact ? " is-compact" : ""}`}>
       <div className="wrap nav-inner">
         <div className="brand-group">
-          <Link
+          <LocaleLink
             className="brand"
             href="/"
             data-target-section="hero"
-            aria-label="Agustín Sandoval, inicio"
+            aria-label={t("homeAria", { name: site.name })}
             onClick={handleBrand}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -126,7 +139,7 @@ export function SiteHeader() {
             <span className="brand-name">
               {site.name}
             </span>
-          </Link>
+          </LocaleLink>
           <span className="brand-meta mono-label muted" data-header-info>
             Full-stack developer · Mendoza, AR
           </span>
@@ -134,22 +147,22 @@ export function SiteHeader() {
 
         <div className="nav-actions">
           <div className="nav-desktop">
-            <nav className="nav-links" aria-label="Navegación principal" data-header-links>
+            <nav className="nav-links" aria-label={t("mainAria")} data-header-links>
               {primarySections.map((section) => (
-                <Link
+                <NextLink
                   key={section.id}
                   className={`nav-link${active === section.id ? " is-active" : ""}`}
                   href={section.href}
                   data-target-section={targetFor(section.id)}
                   aria-current={active === section.id ? "location" : undefined}
                 >
-                  {section.label}
-                </Link>
+                  {labelFor(section.id)}
+                </NextLink>
               ))}
             </nav>
           </div>
 
-          <Link
+          <NextLink
             className={`nav-contact cta-wipe${active === "contacto" ? " is-active" : ""}`}
             href="#contacto"
             data-target-section="contact"
@@ -158,12 +171,12 @@ export function SiteHeader() {
           >
             <span className="cta-wipe__fill" aria-hidden="true" />
             <span className="cta-wipe__content">
-              Contacto
+              {t("contact")}
               <span className="cta-arrow" aria-hidden="true">
                 <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
               </span>
             </span>
-          </Link>
+          </NextLink>
 
           <button
             ref={toggleRef}
@@ -172,7 +185,7 @@ export function SiteHeader() {
             type="button"
             aria-expanded={open}
             aria-controls="nav-panel"
-            aria-label={open ? "Cerrar índice" : "Abrir índice"}
+            aria-label={open ? t("closeIndex") : t("openIndex")}
             onClick={() => setOpen((value) => !value)}
           >
             <span className="nav-toggle-bars" aria-hidden="true">
@@ -186,10 +199,10 @@ export function SiteHeader() {
 
       <div className="nav-panel" id="nav-panel" hidden={!open}>
         <div className="wrap nav-panel-inner">
-          <span className="nav-panel-label">Secciones</span>
+          <span className="nav-panel-label">{t("sections")}</span>
 
           {primarySections.map((section) => (
-            <Link
+            <NextLink
               key={section.id}
               className={`nav-panel-link${active === section.id ? " is-active" : ""}`}
               href={section.href}
@@ -197,25 +210,25 @@ export function SiteHeader() {
               aria-current={active === section.id ? "location" : undefined}
               onClick={() => setOpen(false)}
             >
-              {section.label}
+              {labelFor(section.id)}
               <span className="nav-panel-arrow" aria-hidden="true">
                 <Icon icon={ArrowDown} size={16} />
               </span>
-            </Link>
+            </NextLink>
           ))}
 
-          <Link
+          <NextLink
             className={`nav-contact nav-panel-contact${active === "contacto" ? " is-active" : ""}`}
             href="#contacto"
             data-target-section="contact"
             aria-current={active === "contacto" ? "location" : undefined}
             onClick={() => setOpen(false)}
           >
-            <span className="nav-panel-contact-label">Contacto</span>
+            <span className="nav-panel-contact-label">{t("contact")}</span>
             <span className="nav-panel-contact-block" aria-hidden="true">
               <Icon icon={ArrowDown} size={18} strokeWidth={1.5} />
             </span>
-          </Link>
+          </NextLink>
         </div>
       </div>
     </header>

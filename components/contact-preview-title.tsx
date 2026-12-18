@@ -10,12 +10,12 @@ import {
 import { StrokeText } from "@/components/ui/stroke-text";
 import { WindowTerminalIcon } from "@/components/window-terminal-icon";
 import { MOTION_QUERY } from "@/components/motion-config";
+import { useTranslations } from "next-intl";
 
 const FALLBACK_SIZE = 88;
 const TRACKING_EM = -0.06;
 const LINE_HEIGHT = 0.94;
 const ICON_GAP = 24;
-const TITLE_LINES = ["Contame qué tenés", "en mente."] as const;
 
 // ── Valores del formado / wipe ─────────────────────────────────────────────
 // El timeline de StrokeText es: dibujo del outline → wipe del relleno →
@@ -42,6 +42,8 @@ const LINE = {
  * derecha y no se mueve cuando el texto se transforma.
  */
 export function ContactPreviewTitle() {
+  const t = useTranslations("contactPreview");
+  const titleLines = [t("line1"), t("line2")];
   const titleRef = useRef<HTMLHeadingElement>(null);
   const iconRef = useRef<HTMLSpanElement>(null);
   const [fontSize, setFontSize] = useState(FALLBACK_SIZE);
@@ -135,7 +137,7 @@ export function ContactPreviewTitle() {
           ctx.font = `${cs.fontWeight} ${fontSize}px ${cs.fontFamily}`;
           ctx.letterSpacing = `${fontSize * TRACKING_EM}px`;
           const textWidth = Math.max(
-            ...TITLE_LINES.map((line) => ctx.measureText(line).width),
+            ...titleLines.map((line) => ctx.measureText(line).width),
           );
           // Sin caja disponible: centrado en el espacio libre tras el
           // texto (no pegado a él), con el mismo margen mínimo.
@@ -196,7 +198,7 @@ export function ContactPreviewTitle() {
         data-preview-lead
       >
         <StrokeText
-          ariaLabel="Contame qué tenés en mente."
+          ariaLabel={t("full")}
           className="contact-preview__line"
           {...LINE}
           eraseStroke
@@ -210,7 +212,7 @@ export function ContactPreviewTitle() {
           progress={driven ? 0 : 1}
           strokeColor="var(--accent)"
           strokeWidth={1}
-          text={TITLE_LINES.join("\n")}
+          text={titleLines.join("\n")}
           wipeFrom="left"
         />
       </h2>

@@ -1,3 +1,4 @@
+import { getTranslations } from "next-intl/server";
 import type { AboutBlock } from "@/content/site";
 import AboutContent from "@/components/about-content";
 import { AboutIndex } from "@/components/about-index";
@@ -11,10 +12,11 @@ type AboutStoryProps = {
  * Bloques de "Sobre mí" en flujo normal. La vista previa (H2 + foto) vive
  * como última escena del stage del hero — ver `aboutIntro` en la home.
  */
-export function AboutStory({ blocks }: AboutStoryProps) {
+export async function AboutStory({ blocks }: AboutStoryProps) {
+  const t = await getTranslations("about");
   return (
     <div className={styles.storyWrap}>
-      <section className={styles.story} id="sobre-mi" aria-label="Sobre mí">
+      <section className={styles.story} id="sobre-mi" aria-label={t("aria")}>
         <div className="wrap">
           <div className={styles.layout}>
             <AboutIndex

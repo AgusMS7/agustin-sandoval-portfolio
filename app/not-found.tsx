@@ -1,6 +1,8 @@
-import Link from "next/link";
+import { Link } from "@/i18n/navigation";
+import { getTranslations } from "next-intl/server";
 
-export default function NotFound() {
+export default async function NotFound() {
+  const t = await getTranslations("notFound");
   return (
     <main
       id="contenido"
@@ -16,10 +18,10 @@ export default function NotFound() {
           className="mono-label"
           style={{ color: "var(--muted)", marginBottom: 8 }}
         >
-          Error
+          {t("error")}
         </p>
         <h1
-          aria-label="Página no encontrada"
+          aria-label={t("aria")}
           style={{
             fontSize: "clamp(7rem, 26vw, 15rem)",
             fontWeight: 600,
@@ -49,7 +51,7 @@ export default function NotFound() {
             maxWidth: "44ch",
           }}
         >
-          La dirección que buscás no existe en este sitio o cambió de lugar.
+          {t("message")}
         </p>
         <Link
           href="/"
@@ -67,7 +69,7 @@ export default function NotFound() {
             textUnderlineOffset: 4,
           }}
         >
-          Volver al inicio
+          {t("back")}
         </Link>
       </div>
     </main>

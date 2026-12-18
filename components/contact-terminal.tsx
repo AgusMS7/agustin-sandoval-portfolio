@@ -12,6 +12,7 @@ import {
   type RefObject,
 } from "react";
 import HCaptcha from "@hcaptcha/react-hcaptcha";
+import { useLocale, useTranslations } from "next-intl";
 import { site } from "@/content/site";
 import styles from "./contact-terminal.module.css";
 
@@ -27,16 +28,18 @@ type FieldConfig = {
   // seguir al caret. inputMode mantiene el teclado de email en mobile.
   inputMode?: "email";
   maxLength: number;
+  label: string;
   placeholder: string;
   autoComplete?: string;
   multiline?: boolean;
 };
 
-const FIELDS: FieldConfig[] = [
+type BaseField = Omit<FieldConfig, "label" | "placeholder">;
+
+const BASE_FIELDS: BaseField[] = [
   {
     name: "nombre",
     type: "text",
-    placeholder: "tu nombre",
     autoComplete: "name",
     maxLength: 80,
   },
@@ -44,20 +47,17 @@ const FIELDS: FieldConfig[] = [
     name: "email",
     type: "email",
     inputMode: "email",
-    placeholder: "vos@dominio.com",
     autoComplete: "email",
     maxLength: 120,
   },
   {
     name: "asunto",
     type: "text",
-    placeholder: "de qué se trata",
     maxLength: 120,
   },
   {
     name: "mensaje",
     type: "text",
-    placeholder: "describime tu idea",
     multiline: true,
     maxLength: 300,
   },
@@ -83,6 +83,7 @@ type TerminalFieldProps = FieldConfig & {
  */
 function TerminalField({
   name,
+  label,
   inputMode,
   maxLength,
   placeholder,
@@ -181,7 +182,7 @@ function TerminalField({
       data-filled={filled ? "true" : undefined}
       data-error={error ? "true" : undefined}
     >
-      <span className={styles.label}>{name}</span>
+      <span className={styles.label}>{label}</span>
       <span className={styles.control}>
         {multiline ? (
           <textarea
@@ -248,6 +249,22 @@ function TerminalField({
  * de su stage pinneado: acá no hay sección, H2 ni ScrollTrigger propios.
  */
 export function ContactTerminalPanel() {
+  const t = useTranslations("contact");
+  const locale = useLocale();
+  const fieldText: Record<FieldName, { label: string; placeholder: string }> = {
+    nombre: { label: t("fields.nombre.label"), placeholder: t("fields.nombre.placeholder") },
+    email: { label: t("fields.email.label"), placeholder: t("fields.email.placeholder") },
+    asunto: { label: t("fields.asunto.label"), placeholder: t("fields.asunto.placeholder") },
+    mensaje: {
+      label: t("fields.mensaje.label"),
+      placeholder: t("fields.mensaje.placeholder"),
+    },
+  };
+  const fields: FieldConfig[] = BASE_FIELDS.map((field) => ({
+    ...field,
+    label: fieldText[field.name].label,
+    placeholder: fieldText[field.name].placeholder,
+  }));
   const [active, setActive] = useState<FieldName>("nombre");
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [status, setStatus] = useState<Status>("idle");
@@ -270,17 +287,17 @@ export function ContactTerminalPanel() {
     const data = new FormData(form);
 
     const nextErrors: Partial<Record<FieldName, string>> = {};
-    FIELDS.forEach((field) => {
+    fields.forEach((field) => {
       const value = String(data.get(field.name) ?? "").trim();
       if (!value) {
-        nextErrors[field.name] = "campo requerido";
+        nextErrors[field.name] = t("required");
       } else if (field.type === "email" && !EMAIL_PATTERN.test(value)) {
-        nextErrors[field.name] = "email inválido";
+        nextErrors[field.name] = t("invalidEmail");
       }
     });
     setErrors(nextErrors);
 
-    const firstError = FIELDS.find((field) => nextErrors[field.name]);
+    const firstError = fields.find((field) => nextErrors[field.name]);
     if (firstError) {
       const control = form.elements.namedItem(firstError.name);
       if (control instanceof HTMLElement) control.focus();
@@ -325,7 +342,7 @@ export function ContactTerminalPanel() {
       const result = (await response.json()) as { success?: boolean };
       if (result.success) {
         setSentAt(
-          new Date().toLocaleTimeString("es-AR", {
+          new Date().toLocaleTimeString(locale === "es" ? "es-AR" : "en-US", {
             hour: "2-digit",
             minute: "2-digit",
           }),
@@ -370,7 +387,7 @@ export function ContactTerminalPanel() {
     );
   };
 
-  const errorNames = FIELDS.filter((field) => errors[field.name]).map(
+  const errorNames = fields.filter((field) => errors[field.name]).map(
     (field) => field.name,
   );
   const mode =
@@ -381,7 +398,7 @@ export function ContactTerminalPanel() {
         : errorNames.length
           ? { label: "ERROR", value: errorNames.join(", "), error: true }
           : status === "error"
-            ? { label: "ERROR", value: "envío", error: true }
+            ? { label: "ERROR", value: t("sendFailed"), error: true }
             : { label: "INSERT", value: active, error: false };
 
   // Si el texto del estado supera su campo, se desplaza tipo banda adentro
@@ -437,7 +454,7 @@ export function ContactTerminalPanel() {
         <span className={styles.dots} aria-hidden="true">
           ● ● ●
         </span>
-        <span className={styles.chromeTitle}>contacto.sh</span>
+        <span className={styles.chromeTitle}>{t("chromeTitle")}</span>
       </div>
 
       <div className={styles.body} data-terminal-content>
@@ -445,7 +462,7 @@ export function ContactTerminalPanel() {
           {status === "error" ? (
             <>
               <span className={styles.errorTag}>[ERR]</span>
-              <span>no se pudo enviar, escribime a</span>
+              <span>{t("errorIntro")}</span>
               <a
                 ref={mailRef}
                 className={styles.mail}
@@ -495,17 +512,17 @@ export function ContactTerminalPanel() {
         {/* Región viva persistente: anuncia el resultado sin mover el foco. */}
         <p className={styles.srOnly} role="status" aria-live="polite">
           {status === "sent"
-            ? `Mensaje enviado a las ${sentAt}. Te respondo a ${sentTo?.email ?? ""}.`
+            ? t("sentLive", { time: sentAt, email: sentTo?.email ?? "" })
             : status === "error"
-              ? "No se pudo enviar el mensaje."
+              ? t("errorLive")
               : ""}
         </p>
 
         {status === "sent" ? (
           <div className={styles.receipt}>
-            <p className={styles.ok}>[ OK ] mail enviado · {sentAt}</p>
+            <p className={styles.ok}>{t("sentTitle", { time: sentAt })}</p>
             <p className={styles.output}>
-              &gt; gracias, {sentTo?.nombre}. te respondo a {sentTo?.email}.
+              {t("sentOutput", { name: sentTo?.nombre ?? "", email: sentTo?.email ?? "" })}
             </p>
           </div>
         ) : (
@@ -515,7 +532,7 @@ export function ContactTerminalPanel() {
             onSubmit={handleSubmit}
             noValidate
           >
-            {FIELDS.map((field) => (
+            {fields.map((field) => (
                 <TerminalField
                   key={field.name}
                   {...field}
@@ -540,7 +557,7 @@ export function ContactTerminalPanel() {
           sitekey={HCAPTCHA_SITEKEY}
           size="invisible"
           reCaptchaCompat={false}
-          languageOverride="es"
+          languageOverride={locale}
           onVerify={(token) => setCaptchaToken(token)}
           onExpire={() => setCaptchaToken("")}
           onError={() => setCaptchaToken("")}
@@ -578,13 +595,13 @@ export function ContactTerminalPanel() {
         >
           {status === "sent" ? (
             <>
-              otra vez <span aria-hidden="true">↩</span>
+              {t("again")} <span aria-hidden="true">↩</span>
             </>
           ) : status === "sending" ? (
-            "enviando…"
+            t("sending")
           ) : (
             <>
-              enviar <span aria-hidden="true">⏎</span>
+              {t("send")} <span aria-hidden="true">⏎</span>
             </>
           )}
         </button>

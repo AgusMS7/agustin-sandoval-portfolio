@@ -11,6 +11,7 @@ import {
   type RefObject,
 } from "react";
 import { MOTION_QUERY, REDUCED_MOTION_QUERY } from "@/components/motion-config";
+import { useTranslations } from "next-intl";
 
 type ProofItem = {
   value: string;
@@ -109,6 +110,7 @@ export function Marquee({
 }
 
 export function ProofStats({ items }: ProofStatsProps) {
+  const t = useTranslations("proof");
   const [display, setDisplay] = useState(() =>
     items.map((item) => formatValue(parseValue(item.value), 0)),
   );
@@ -214,7 +216,7 @@ export function ProofStats({ items }: ProofStatsProps) {
       ref={rootRef}
       className="proof-stats"
       role="group"
-      aria-label="Pruebas verificadas"
+      aria-label={t("aria")}
       tabIndex={0}
     >
       <div

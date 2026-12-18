@@ -11,6 +11,7 @@ import type { CaseSection } from "@/content/cases";
 import styles from "./case-index.module.css";
 import { REDUCED_MOTION_QUERY } from "@/components/motion-config";
 import { beginInstantScroll } from "@/lib/scroll";
+import { useTranslations } from "next-intl";
 
 const anchorId = (id: string) => `caso-${id}`;
 
@@ -179,6 +180,7 @@ type CaseIndexProps = {
 
 /** Índice lateral del caso: números, subsecciones del bloque activo y progreso. */
 export function CaseIndex({ sections }: CaseIndexProps) {
+  const t = useTranslations("case");
   const { active, fillRef } = useCaseProgress(sections);
   const [hovered, setHovered] = useState<{
     section: number;
@@ -193,7 +195,7 @@ export function CaseIndex({ sections }: CaseIndexProps) {
   const currentTitle = hoveredTitle ?? sections[active]?.title ?? "";
 
   return (
-    <nav className={styles.index} aria-label="Índice del caso">
+    <nav className={styles.index} aria-label={t("indexAria")}>
       <div className={styles.rail}>
         <span className={styles.track} aria-hidden="true">
           <span className={styles.fill} ref={fillRef} />
@@ -272,6 +274,7 @@ type CaseMobileBarProps = {
 
 /** Barra móvil: Volver + índice desplegable con la lista completa. */
 export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
+  const t = useTranslations("case");
   const { active } = useCaseProgress(sections);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
@@ -322,7 +325,7 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
           aria-controls="case-mobile-index"
           onClick={() => setIndexOpen(!open)}
         >
-          <span>Índice</span>
+          <span>{t("index")}</span>
           <span className={styles.count}>
             {current}/{total}
           </span>
@@ -334,7 +337,7 @@ export function CaseMobileBar({ sections, back }: CaseMobileBarProps) {
         className={styles.panel}
         hidden={!open}
       >
-        <nav aria-label="Índice del caso">
+        <nav aria-label={t("indexAria")}>
           <ol className={styles.panelList}>
             {sections.map((section, position) => (
               <li key={section.id}>
