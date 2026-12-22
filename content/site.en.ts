@@ -72,8 +72,8 @@ export const projects: Project[] = [
     status: "live",
     statusLabel: "In production",
     description:
-      "Frontend internship: landing page and a working appointment system. In the last month I was in charge of two people.",
-    year: "2025–26",
+      "Frontend internship: working appointment system (Oct 2025 – Jan 2026) and the FullSalud landing page as scrum master (Jan – Mar 2026), leading two people.",
+    year: "Oct 2025 – Mar 2026",
     stack: ["Next.js", "NextAuth", "Redux"],
     href: hospitalMilitarUrl,
     external: true,
@@ -171,7 +171,7 @@ export const timelineMilestones: TimelineMilestone[] = [
     width: 360,
     items: [
       {
-        year: "2022–2025",
+        year: "2023–2025",
         title: "University Degree in Programming · UTN Mendoza",
         description:
           "I trained in software development working with Java, JavaScript, TypeScript, C and C++. I also developed projects involving database design and business logic.",
@@ -184,10 +184,10 @@ export const timelineMilestones: TimelineMilestone[] = [
     width: 360,
     items: [
       {
-        year: "Dec 2025 – May 2026",
+        year: "Oct 2025 – Mar 2026",
         title: "Red de Salud Tecnológica (RST)",
         description:
-          "I was part of a seven-person team that developed the official appointment system of the Mendoza Military Hospital, which is still running. I also led, with two other people, the design of the FullSalud landing page.",
+          "I was part of a seven-person team that developed the official appointment system of the Mendoza Military Hospital, which is still running. I worked on the appointment system until January; from January to March I was the scrum master for the FullSalud landing page, leading two people.",
         meta: "Work · Development",
         href: hospitalMilitarUrl,
         linkLabel: "View appointment system",
@@ -381,7 +381,7 @@ export const aboutBlocks: AboutBlock[] = [
       {
         question: "What responsibilities did I take on and what did I learn about teamwork?",
         answer:
-          "The experience let me work with GitHub, organize tasks, communicate progress and coordinate around shared goals. In the last month I was in charge of the FullSalud landing page development, with two people reporting to me. I made decisions, assigned tasks and reviewed the work. It was a chance to take on responsibilities beyond programming and gain experience coordinating other people's work.",
+          "The experience let me work with GitHub, organize tasks, communicate progress and coordinate around shared goals. From January to March 2026 I was in charge of the FullSalud landing page development as scrum master, with two people reporting to me. I made decisions, assigned tasks and reviewed the work. It was a chance to take on responsibilities beyond programming and gain experience coordinating other people's work.",
       },
       {
         question: "What am I working on now?",

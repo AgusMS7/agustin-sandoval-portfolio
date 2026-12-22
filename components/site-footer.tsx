@@ -16,7 +16,7 @@ const CVS = [
     flagSvg: null,
     // Slug estable de la URL; el nombre visible de descarga va aparte.
     slug: "agustin-sandoval-cv-es.pdf",
-    downloadName: "Agustín Sandoval CV (Es).pdf",
+    downloadName: "Agustín Sandoval CV Full Stack (Es).pdf",
   },
   {
     lang: "EN",
@@ -38,7 +38,7 @@ const CVS = [
       </svg>
     ),
     slug: "agustin-sandoval-cv-en.pdf",
-    downloadName: "Agustín Sandoval CV (En).pdf",
+    downloadName: "Agustín Sandoval CV Full Stack (En).pdf",
   },
 ] as const;
 
