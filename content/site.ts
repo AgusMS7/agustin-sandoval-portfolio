@@ -121,8 +121,8 @@ export const projects: Project[] = [
     status: "live",
     statusLabel: "En producción",
     description:
-      "Pasantía frontend: landing y turnero operativo. Último mes con dos personas a cargo.",
-    year: "2025–26",
+      "Pasantía frontend: turnero operativo (oct 2025 – ene 2026) y landing de FullSalud como scrum master (ene – mar 2026), con dos personas a cargo.",
+    year: "oct 2025 – mar 2026",
     stack: ["Next.js", "NextAuth", "Redux"],
     href: hospitalMilitarUrl,
     external: true,
@@ -220,7 +220,7 @@ export const timelineMilestones: TimelineMilestone[] = [
     width: 360,
     items: [
       {
-        year: "2022–2025",
+        year: "2023–2025",
         title: "Tecnicatura en Programación · UTN Mendoza",
         description:
           "Me formé en desarrollo de software trabajando con Java, JavaScript, TypeScript, C y C++. También desarrollé proyectos que involucraron diseño de bases de datos y lógica de negocio.",
@@ -233,10 +233,10 @@ export const timelineMilestones: TimelineMilestone[] = [
     width: 360,
     items: [
       {
-        year: "dic 2025 – may 2026",
+        year: "oct 2025 – mar 2026",
         title: "Red de Salud Tecnológica (RST)",
         description:
-          "Formé parte de un equipo de 7 personas que desarrolló el turnero oficial del Hospital Militar de Mendoza, que continúa en funcionamiento. Además, junto con otras dos personas, lideré el diseño de la landing page de Full Salud.",
+          "Formé parte de un equipo de 7 personas que desarrolló el turnero oficial del Hospital Militar de Mendoza, que continúa en funcionamiento. Hasta enero trabajé en el turnero; de enero a marzo fui scrum master de la landing de FullSalud, coordinando a dos personas.",
         meta: "Trabajo · Desarrollo",
         href: hospitalMilitarUrl,
         linkLabel: "Ver turnero",
@@ -460,7 +460,7 @@ export const aboutBlocks: AboutBlock[] = [
       {
         question: "¿Qué responsabilidades asumí y qué aprendí del trabajo en equipo?",
         answer:
-          "La experiencia me permitió trabajar con GitHub, organizar tareas, comunicar avances y coordinarme con objetivos compartidos. Durante el último mes quedé a cargo del desarrollo de la landing de FullSalud, con dos personas a cargo. Me ocupé de tomar decisiones, distribuir tareas y revisar el trabajo. Fue una oportunidad para asumir responsabilidades más allá de la programación y ganar experiencia coordinando el trabajo de otras personas.",
+          "La experiencia me permitió trabajar con GitHub, organizar tareas, comunicar avances y coordinarme con objetivos compartidos. De enero a marzo de 2026 estuve a cargo del desarrollo de la landing de FullSalud, como scrum master con dos personas a cargo. Me ocupé de tomar decisiones, distribuir tareas y revisar el trabajo. Fue una oportunidad para asumir responsabilidades más allá de la programación y ganar experiencia coordinando el trabajo de otras personas.",
       },
       {
         question: "¿En qué estoy trabajando ahora?",

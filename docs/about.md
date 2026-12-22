@@ -241,8 +241,9 @@ contenidos, enlaces internos, velocidad e indexación.
 **¿Qué responsabilidades asumí y qué aprendí del trabajo en equipo?**
 
 La experiencia me permitió trabajar con GitHub, organizar tareas, comunicar
-avances y coordinarme con objetivos compartidos. Durante el último mes quedé a
-cargo del desarrollo de la landing de FullSalud, con dos personas a cargo. Me
+avances y coordinarme con objetivos compartidos. De enero a marzo de 2026
+estuve a cargo del desarrollo de la landing de FullSalud, como scrum master con
+dos personas a cargo. Me
 ocupé de tomar decisiones, distribuir tareas y revisar el trabajo.
 
 Fue una oportunidad para asumir responsabilidades más allá de la programación y
